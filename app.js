@@ -789,8 +789,8 @@ const wave = {
   // del puntatore, che si rilassa lentamente (niente moto autonomo)
   phase: 0, jitterPhase: 0, energy: 0, kick: 0, lastPx: -9999, lastPy: -9999,
   // parametri correnti (interpolati) e target dall'analisi
-  cur: { amp: 26, freq: 2.2, speed: 0.7, jitter: 2, agit: 0.25, hueMix: 0 },
-  tgt: { amp: 26, freq: 2.2, speed: 0.7, jitter: 2, agit: 0.25, hueMix: 0 },
+  cur: { amp: 14, freq: 1.3, speed: 0.45, jitter: 0.6, agit: 0.2, hueMix: 0 },
+  tgt: { amp: 14, freq: 1.3, speed: 0.45, jitter: 0.6, agit: 0.2, hueMix: 0 },
   fps: 0, low1: 0, ratio: 0, bound: 'balanced', mode: 'basic', real: false,
 };
 function waveSetAnalysis(a, real) {
@@ -804,10 +804,10 @@ function waveSetAnalysis(a, real) {
   else if (wave.low1 < 75) agit = Math.min(1, agit + 0.12);
   if (wave.bound === 'cpu') agit = Math.min(1, agit + 0.08); // CPU-bound = più stutter
   wave.tgt = {
-    amp: 16 + agit * 52,                       // ampiezza
-    freq: 1.5 + agit * 2.4 + Math.min(1.2, a.fps / 240), // frequenza
-    speed: 0.45 + Math.min(1.6, a.fps / 160) + agit * 0.7,
-    jitter: agit * 16,                         // irregolarità
+    amp: 10 + agit * 20,                       // ampiezza contenuta, mai seghettata
+    freq: 1.05 + agit * 0.85 + Math.min(0.35, a.fps / 700), // frequenza dolce
+    speed: 0.32 + Math.min(0.55, a.fps / 420) + agit * 0.25,
+    jitter: agit * 2.6,                        // irregolarità appena percettibile
     agit,
     hueMix: wave.mode === 'advanced' ? 1 : 0,  // lime basic -> cyan advanced
   };
@@ -841,19 +841,19 @@ function waveDraw(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - (wave.lastNow || now)) / 1000));
   wave.lastNow = now;
   // energia dal puntatore: sale dolce, si rilassa piano (~3-4s)
-  wave.kick *= Math.exp(-dt * 0.55);
+  wave.kick *= Math.exp(-dt * 0.8);
   if (wave.kick < 0.0005) wave.kick = 0;
-  wave.energy += (wave.kick - wave.energy) * (1 - Math.exp(-dt * 3.2));
+  wave.energy += (wave.kick - wave.energy) * (1 - Math.exp(-dt * 2.1));
   if (wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
   // la fase avanza SOLO se c'è energia da mouse/dito: a riposo onda ferma
-  wave.phase += dt * wave.cur.speed * wave.energy * 1.35;
+  wave.phase += dt * wave.cur.speed * wave.energy * 0.85;
   wave.jitterPhase += dt * wave.energy;
   const t = wave.phase;
   // parametri 1% low: interpolazione lenta e morbida
   const pk = 1 - Math.exp(-dt * 2.2);
   for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * pk;
   if (wave.sx > -9000) {
-    const sk = 1 - Math.exp(-dt * 4.5); // inseguimento molto smooth
+    const sk = 1 - Math.exp(-dt * 3.1); // inseguimento molto smooth
     wave.sx += (wave.px - wave.sx) * sk;
     wave.sy += (wave.py - wave.sy) * sk;
   }
@@ -862,41 +862,49 @@ function waveDraw(now) {
   const { w, h } = wave, cur = wave.cur;
   ctx.clearRect(0, 0, w, h);
   const layers = [
-    { base: 0.78, ampK: 1, alpha: 0.16, line: 0.85, phase: 0 },
-    { base: 0.86, ampK: 0.75, alpha: 0.12, line: 0.6, phase: 2.1 },
-    { base: 0.68, ampK: 0.55, alpha: 0.08, line: 0.45, phase: 4.2 },
+    { base: 0.84, ampK: 1, alpha: 0.13, line: 0.55, phase: 0 },
+    { base: 0.91, ampK: 0.7, alpha: 0.09, line: 0.38, phase: 2.1 },
+    { base: 0.76, ampK: 0.5, alpha: 0.06, line: 0.28, phase: 4.2 },
   ];
   for (const L of layers) {
-    ctx.beginPath();
-    for (let x = -10; x <= w + 10; x += 6) {
+    const pts = [];
+    for (let x = -12; x <= w + 12; x += 8) {
       const u = x / Math.max(1, w);
+      // solo sinusoidi lente: profilo sempre liscio, anche a riposo
       let y = h * L.base
-        + Math.sin(u * Math.PI * 2 * cur.freq + t * 2 + L.phase) * cur.amp * L.ampK
-        + Math.sin(u * Math.PI * 2 * cur.freq * 2.7 - t * 3.1 + L.phase) * cur.amp * 0.32 * L.ampK
-        // irregolarità da 1% low basso: profilo statico a riposo, scorre col dito
-        + Math.sin(u * 90 + wave.jitterPhase * 9 + L.phase * 3) * cur.jitter * 0.35
-        + Math.sin(u * 37 - wave.jitterPhase * 13) * cur.jitter * 0.3;
-      // deformazione mouse/dito: gobba gaussiana dolce che segue e si rilassa
+        + Math.sin(u * Math.PI * 2 * cur.freq + t * 1.6 + L.phase) * cur.amp * L.ampK
+        + Math.sin(u * Math.PI * 2 * cur.freq * 0.53 - t * 1.05 + L.phase * 1.7) * cur.amp * 0.38 * L.ampK
+        // 1% low basso: lieve ondulazione irregolare, mai denti
+        + Math.sin(u * Math.PI * 5 + wave.jitterPhase * 1.4 + L.phase) * cur.jitter * L.ampK;
+      // deformazione mouse/dito: gobba gaussiana ampia e dolce
       if (wave.pAmp > 0.01 && wave.sx > -9000) {
-        const dx = (x - wave.sx) / 190;
-        const dy = Math.max(0, 1 - Math.abs(wave.sy - h * L.base) / (h * 0.75));
-        y -= Math.exp(-dx * dx) * 58 * wave.pAmp * dy * L.ampK;
+        const dx = (x - wave.sx) / 270;
+        const dy = Math.max(0, 1 - Math.abs(wave.sy - h * L.base) / (h * 0.8));
+        y -= Math.exp(-dx * dx) * 34 * wave.pAmp * dy * L.ampK;
       }
-      // increspature al tocco/click: espansione lenta, envelope sinusoidale
       for (const r of wave.ripples) {
-        const age = (now - r.start) / 2600, rad = age * 380;
+        const age = (now - r.start) / 2600, rad = age * 300;
         const d = Math.abs(x - r.x);
-        y -= Math.exp(-Math.pow((d - rad) / 110, 2)) * 30 * Math.sin(Math.PI * Math.min(1, age)) * L.ampK;
+        y -= Math.exp(-Math.pow((d - rad) / 150, 2)) * 15 * Math.sin(Math.PI * Math.min(1, age)) * L.ampK;
       }
-      if (x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      pts.push([x, y]);
     }
-    ctx.lineTo(w + 10, h + 10); ctx.lineTo(-10, h + 10); ctx.closePath();
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    // curva quadratica tra punti medi: niente segmenti/seghettature
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+    ctx.lineTo(w + 12, h + 12); ctx.lineTo(-12, h + 12); ctx.closePath();
     const grad = ctx.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0, waveColor(L.alpha, false));
     grad.addColorStop(1, waveColor(L.alpha, true));
     ctx.fillStyle = grad; ctx.fill();
     ctx.strokeStyle = waveColor(L.line, false);
-    ctx.lineWidth = 2.4; ctx.shadowColor = waveColor(0.8, false); ctx.shadowBlur = 14;
+    ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.shadowColor = waveColor(0.55, false); ctx.shadowBlur = 8;
     ctx.stroke(); ctx.shadowBlur = 0;
   }
 }
@@ -914,7 +922,7 @@ function initWave() {
     if (wave.lastPx > -9000) {
       const dist = Math.hypot(e.clientX - wave.lastPx, e.clientY - wave.lastPy);
       // energia proporzionale al movimento: tocco fermo = quasi nulla
-      wave.kick = Math.min(1, wave.kick + dist / 260);
+      wave.kick = Math.min(1, wave.kick + dist / 420);
     }
     wave.lastPx = e.clientX; wave.lastPy = e.clientY;
   };
@@ -922,7 +930,7 @@ function initWave() {
   window.addEventListener('pointerdown', (e) => {
     wave.lastPx = -9999; wave.lastPy = -9999;
     track(e);
-    wave.kick = Math.min(1, wave.kick + 0.45);
+    wave.kick = Math.min(1, wave.kick + 0.3);
     wave.ripples.push({ x: e.clientX, start: performance.now() });
     if (wave.ripples.length > 5) wave.ripples.shift();
   }, { passive: true });

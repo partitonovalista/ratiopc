@@ -2504,3 +2504,59 @@ body[data-mode="advanced"] .all-btn{color:#2ee6ff}
   .cookie{padding:1.25rem 1.1rem 1.1rem}
   .cookie-text{font-size:.97rem}
 }
+
+/* ===== FIX v6 2026-12-29: spec in bolla, onda smooth, basic pulita ===== */
+/* 1) specs in bolla/pill centrata verticalmente, testo dentro i margini */
+.picker .spec{
+  display:flex;align-items:center;box-sizing:border-box;
+  width:100%;max-width:100%;min-height:46px;margin-top:.65rem;
+  padding:.68rem 1.05rem;border-radius:999px;
+  line-height:1.35;font-size:clamp(.78rem,3.4vw,.88rem);
+  white-space:normal;overflow-wrap:break-word;word-break:normal;
+  background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.09);
+}
+.picker .spec:not(:empty){padding:.68rem 1.05rem;border-radius:999px;border-color:var(--accent-soft)}
+.picker .spec:empty{display:none}
+.comp-overlay-card .spec{display:flex;align-items:center;min-height:42px;padding:.55rem .95rem;
+  border-radius:999px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);line-height:1.4}
+
+/* 2) onda: solo canvas smooth, nessuna animazione autonoma */
+.wave-bg{opacity:.9}
+body[data-mode="advanced"] .wave-bg{opacity:1}
+
+/* 3) BASIC pulita: solo componenti essenziali, fps, verdetto semplice,
+      compatibilità e Pro. Via diagnostica, CSV, ventole dettagliate,
+      export e opzioni tecniche. */
+body[data-mode="basic"] .advanced-only,
+body[data-mode="basic"] .advanced-field,
+body[data-mode="basic"] .tech-toolbar,
+body[data-mode="basic"] .tech-tools,
+body[data-mode="basic"] .airflow-legend,
+body[data-mode="basic"] .hero-ticker,
+body[data-mode="basic"] .hero-stats,
+body[data-mode="basic"] .hero-chip,
+body[data-mode="basic"] .section-chip,
+body[data-mode="basic"] .picker .add-extra,
+body[data-mode="basic"] .picker .manual-add,
+body[data-mode="basic"] .picker .extras,
+body[data-mode="basic"] .picker > .field,
+body[data-mode="basic"] .ms-head,
+body[data-mode="basic"] .ms-row,
+body[data-mode="basic"] .wave-legend,
+body[data-mode="basic"] #fpsConfidence{display:none!important}
+/* verdetto semplice in basic: numero grande + bottleneck + lows */
+body[data-mode="basic"] .verdict-grid{grid-template-columns:1fr;max-width:760px;margin-inline:auto}
+body[data-mode="basic"] .ms-panel{background:transparent;border:0;box-shadow:none;padding:0}
+body[data-mode="basic"] .bottleneck{text-align:center;border-inline-start:0;padding-inline-start:0}
+body[data-mode="basic"] #verdictText{text-align:center;margin-inline:auto}
+body[data-mode="basic"] .lows-grid{justify-content:center}
+body[data-mode="basic"] .panel{border-color:rgba(182,255,46,.14)}
+body[data-mode="basic"] .pickers{gap:1.6rem}
+/* ADVANCED cyan, densa e completa */
+body[data-mode="advanced"] .tech-toolbar{display:flex}
+body[data-mode="advanced"] .tech-tools{display:flex}
+body[data-mode="advanced"] .advanced-field{display:flex}
+body[data-mode="advanced"] .panel{border-color:rgba(46,230,255,.28);
+  box-shadow:0 0 0 1px rgba(46,230,255,.06),0 24px 60px -34px rgba(0,0,0,.95)}
+body[data-mode="advanced"] .pickers{gap:1.1rem}
+body[data-mode="advanced"] .section-num{color:#2ee6ff;text-shadow:0 0 18px rgba(46,230,255,.55)}

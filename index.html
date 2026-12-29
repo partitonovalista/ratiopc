@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -168,19 +168,19 @@ window.__ratioRevealFailsafe = setTimeout(function () {
             <option value="3840x2160">3840×2160</option>
             <option value="1280x720">1280×720</option>
           </select></label>
-        <label class="field"><span data-i18n="refresh">refresh monitor (Hz)</span>
+        <label class="field advanced-field"><span data-i18n="refresh">refresh monitor (Hz)</span>
           <select id="refreshSelect">
             <option>60</option><option>75</option><option>120</option><option>144</option>
             <option>165</option><option>240</option><option selected>280</option><option>360</option>
           </select></label>
-        <div class="field"><span data-i18n="gpuMount">montaggio scheda video</span>
+        <div class="field advanced-field"><span data-i18n="gpuMount">montaggio scheda video</span>
           <div class="seg" id="mountSeg">
             <button type="button" data-mount="horizontal" class="active" data-i18n="mountHorizontal">orizzontale</button>
             <button type="button" data-mount="vertical" data-i18n="mountVertical">verticale</button>
           </div>
         </div>
       </div>
-      <div id="fanConfig"></div>
+      <div id="fanConfig" class="advanced-only"></div>
     </div>
 
     <div id="compatBox" class="compat"></div>
@@ -226,7 +226,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
       </div>
     </div>
 
-    <div class="row wrap gap actions toolbar">
+    <div class="row wrap gap actions toolbar tech-toolbar">
       <span class="toolbar-label" aria-hidden="true">condividi · esporta</span>
       <button type="button" id="shareBtn" class="pill" data-i18n="shareProfile">condividi profilo</button>
       <button type="button" id="txtBtn" class="pill" data-i18n="downloadTxt">scarica .txt</button>
@@ -272,7 +272,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
         <p data-i18n="proFeatures">pc 3d con airflow · build salvate illimitate · export 3d e sfondi · diagnostica completa</p>
         <button type="button" class="pill accent" id="unlockBtn" style="pointer-events:auto" data-i18n="proInactive">passa a Pro</button>
       </div>
-      <div class="viewer-tools" style="z-index:6">
+      <div class="viewer-tools tech-tools" style="z-index:6">
         <button type="button" id="airflowBtn" class="pill small" aria-pressed="false"><span data-i18n="airflow">airflow</span></button>
         <label class="exploded"><span data-i18n="exploded">vista esplosa</span>
           <input type="range" id="explodedRange" min="0" max="100" value="0"><b id="explodedVal">0%</b></label>
@@ -285,7 +285,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
     </div>
     <p class="muted" data-i18n="rotateHint">trascina per ruotare · rotella o pinch per zoom</p>
 
-    <div class="row wrap gap actions toolbar">
+    <div class="row wrap gap actions toolbar tech-toolbar">
       <span class="toolbar-label" aria-hidden="true">export 3d · sfondi</span>
       <button type="button" id="glbBtn" class="pill">scarica file 3d glb</button>
       <button type="button" id="usdzBtn" class="pill">scarica file 3d usdz (iphone/ipad ar)</button>
@@ -465,10 +465,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=5"></script>
-<script src="i18n.js?v=5"></script>
-<script src="legal.js?v=5"></script>
-<script src="pc3d.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="catalog.js?v=6"></script>
+<script src="i18n.js?v=6"></script>
+<script src="legal.js?v=6"></script>
+<script src="pc3d.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
