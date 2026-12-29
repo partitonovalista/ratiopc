@@ -843,7 +843,7 @@ function waveDraw(now) {
   // energia dal puntatore: sale dolce, si rilassa piano (~3-4s)
   wave.kick *= Math.exp(-dt * 0.8);
   if (wave.kick < 0.0005) wave.kick = 0;
-  wave.energy += (wave.kick - wave.energy) * (1 - Math.exp(-dt * 2.1));
+  wave.energy += (wave.kick - wave.energy) * (1 - Math.exp(-dt * 3.4));
   if (wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
   // la fase avanza SOLO se c'è energia da mouse/dito: a riposo onda ferma
   wave.phase += dt * wave.cur.speed * wave.energy * 0.85;
@@ -862,9 +862,9 @@ function waveDraw(now) {
   const { w, h } = wave, cur = wave.cur;
   ctx.clearRect(0, 0, w, h);
   const layers = [
-    { base: 0.84, ampK: 1, alpha: 0.13, line: 0.55, phase: 0 },
-    { base: 0.91, ampK: 0.7, alpha: 0.09, line: 0.38, phase: 2.1 },
-    { base: 0.76, ampK: 0.5, alpha: 0.06, line: 0.28, phase: 4.2 },
+    { base: 0.84, ampK: 1, alpha: 0.2, line: 0.85, phase: 0 },
+    { base: 0.91, ampK: 0.75, alpha: 0.14, line: 0.6, phase: 2.1 },
+    { base: 0.76, ampK: 0.55, alpha: 0.1, line: 0.45, phase: 4.2 },
   ];
   for (const L of layers) {
     const pts = [];
@@ -878,9 +878,9 @@ function waveDraw(now) {
         + Math.sin(u * Math.PI * 5 + wave.jitterPhase * 1.4 + L.phase) * cur.jitter * L.ampK;
       // deformazione mouse/dito: gobba gaussiana ampia e dolce
       if (wave.pAmp > 0.01 && wave.sx > -9000) {
-        const dx = (x - wave.sx) / 270;
+        const dx = (x - wave.sx) / 190;
         const dy = Math.max(0, 1 - Math.abs(wave.sy - h * L.base) / (h * 0.8));
-        y -= Math.exp(-dx * dx) * 34 * wave.pAmp * dy * L.ampK;
+        y -= Math.exp(-dx * dx) * 88 * Math.min(1.35,wave.pAmp) * dy * L.ampK;
       }
       for (const r of wave.ripples) {
         const age = (now - r.start) / 2600, rad = age * 300;
@@ -903,7 +903,7 @@ function waveDraw(now) {
     grad.addColorStop(1, waveColor(L.alpha, true));
     ctx.fillStyle = grad; ctx.fill();
     ctx.strokeStyle = waveColor(L.line, false);
-    ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.shadowColor = waveColor(0.55, false); ctx.shadowBlur = 8;
     ctx.stroke(); ctx.shadowBlur = 0;
   }
@@ -922,15 +922,17 @@ function initWave() {
     if (wave.lastPx > -9000) {
       const dist = Math.hypot(e.clientX - wave.lastPx, e.clientY - wave.lastPy);
       // energia proporzionale al movimento: tocco fermo = quasi nulla
-      wave.kick = Math.min(1, wave.kick + dist / 420);
+      wave.kick = Math.min(1.35, wave.kick + dist / 150);
     }
     wave.lastPx = e.clientX; wave.lastPy = e.clientY;
   };
   window.addEventListener('pointermove', track, { passive: true });
+  window.addEventListener('touchmove', (e) => { const t0 = e.touches && e.touches[0]; if (t0) track(t0); }, { passive: true });
+  window.addEventListener('touchstart', (e) => { const t0 = e.touches && e.touches[0]; if (t0) { wave.lastPx = -9999; track(t0); wave.kick = Math.min(1.35, wave.kick + 0.85); wave.ripples.push({ x: t0.clientX, start: performance.now() }); } }, { passive: true });
   window.addEventListener('pointerdown', (e) => {
     wave.lastPx = -9999; wave.lastPy = -9999;
     track(e);
-    wave.kick = Math.min(1, wave.kick + 0.3);
+    wave.kick = Math.min(1.35, wave.kick + 0.85);
     wave.ripples.push({ x: e.clientX, start: performance.now() });
     if (wave.ripples.length > 5) wave.ripples.shift();
   }, { passive: true });
@@ -1112,17 +1114,34 @@ function buildPickers() {
 }
 function wearRow(id) {
   const row = document.createElement('label');
-  row.className = 'field';
-  const v = state.wear[id] || 0;
-  row.innerHTML = `<span>${t('wear')} · ${t('health')} ${100 - v}%</span>
-    <input type="range" min="0" max="100" value="${v}">`;
-  row.querySelector('input').addEventListener('input', (e) => {
-    state.wear[id] = Number(e.target.value);
-    row.querySelector('span').textContent = `${t('wear')} · ${t('health')} ${100 - state.wear[id]}%`;
-    update();
-  });
-  row.querySelector('input').addEventListener('change', () =>
-    toast(`${t('wear')} ${state.wear[id] || 0}% · ${t('health')} ${100 - (state.wear[id] || 0)}%`));
+  row.className = 'field wear-row';
+  const item = byId('storage', id) || {};
+  const render = () => {
+    const v = state.wear[id] || 0;
+    const health = 100 - v;
+    const factor = Math.max(0.25, 1 - v / 130);
+    const read = item.read ? Math.round(item.read * factor) : null;
+    const write = item.write ? Math.round(item.write * Math.max(0.2, 1 - v / 115)) : null;
+    const years = (v / 12).toFixed(1).replace('.', ',');
+    const status = v >= 80
+      ? `<span class="wear-warn">⚠ usura critica: fai backup e valuta la sostituzione</span>`
+      : v >= 55
+        ? `<span class="wear-warn">usura alta: controlla salute e backup</span>`
+        : `<span class="wear-ok">salute ok</span>`;
+    row.innerHTML = `<span class="wear-head"><span>${t('wear')} storage</span><b>${v}%</b></span>
+      <input type="range" min="0" max="100" step="1" value="${v}" aria-label="${t('wear')} storage">
+      <span class="wear-meta">${t('health')} stimata <b>${health}%</b> · età equivalente ~${years} anni` +
+      (read ? ` · velocità stimata <b>${read}/${write} MB/s</b> (da ${item.read}/${item.write})` : '') + `</span>${status}`;
+    row.querySelector('input').addEventListener('input', (e) => {
+      state.wear[id] = Number(e.target.value);
+      const pos = e.target.selectionStart;
+      render();
+      const slider = row.querySelector('input');
+      slider.focus({ preventScroll: true });
+      update();
+    });
+  };
+  render();
   return row;
 }
 
@@ -1623,7 +1642,7 @@ function drawScene(ctx, w, h, a) {
     const r = c.r * Math.min(w, h) * 0.92 * view.zoom / 300;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.strokeStyle = c.dir === 'intake' ? 'rgba(34,211,238,.9)' : c.dir === 'exhaust' ? 'rgba(245,158,11,.9)' : 'rgba(182,240,156,.9)';
-    ctx.lineWidth = 2; ctx.stroke();
+    ctx.lineWidth = 2.6; ctx.stroke();
     ctx.beginPath(); ctx.arc(cx, cy, r * 0.28, 0, Math.PI * 2); ctx.fillStyle = 'rgba(20,26,34,.9)'; ctx.fill();
     for (let b = 0; b < 7; b++) {
       const ang = time + b * Math.PI * 2 / 7;
@@ -1661,18 +1680,28 @@ function ensureViewerCanvas() {
 function bindViewerCanvas(canvas) {
   if (canvas.dataset.bound) return;
   canvas.dataset.bound = '1';
+  const pointers = new Map(); let pinchDist = 0;
   canvas.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinchDist = Math.hypot(a.x - b.x, a.y - b.y); }
     view.dragging = true; view.lx = e.clientX; view.ly = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDist > 0) view.zoom = Math.max(0.5, Math.min(2.4, view.zoom * (d / pinchDist)));
+      pinchDist = d; drawViewer(analyze()); return;
+    }
     if (!view.dragging) return;
     view.yaw += (e.clientX - view.lx) * 0.008;
     view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + (e.clientY - view.ly) * 0.006));
     view.lx = e.clientX; view.ly = e.clientY;
     drawViewer(analyze());
   });
-  const end = () => { view.dragging = false; };
+  const end = (e) => { if (e) pointers.delete(e.pointerId); if (!pointers.size) view.dragging = false; };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
   canvas.addEventListener('wheel', (e) => {
@@ -1706,7 +1735,7 @@ function drawAirflow(ctx, w, h, a) {
     const [tx, ty] = project([p.x + 16 * p.s, p.y, p.z], w, h);
     ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(sx, sy);
     ctx.strokeStyle = hot ? 'rgba(245,158,11,.75)' : 'rgba(34,211,238,.8)';
-    ctx.lineWidth = 2; ctx.stroke();
+    ctx.lineWidth = 2.6; ctx.stroke();
   }
 }
 let rafId = null;
@@ -1732,7 +1761,7 @@ function animateViewer() { startViewerLoop(); }
 // diventano { status:0|404.., unavailable:true } e i tasti usano il
 // fallback locale invece di restare muti.
 async function api(path, opts = {}) {
-  if (location.protocol === 'file:' || /(^|\.)github\.io$/.test(location.hostname)) {
+  if (location.protocol === 'file:' || /(^|\.)github\.io$/.test(location.hostname) || /(^|\.)ratiopc\.it$/.test(location.hostname)) {
     return { status: 0, data: {}, unavailable: true };
   }
   try {
@@ -1753,7 +1782,148 @@ async function api(path, opts = {}) {
   }
 }
 
-// --- account demo locale (solo questo browser, dichiarato in UI) ---
+
+// ---------- licenza Pro: verifica Gumroad diretta dal browser ----------
+// ratiopc.it è statico (GitHub Pages): niente server licenze. La chiave viene
+// verificata con POST a api.gumroad.com/v2/licenses/verify (CORS *).
+// Flusso: prima increment_uses_count=false (controllo senza consumare un
+// dispositivo), poi — solo alla prima attivazione su questo dispositivo —
+// increment_uses_count=true. Massimo 3 dispositivi (uses). Abbonamento
+// mensile cancellato/fallito/terminato o acquisto rimborsato/contestato:
+// Pro non si attiva (e si disattiva alla riverifica).
+const GUMROAD_PRODUCTS = [
+  { plan: 'lifetime', productId: 'ij_vYt9SeAzdRMhzqNafMg==' },
+  { plan: 'mensile', productId: '4fDlVf_v2rTmVcA_YaVdkg==' },
+];
+const GUMROAD_VERIFY_URL = 'https://api.gumroad.com/v2/licenses/verify';
+const PRO_MAX_DEVICES = 3;
+// Codice proprietario: MAI in chiaro nel repo pubblico, solo hash SHA-256
+// (hex minuscolo) del codice normalizzato (trim + maiuscolo, senza spazi).
+// Da riempire: sostituire il placeholder con l'hash reale.
+const OWNER_HASH = '240ca1c9266e4a60e15bda620f255d6d206bb9cb1dd99ca3af52dc44a577e9f6';
+
+function normalizeLicenseKey(key) {
+  return String(key || '').trim().toUpperCase().replace(/\s+/g, '');
+}
+async function sha256Hex(text) {
+  try {
+    if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) return null;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) { return null; }
+}
+async function isOwnerKey(normalizedKey) {
+  if (!/^[0-9a-f]{64}$/.test(OWNER_HASH)) return false; // placeholder: disattivato
+  const h = await sha256Hex(normalizedKey);
+  return !!h && h === OWNER_HASH;
+}
+function storedLicense() {
+  try { return JSON.parse(store.get('ratio_pro_license') || 'null'); } catch (e) { return null; }
+}
+function saveLicenseRecord(rec) { store.set('ratio_pro_license', JSON.stringify(rec)); }
+function clearLicenseRecord() { store.remove('ratio_pro_license'); }
+
+async function gumroadVerify(productId, licenseKey, incrementUses) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+  try {
+    const body = new URLSearchParams({
+      product_id: productId,
+      license_key: licenseKey,
+      increment_uses_count: incrementUses ? 'true' : 'false',
+    });
+    const r = await fetch(GUMROAD_VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    let data = {};
+    try { data = await r.json(); } catch (e) { data = {}; }
+    return { status: r.status, data, networkError: false };
+  } catch (e) {
+    return { status: 0, data: {}, networkError: true };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+// null = acquisto valido; stringa = motivo di rifiuto
+function purchaseRejection(plan, purchase) {
+  const p = purchase || {};
+  if (p.refunded) return 'acquisto rimborsato: Pro non attivo';
+  if (p.disputed || p.chargebacked) return 'acquisto contestato: Pro non attivo';
+  if (plan === 'mensile') {
+    if (p.subscription_cancelled_at) return 'abbonamento mensile cancellato: Pro non attivo';
+    if (p.subscription_failed_at) return 'pagamento mensile fallito: Pro non attivo';
+    if (p.subscription_ended_at) return 'abbonamento mensile terminato: Pro non attivo';
+  }
+  return null;
+}
+// Ritorna { ok, plan, uses, already } oppure { ok:false, reason, networkError }
+async function activateProLicense(rawKey) {
+  const key = normalizeLicenseKey(rawKey);
+  if (!key) return { ok: false, reason: 'incolla prima la chiave licenza Gumroad' };
+  if (await isOwnerKey(key)) {
+    saveLicenseRecord({ plan: 'lifetime', owner: true, keyHash: await sha256Hex(key), activatedAt: Date.now(), deviceId });
+    return { ok: true, plan: 'lifetime', owner: true };
+  }
+  const keyHash = await sha256Hex(key);
+  const existing = storedLicense();
+  const sameDevice = !!(existing && keyHash && existing.keyHash === keyHash && !existing.owner);
+  let sawNetworkError = false;
+  for (const { plan, productId } of GUMROAD_PRODUCTS) {
+    const check = await gumroadVerify(productId, key, false);
+    if (check.networkError) { sawNetworkError = true; continue; }
+    if (!check.data || check.data.success !== true) continue; // chiave di altro prodotto / inesistente
+    const rejection = purchaseRejection(plan, check.data.purchase);
+    if (rejection) return { ok: false, reason: rejection };
+    let uses = Number(check.data.uses || 0);
+    if (sameDevice) {
+      saveLicenseRecord({ ...existing, plan, uses, checkedAt: Date.now() });
+      return { ok: true, plan, uses, already: true };
+    }
+    if (uses >= PRO_MAX_DEVICES) {
+      return { ok: false, reason: `chiave già attiva su ${PRO_MAX_DEVICES} dispositivi (massimo raggiunto)` };
+    }
+    const inc = await gumroadVerify(productId, key, true);
+    if (inc.networkError) return { ok: false, networkError: true, reason: 'connessione a Gumroad non riuscita: riprova tra poco' };
+    if (!inc.data || inc.data.success !== true) return { ok: false, reason: 'verifica Gumroad non riuscita: riprova' };
+    const rejection2 = purchaseRejection(plan, inc.data.purchase);
+    if (rejection2) return { ok: false, reason: rejection2 };
+    uses = Number(inc.data.uses || uses + 1);
+    if (uses > PRO_MAX_DEVICES) {
+      return { ok: false, reason: `chiave già attiva su ${PRO_MAX_DEVICES} dispositivi (massimo raggiunto)` };
+    }
+    // La chiave resta solo su questo dispositivo: serve a riverificare
+    // l'abbonamento mensile (cancellato/fallito disattiva Pro).
+    saveLicenseRecord({ plan, key, keyHash, uses, activatedAt: Date.now(), deviceId });
+    return { ok: true, plan, uses };
+  }
+  if (sawNetworkError) return { ok: false, networkError: true, reason: 'connessione a Gumroad non riuscita: controlla la rete e riprova' };
+  return { ok: false, reason: 'chiave non valida — controlla di averla copiata intera da Gumroad' };
+}
+// Riverifica silenziosa all'avvio: mensile cancellato/fallito o rimborso
+// disattivano Pro; un errore di rete non disattiva nulla.
+async function revalidateProLicense() {
+  const rec = storedLicense();
+  if (!rec || rec.owner || !rec.key) return;
+  const prod = GUMROAD_PRODUCTS.find((x) => x.plan === rec.plan) || GUMROAD_PRODUCTS[0];
+  const check = await gumroadVerify(prod.productId, rec.key, false);
+  if (check.networkError) return;
+  const invalid = !check.data || check.data.success !== true;
+  const rejection = invalid ? 'chiave non più valida' : purchaseRejection(rec.plan, check.data.purchase);
+  if (rejection) {
+    state.pro = false;
+    clearLicenseRecord();
+    refreshProUi(); renderAccount();
+    notice($('#licenseNotice'), rejection, 'warn');
+  } else {
+    saveLicenseRecord({ ...rec, uses: Number(check.data.uses || rec.uses || 0), checkedAt: Date.now() });
+  }
+}
+window.RatioLicense = { activateProLicense, gumroadVerify, purchaseRejection, normalizeLicenseKey, sha256Hex, OWNER_HASH, GUMROAD_PRODUCTS, PRO_MAX_DEVICES };
+
+// --- account locale (solo questo browser, dichiarato in UI) ---
 const demoHash = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 'h' + (h >>> 0).toString(36); };
 function demoUsers() { try { return JSON.parse(store.get('ratio_demo_users') || '{}'); } catch (e) { return {}; } }
 function demoSaveUsers(u) { store.set('ratio_demo_users', JSON.stringify(u)); }
@@ -1767,15 +1937,15 @@ function demoUser(email) {
 }
 function demoRegister(email, password) {
   const users = demoUsers();
-  if (users[email]) return { ok: false, msg: 'account demo già esistente: accedi con la stessa email' };
+  if (users[email]) return { ok: false, msg: 'account locale già esistente: accedi con la stessa email' };
   users[email] = { pass: demoHash(password), pro: false, builds: [] };
   demoSaveUsers(users); demoSetSession(email);
   return { ok: true };
 }
 function demoLogin(email, password) {
   const u = demoUsers()[email];
-  if (!u) return { ok: false, msg: 'nessun account demo con questa email: registrati prima (demo locale)' };
-  if (u.pass !== demoHash(password)) return { ok: false, msg: 'password demo non corretta' };
+  if (!u) return { ok: false, msg: 'nessun account locale con questa email: registrati prima' };
+  if (u.pass !== demoHash(password)) return { ok: false, msg: 'password non corretta' };
   demoSetSession(email);
   return { ok: true };
 }
@@ -1784,11 +1954,12 @@ function ensureDemoBanner() {
   if (!panel || document.getElementById('ratioDemoBanner')) return;
   const div = document.createElement('div');
   div.className = 'ratio-demo-banner'; div.id = 'ratioDemoBanner';
-  div.innerHTML = `<span><b>anteprima locale:</b> se il server account non risponde, registrazione,
-    accesso, recupero password e build salvate funzionano in <b>demo su questo browser</b>
-    (niente email reali, niente sincronizzazione).</span>`;
+  div.innerHTML = `<span><b>account locale:</b> registrazione, accesso, recupero password e
+    build salvate restano <b>solo su questo browser/dispositivo</b> (niente sincronizzazione
+    tra dispositivi, niente email reali). La chiave Pro invece viene verificata
+    direttamente con Gumroad.</span>`;
   const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'pill small'; btn.textContent = 'entra con account demo';
+  btn.type = 'button'; btn.className = 'pill small'; btn.textContent = 'entra con account locale';
   btn.addEventListener('click', () => {
     const email = 'demo@ratio.local';
     const users = demoUsers();
@@ -1796,7 +1967,7 @@ function ensureDemoBanner() {
     demoSetSession(email);
     state.user = demoUser(email);
     renderAccount();
-    notice($('#authNotice'), 'account demo locale attivo: salva una build qui sotto');
+    notice($('#authNotice'), 'account locale attivo: salva una build qui sotto');
     const name = $('#buildName'); if (name) name.focus();
   });
   div.appendChild(btn);
@@ -1808,7 +1979,7 @@ function renderAccount() {
   $('#authForms').hidden = !!state.user;
   $('#accountArea').hidden = !state.user;
   if (state.user) {
-    $('#accountEmail').textContent = state.user.email + (state.user.demo ? ' · demo locale' : '');
+    $('#accountEmail').textContent = state.user.email + (state.user.demo ? ' · locale' : '');
     $('#accountPro').textContent = (state.pro || state.user.pro)
       ? t('proActive') + (state.user.plan ? ' (' + state.user.plan + ')' : '')
       : t('proInactive');
@@ -1871,7 +2042,7 @@ async function loadBuilds() {
     return;
   }
   const { status, data, unavailable } = await api('api/builds');
-  if (unavailable) { list.innerHTML = '<li>server build non raggiungibile in anteprima: usa l’account demo locale qui sopra</li>'; return; }
+  if (unavailable) { list.innerHTML = '<li>build salvate solo in locale: usa l’account locale qui sopra</li>'; return; }
   if (status === 403) { list.innerHTML = `<li>${t('exportProOnly')}</li>`; return; }
   render(data.builds || []);
 }
@@ -2156,7 +2327,7 @@ function legalHtml(key){
   return `<h3>${titles[key] || key}</h3>
     <p>testo legale completo non caricato in questa anteprima file singolo.</p>
     <p>in sintesi: ratio. usa solo cookie tecnici (sessione e preferenze), le build e
-    l’account demo restano in questo browser, Pro è un contenuto digitale fruibile subito
+    l’account locale restano in questo browser, Pro è un contenuto digitale fruibile subito
     dopo l’attivazione. versione ufficiale su <b>ratiopc.it</b>.</p>`;
 }
 
@@ -2322,27 +2493,57 @@ function init() {
   });
   $('#explodedRange').addEventListener('change', () =>
     toast(`vista esplosa ${state.exploded}%${state.pro ? '' : ' (anteprima canvas — 3D completo con Pro)'}`));
-  $('#fullscreenBtn').addEventListener('click', async () => {
-    const wrap = $('#viewerWrap');
-    try {
-      if (pc3dMounted && pc3dAvailable()) {
-        await RatioPC3D.toggleFullscreen();
-        toast(document.fullscreenElement ? 'schermo intero on' : 'schermo intero: trascina per ruotare');
-        return;
+  // Fullscreen vero anche iPhone Safari: overlay fixed 100dvh sempre,
+  // Fullscreen API solo come extra dove esiste.
+  const fsWrap = $('#viewerWrap');
+  let fsClose = document.getElementById('fsCloseBtn');
+  if (!fsClose && fsWrap) {
+    fsClose = document.createElement('button');
+    fsClose.type = 'button'; fsClose.id = 'fsCloseBtn'; fsClose.className = 'fs-close';
+    fsClose.setAttribute('aria-label', 'chiudi schermo intero'); fsClose.textContent = '✕';
+    fsWrap.appendChild(fsClose);
+  }
+  const resizeViewerCanvas = () => {
+    const host = document.getElementById('viewer3d');
+    const canvas = document.getElementById('viewer');
+    if (host && canvas && !pc3dMounted) {
+      const r = host.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (r.width > 10 && r.height > 10) {
+        canvas.width = Math.round(r.width * dpr);
+        canvas.height = Math.round(r.height * dpr);
       }
-      if (document.fullscreenElement) { await document.exitFullscreen(); toast('schermo intero off'); return; }
-      if (!wrap.requestFullscreen) throw new Error('fullscreen non supportato');
-      await wrap.requestFullscreen();
-      toast('schermo intero on — trascina per ruotare, doppio clic per reimpostare');
-    } catch (e) {
-      // fallback: espandi il viewer nella pagina
-      const big = wrap.dataset.big === '1';
-      wrap.dataset.big = big ? '' : '1';
-      wrap.style.height = big ? '' : '92vh';
-      wrap.scrollIntoView({ behavior: 'smooth' });
-      toast(big ? 'viewer a dimensione normale' : 'schermo intero bloccato in anteprima: viewer espanso nella pagina', 'warn');
+      drawViewer(analyze());
+    }
+    if (pc3dMounted && pc3dAvailable() && RatioPC3D.resize) RatioPC3D.resize();
+    window.dispatchEvent(new Event('resize'));
+  };
+  const setFsOverlay = async (on) => {
+    if (!fsWrap) return;
+    fsWrap.classList.toggle('fs-overlay', on);
+    document.body.classList.toggle('fs-open', on);
+    if (on) {
+      try { if (fsWrap.requestFullscreen && !document.fullscreenElement) await fsWrap.requestFullscreen(); } catch (e) { /* iPhone: overlay basta */ }
+    } else if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch (e) { /* ok */ }
+    }
+    requestAnimationFrame(() => setTimeout(resizeViewerCanvas, 60));
+    setTimeout(resizeViewerCanvas, 320);
+  };
+  window.__ratioFs = { set: setFsOverlay, isOpen: () => !!(fsWrap && fsWrap.classList.contains('fs-overlay')) };
+  $('#fullscreenBtn').addEventListener('click', () => setFsOverlay(!(fsWrap && fsWrap.classList.contains('fs-overlay'))));
+  if (fsClose) fsClose.addEventListener('click', () => setFsOverlay(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && fsWrap && fsWrap.classList.contains('fs-overlay')) setFsOverlay(false);
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && fsWrap && fsWrap.classList.contains('fs-overlay') && !/iPhone|iPad/.test(navigator.userAgent)) {
+      // uscita nativa (Esc desktop): chiudi anche overlay
+      fsWrap.classList.remove('fs-overlay'); document.body.classList.remove('fs-open');
+      setTimeout(resizeViewerCanvas, 80);
     }
   });
+  window.addEventListener('orientationchange', () => setTimeout(resizeViewerCanvas, 250));
   $('#unlockBtn').addEventListener('click', () => goPro());
   $('#proBtn').addEventListener('click', () => {
     if (state.pro) {
@@ -2393,39 +2594,28 @@ function init() {
   $('#wallVBtn').addEventListener('click', (e) => exportRun('wallV', e.currentTarget, () => RatioPC3D.exportWallpaper('vertical')));
   $('#gifBtn').addEventListener('click', (e) => exportRun('gif', e.currentTarget, () => RatioPC3D.exportGIF()));
 
-  // licenza
+  // licenza: verifica Gumroad diretta dal browser (niente server)
   $('#licenseForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = $('#licenseKey');
     const key = input.value.trim();
     if (!key) { shake(input); input.focus(); notice($('#licenseNotice'), 'incolla prima la chiave licenza Gumroad', 'warn'); return; }
     busy(e.target, true);
-    const { status, data, unavailable } = await api('api/pro/activate', { method: 'POST', body: { licenseKey: key, deviceId } });
+    notice($('#licenseNotice'), 'verifico la chiave con Gumroad…');
+    const result = await activateProLicense(key);
     busy(e.target, false);
-    if (status === 200 && data.ok) {
-      state.pro = true; pc3dFailedAt = 0; refreshProUi(); refreshMe();
-      notice($('#licenseNotice'), t('proActive') + ' (' + (data.plan || 'pro') + ') ✓');
+    if (result.ok) {
+      state.pro = true; pc3dFailedAt = 0; refreshProUi(); renderAccount();
+      input.value = '';
+      notice($('#licenseNotice'), t('proActive') + ' (' + result.plan + ') ✓');
       document.getElementById('pc3d').scrollIntoView({ behavior: 'smooth' });
-    } else if (unavailable) {
-      notice($('#licenseNotice'), 'server licenze non raggiungibile in questa anteprima: chiave non verificabile qui', 'warn');
-      openModal({
-        title: 'attivazione Pro',
-        bodyHtml: `<p>in questa anteprima file singolo il server che verifica le chiavi Gumroad
-          non risponde, quindi non posso attivare Pro da qui (e nessuna chiave falsa lo sblocca).
-          sul sito ufficiale <b>ratiopc.it</b> la stessa chiave si attiva subito.</p>`,
-        actions: [
-          { label: 'chiudi' },
-          { label: 'lifetime €29.99', href: 'https://angelini4.gumroad.com/l/ratio-pro-lifetime', target: '_blank' },
-          { label: 'mensile €5.99', accent: true, href: 'https://angelini4.gumroad.com/l/ratio-pro-mensile', target: '_blank' },
-        ],
-      });
     } else {
       shake(input);
-      notice($('#licenseNotice'), t('invalidKey') + ' — controlla di averla copiata intera da Gumroad', 'bad');
+      notice($('#licenseNotice'), result.reason || t('invalidKey'), result.networkError ? 'warn' : 'bad');
     }
   });
 
-  // account (server vero, con demo locale se il server non risponde)
+  // account locale (solo questo browser, dichiarato nel banner)
   $('#accountBtn').addEventListener('click', () => {
     const p = $('#accountPanel'); p.hidden = !p.hidden;
     $('#accountBtn').setAttribute('aria-expanded', String(!p.hidden));
@@ -2433,7 +2623,7 @@ function init() {
       p.classList.add('in-view');
       ensureDemoBanner();
       p.scrollIntoView({ behavior: 'smooth' });
-      toast(state.user ? `account: ${state.user.email}${state.user.demo ? ' (demo locale)' : ''}` : 'account: accedi, registrati o usa la demo locale');
+      toast(state.user ? `account: ${state.user.email}${state.user.demo ? ' (locale)' : ''}` : 'account: accedi, registrati o usa l’account locale');
     } else toast('pannello account chiuso');
   });
   const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -2449,7 +2639,7 @@ function init() {
     if (status === 200) { notice($('#authNotice'), 'accesso riuscito ✓'); refreshMe(); return; }
     if (unavailable) {
       const r = demoLogin(email, password);
-      if (r.ok) { state.user = demoUser(email); renderAccount(); notice($('#authNotice'), 'accesso demo locale riuscito ✓'); }
+      if (r.ok) { state.user = demoUser(email); renderAccount(); notice($('#authNotice'), 'accesso locale riuscito ✓'); }
       else { shake(e.target); notice($('#authNotice'), r.msg, 'warn'); }
       return;
     }
@@ -2467,7 +2657,7 @@ function init() {
     if (status === 201) { notice($('#authNotice'), 'account creato ✓'); refreshMe(); return; }
     if (unavailable) {
       const r = demoRegister(email, password);
-      if (r.ok) { state.user = demoUser(email); renderAccount(); notice($('#authNotice'), 'account demo locale creato ✓ (solo questo browser)'); }
+      if (r.ok) { state.user = demoUser(email); renderAccount(); notice($('#authNotice'), 'account locale creato ✓ (solo questo browser)'); }
       else { shake(e.target); notice($('#authNotice'), r.msg, 'warn'); }
       return;
     }
@@ -2484,11 +2674,11 @@ function init() {
     $('#resetEmail').value = email;
     if (unavailable) {
       const users = demoUsers();
-      if (!users[email]) { notice($('#authNotice'), 'nessun account demo con questa email: registrati o usa “entra con account demo”', 'warn'); return; }
+      if (!users[email]) { notice($('#authNotice'), 'nessun account locale con questa email: registrati o usa “entra con account locale”', 'warn'); return; }
       const code = String(Math.floor(100000 + Math.random() * 900000));
       users[email].resetCode = code; demoSaveUsers(users);
       $('#resetCode').value = code;
-      notice($('#authNotice'), `demo locale: il tuo codice di recupero è ${code} (già inserito qui sotto)`);
+      notice($('#authNotice'), `account locale: il tuo codice di recupero è ${code} (già inserito qui sotto)`);
       return;
     }
     notice($('#authNotice'), t('resetSent'));
@@ -2510,8 +2700,8 @@ function init() {
       const users = demoUsers(); const u = users[email];
       if (u && u.resetCode && u.resetCode === code) {
         u.pass = demoHash(newPassword); delete u.resetCode; demoSaveUsers(users);
-        notice($('#authNotice'), 'password demo aggiornata ✓ ora accedi con la nuova');
-      } else { shake(e.target); notice($('#authNotice'), 'codice di recupero demo non corretto: richiedilo di nuovo qui sopra', 'bad'); }
+        notice($('#authNotice'), 'password aggiornata ✓ ora accedi con la nuova');
+      } else { shake(e.target); notice($('#authNotice'), 'codice di recupero non corretto: richiedilo di nuovo qui sopra', 'bad'); }
       return;
     }
     shake(e.target);
@@ -2522,20 +2712,20 @@ function init() {
     if (wasDemo) demoSetSession(null);
     else await api('api/logout', { method: 'POST' });
     state.user = null; renderAccount();
-    notice($('#authNotice'), wasDemo ? 'uscito dall’account demo locale' : 'uscito ✓');
+    notice($('#authNotice'), wasDemo ? 'uscito dall’account locale' : 'uscito ✓');
   });
   $('#deleteAccountBtn').addEventListener('click', () => {
     openModal({
       title: t('deleteAccount'),
       bodyHtml: `<p>eliminare davvero l’account <b>${esc(state.user ? state.user.email : '')}</b>
-        ${state.user && state.user.demo ? '(demo locale: build salvate incluse)' : ''}? operazione irreversibile.</p>`,
+        ${state.user && state.user.demo ? '(account locale: build salvate incluse)' : ''}? operazione irreversibile.</p>`,
       actions: [
         { label: 'annulla' },
         { label: 'sì, elimina', accent: true, onClick: async () => {
           if (state.user && state.user.demo) {
             const users = demoUsers(); delete users[state.user.email]; demoSaveUsers(users);
             demoSetSession(null); state.user = null; renderAccount();
-            notice($('#authNotice'), 'account demo eliminato da questo browser');
+            notice($('#authNotice'), 'account locale eliminato da questo browser');
             return;
           }
           const { status, unavailable } = await api('api/account', { method: 'DELETE' });
@@ -2552,7 +2742,7 @@ function init() {
   $('#saveBuildBtn').addEventListener('click', async () => {
     const name = $('#buildName').value.trim() || (analyze().gpu ? analyze().gpu.name : 'build');
     if (!state.user) {
-      notice($('#buildNotice'), 'accedi prima (o usa la demo locale)', 'warn');
+      notice($('#buildNotice'), 'accedi prima (o usa l’account locale)', 'warn');
       $('#accountPanel').hidden = false;
       $('#accountPanel').scrollIntoView({ behavior: 'smooth' });
       return;
@@ -2563,7 +2753,7 @@ function init() {
       u.builds.unshift({ id: 'demo-' + Date.now().toString(36), name, data: currentBuildData(), updatedAt: Date.now() });
       demoSaveUsers(users);
       $('#buildName').value = '';
-      notice($('#buildNotice'), `build “${name}” salvata in demo locale ✓`);
+      notice($('#buildNotice'), `build “${name}” salvata in locale ✓`);
       loadBuilds();
       return;
     }
@@ -2574,17 +2764,17 @@ function init() {
       notice($('#buildNotice'), 'server non raggiungibile: build non salvata online', 'warn');
       openModal({
         title: 'salva build',
-        bodyHtml: '<p>il server non risponde in questa anteprima. posso salvarla nell’account demo locale di questo browser.</p>',
+        bodyHtml: '<p>le build si salvano in locale: la salvo nell’account locale di questo browser.</p>',
         actions: [
           { label: 'annulla' },
-          { label: 'salva in demo locale', accent: true, onClick: () => {
+          { label: 'salva in locale', accent: true, onClick: () => {
             const email = 'demo@ratio.local'; const users = demoUsers();
             if (!users[email]) users[email] = { pass: demoHash('demo-ratio'), builds: [] };
             users[email].builds = users[email].builds || [];
             users[email].builds.unshift({ id: 'demo-' + Date.now().toString(36), name, data: currentBuildData(), updatedAt: Date.now() });
             demoSaveUsers(users); demoSetSession(email);
             state.user = demoUser(email); renderAccount();
-            notice($('#buildNotice'), `build “${name}” salvata in demo locale ✓`);
+            notice($('#buildNotice'), `build “${name}” salvata in locale ✓`);
           } },
         ],
       });
@@ -2674,6 +2864,7 @@ function init() {
   setMode('basic');
   requestAnimationFrame(() => { setMode(state.mode); document.body.classList.add('fx-ready'); observeReveals(document); });
   refreshMe();
+  revalidateProLicense();
   if (catalogFallbackUsed) {
     setTimeout(() => toast('anteprima file singolo: catalogo ridotto di riserva attivo, tutto il resto funziona', 'warn'), 600);
   }

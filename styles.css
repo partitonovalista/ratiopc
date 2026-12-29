@@ -2560,3 +2560,52 @@ body[data-mode="advanced"] .panel{border-color:rgba(46,230,255,.28);
   box-shadow:0 0 0 1px rgba(46,230,255,.06),0 24px 60px -34px rgba(0,0,0,.95)}
 body[data-mode="advanced"] .pickers{gap:1.1rem}
 body[data-mode="advanced"] .section-num{color:#2ee6ff;text-shadow:0 0 18px rgba(46,230,255,.55)}
+
+/* ===== v8: basic VERAMENTE basica, advanced completa ===== */
+body[data-mode="basic"] .picker:not([data-cat="cpus"]):not([data-cat="gpus"]):not([data-cat="ram"]),
+body[data-mode="basic"] .all-btn,
+body[data-mode="basic"] .picker .spec,
+body[data-mode="basic"] .picker .search,
+body[data-mode="basic"] .hero-visual,
+body[data-mode="basic"] .hero-trust,
+body[data-mode="basic"] .steps,
+body[data-mode="basic"] #pc3d,
+body[data-mode="basic"] #faq,
+body[data-mode="basic"] .section-sub,
+body[data-mode="basic"] .eyebrow,
+body[data-mode="basic"] .control-deck-title,
+body[data-mode="basic"] #mainnav{display:none!important}
+body[data-mode="basic"] .picker-row{grid-template-columns:78px minmax(0,1fr)}
+@media(max-width:480px){body[data-mode="basic"] .picker-row{grid-template-columns:66px minmax(0,1fr)}}
+body[data-mode="basic"] .hero{padding-block:2.2rem 1.2rem}
+body[data-mode="basic"] .hero-grid{grid-template-columns:1fr;max-width:760px;margin-inline:auto;text-align:center}
+body[data-mode="basic"] .hero-cta{justify-content:center}
+body[data-mode="basic"] #fpsValue{font-size:clamp(5rem,18vw,8.5rem);line-height:.95}
+body[data-mode="basic"] .panel{max-width:860px;margin-inline:auto}
+body[data-mode="basic"] .pickers{grid-template-columns:1fr!important;max-width:680px;margin-inline:auto}
+body[data-mode="basic"] .plans{grid-template-columns:1fr;max-width:520px;margin-inline:auto}
+body[data-mode="advanced"] .picker{display:block}
+.wear-row{display:block;margin-top:.7rem;padding:.9rem 1rem;border-radius:18px;
+  background:rgba(46,230,255,.06);border:1px solid rgba(46,230,255,.25)}
+.wear-row input[type=range]{width:100%;accent-color:#2ee6ff;min-height:36px;cursor:pointer}
+.wear-head{display:flex;justify-content:space-between;gap:1rem;font-weight:800;color:#eef6ff}
+.wear-meta{display:block;color:#a7b4c2;line-height:1.55;margin-top:.35rem}
+.wear-warn{display:block;margin-top:.45rem;color:#ffb84d;font-weight:800}
+.wear-ok{display:block;margin-top:.45rem;color:#2ee6ff;font-weight:700}
+.wave-bg{opacity:1!important}
+
+/* ===== v8 fullscreen 3D vero anche iPhone Safari ===== */
+#viewerWrap.fs-overlay{position:fixed!important;inset:0!important;z-index:9999!important;
+  width:100vw;height:100dvh!important;max-height:100dvh;border-radius:0!important;border:0!important;
+  background:#05070a;margin:0}
+#viewerWrap.fs-overlay #viewer3d{height:100dvh!important;min-height:0!important;width:100%}
+#viewerWrap.fs-overlay #viewer3d canvas{width:100%!important;height:100%!important;touch-action:none}
+#viewerWrap.fs-overlay .viewer-tools{top:calc(.7rem + env(safe-area-inset-top));inset-inline:.7rem;z-index:20}
+#viewerWrap.fs-overlay .airflow-legend{bottom:calc(.7rem + env(safe-area-inset-bottom));z-index:20}
+.fs-close{display:none}
+#viewerWrap.fs-overlay .fs-close{display:grid;place-items:center;position:absolute;z-index:30;
+  top:calc(.7rem + env(safe-area-inset-top));inset-inline-end:.7rem;width:48px;height:48px;border-radius:50%;
+  background:rgba(10,14,20,.85);color:#fff;border:1px solid rgba(255,255,255,.35);
+  font-size:1.25rem;font-weight:800;cursor:pointer;backdrop-filter:blur(12px)}
+body.fs-open{overflow:hidden!important}
+body.fs-open #topbar,body.fs-open .cookie{display:none!important}

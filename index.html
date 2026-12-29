@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=8">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -344,6 +344,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
         <button class="pill accent" type="submit" data-i18n="activate">attiva Pro</button>
         <span id="licenseNotice" class="notice" role="status"></span>
       </form>
+      <p class="muted">la chiave viene verificata direttamente con Gumroad · massimo 3 dispositivi</p>
     </div>
   </section>
 
@@ -354,7 +355,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
       <div>
         <p class="eyebrow" aria-hidden="true">le tue build, salvate</p>
         <h2 data-i18n="account">account</h2>
-        <p class="section-sub">accedi per salvare le build e ritrovare la tua licenza pro su ogni dispositivo.</p>
+        <p class="section-sub">account e build salvate restano solo su questo dispositivo; la chiave pro viene verificata direttamente con Gumroad (massimo 3 dispositivi).</p>
       </div>
     </div>
 
@@ -465,10 +466,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=6"></script>
-<script src="i18n.js?v=6"></script>
-<script src="legal.js?v=6"></script>
-<script src="pc3d.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="catalog.js?v=8"></script>
+<script src="i18n.js?v=8"></script>
+<script src="legal.js?v=8"></script>
+<script src="pc3d.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
