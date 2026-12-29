@@ -643,6 +643,33 @@ function pulseTarget(el) {
   el.classList.remove('fx-pulse-target'); void el.offsetWidth; el.classList.add('fx-pulse-target');
   setTimeout(() => el.classList.remove('fx-pulse-target'), 2400);
 }
+
+// ---------- navigazione sezioni (anche nascoste in basic) ----------
+// In basic #pc3d è display:none: senza rivelarla prima, «guarda il pc 3d»
+// scorreva verso una sezione invisibile e sembrava non cliccabile.
+function revealPc3d() {
+  document.body.classList.add('pc3d-open');
+  const section = document.getElementById('pc3d');
+  if (section) section.classList.add('in-view');
+  const lock = $('#viewerLock');
+  if (lock) lock.hidden = state.pro;
+  // canvas montato mentre la sezione era nascosta: ridisegna a misura vera
+  requestAnimationFrame(() => {
+    window.dispatchEvent(new Event('resize'));
+    if (state.pro) { pc3dFailedAt = 0; sync3dSoon(); }
+    else drawViewer(analyze());
+  });
+  return section;
+}
+function goToSection(id) {
+  const target = id === 'pc3d' ? revealPc3d() : document.getElementById(id);
+  if (!target) return null;
+  target.classList.add('in-view');
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  pulseTarget(target);
+  try { history.replaceState(null, '', '#' + id); } catch (err) { /* anteprima */ }
+  return target;
+}
 let modalReturnFocus = null;
 // Link esterni (Gumroad): in anteprima iframe i popup possono essere bloccati
 // in silenzio -> se window.open fallisce, modale con URL selezionabile.
@@ -957,6 +984,7 @@ function setMode(mode) {
   const changed = state.mode !== mode;
   state.mode = mode;
   document.body.dataset.mode = mode;
+  if (mode === 'basic') document.body.classList.remove('pc3d-open');
   if (changed && !FX_REDUCED) {
     document.body.classList.remove('mode-switching'); void document.body.offsetWidth;
     document.body.classList.add('mode-switching');
@@ -1988,6 +2016,7 @@ function renderAccount() {
   refreshProUi();
 }
 function refreshProUi() {
+  document.body.classList.toggle('pro-active', !!state.pro);
   const lock = $('#viewerLock'); if (lock) lock.hidden = state.pro;
   const btn = $('#proBtnLabel'); if (btn) btn.textContent = state.pro ? t('proActive') : 'Pro';
   store.set('ratio_pro', state.pro ? '1' : '0');
@@ -2547,7 +2576,7 @@ function init() {
   $('#unlockBtn').addEventListener('click', () => goPro());
   $('#proBtn').addEventListener('click', () => {
     if (state.pro) {
-      document.getElementById('pc3d').scrollIntoView({ behavior: 'smooth' });
+      goToSection('pc3d');
       toast('ratio. Pro attivo ✓ — pc 3d ed export sbloccati');
     } else goPro();
   });
@@ -2608,7 +2637,7 @@ function init() {
       state.pro = true; pc3dFailedAt = 0; refreshProUi(); renderAccount();
       input.value = '';
       notice($('#licenseNotice'), t('proActive') + ' (' + result.plan + ') ✓');
-      document.getElementById('pc3d').scrollIntoView({ behavior: 'smooth' });
+      goToSection('pc3d');
     } else {
       shake(input);
       notice($('#licenseNotice'), result.reason || t('invalidKey'), result.networkError ? 'warn' : 'bad');
@@ -2806,12 +2835,10 @@ function init() {
     if (a.hasAttribute('data-legal')) return;
     a.addEventListener('click', (e) => {
       const id = a.getAttribute('href').slice(1);
-      const target = id ? document.getElementById(id) : document.body;
-      if (!target) return;
+      if (!id) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      if (!document.getElementById(id)) return;
       e.preventDefault();
-      target.scrollIntoView({ behavior: 'smooth' });
-      pulseTarget(target === document.body ? $('#topbar') : target);
-      try { history.replaceState(null, '', '#' + id); } catch (err) { /* anteprima */ }
+      goToSection(id);
     });
   });
   $$('a[href*="gumroad.com"]').forEach((a) => {
@@ -2831,9 +2858,9 @@ function init() {
   $('#legalClose').addEventListener('click', closeLegal);
   $('#legalModal').addEventListener('click', (e) => { if (e.target === $('#legalModal')) closeLegal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegal(); });
-  // chiave v5: il banner ricompare una volta a tutti, anche a chi aveva
-  // già accettato con la vecchia chiave; poi resta salvata la scelta.
-  const COOKIE_KEY = 'ratio_cookie_ok_v5';
+  // chiave v9: il banner ricompare una volta a tutti all'ingresso, anche a
+  // chi aveva già accettato con la v5; poi resta salvata la scelta.
+  const COOKIE_KEY = 'ratio_cookie_ok_v9';
   if (!store.get(COOKIE_KEY)) $('#cookieBanner').hidden = false;
   const cookieChoice = (v) => { store.set(COOKIE_KEY, v); $('#cookieBanner').hidden = true; };
   $('#cookieAccept').addEventListener('click', () => cookieChoice('accept'));
@@ -2862,6 +2889,7 @@ function init() {
   initFx();
   applyLang();
   setMode('basic');
+  if (location.hash === '#pc3d') revealPc3d();
   requestAnimationFrame(() => { setMode(state.mode); document.body.classList.add('fx-ready'); observeReveals(document); });
   refreshMe();
   revalidateProLicense();

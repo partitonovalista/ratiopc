@@ -2609,3 +2609,25 @@ body[data-mode="advanced"] .picker{display:block}
   font-size:1.25rem;font-weight:800;cursor:pointer;backdrop-filter:blur(12px)}
 body.fs-open{overflow:hidden!important}
 body.fs-open #topbar,body.fs-open .cookie{display:none!important}
+
+
+/* ===== v9: «guarda il pc 3d» funzionante anche in basic ===== */
+.hero-cta{position:relative;z-index:5}
+.hero-cta a.pill{pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;
+  justify-content:center;gap:.45rem;min-height:52px}
+body[data-mode="basic"].pc3d-open #pc3d{display:block!important}
+body[data-mode="basic"].pc3d-open #pc3d .section-sub,
+body[data-mode="basic"].pc3d-open #pc3d .eyebrow{display:block!important}
+body[data-mode="basic"].pc3d-open.pro-active #pc3d .tech-tools{display:flex!important}
+body:not(.pro-active) #pc3d .rotate-hint{display:none}
+#pc3d{scroll-margin-top:118px}
+#componenti{scroll-margin-top:118px}
+.viewer-lock .pill{pointer-events:auto;cursor:pointer;min-height:52px;
+  display:inline-flex;align-items:center;justify-content:center;padding-inline:1.8rem}
+
+/* cookie v9: card privacy & cookie sempre sopra, tasti cliccabili */
+.cookie{z-index:90;pointer-events:auto}
+.cookie[hidden]{display:none!important}
+.cookie-actions .pill{pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;position:relative;z-index:1}

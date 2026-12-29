@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -99,8 +99,8 @@ window.__ratioRevealFailsafe = setTimeout(function () {
         <p class="hero-sub" data-i18n="heroSub">scegli i componenti, scopri il bottleneck reale, gli fps stimati con intervallo di incertezza e guarda la tua build in 3d.</p>
 
         <div class="hero-cta">
-          <a class="pill accent" href="#componenti">inizia dai componenti <span aria-hidden="true">↓</span></a>
-          <a class="pill ghost" href="#pc3d">guarda il pc 3d <span aria-hidden="true">→</span></a>
+          <a class="pill accent" id="heroStartBtn" href="#componenti">inizia dai componenti <span aria-hidden="true">↓</span></a>
+          <a class="pill ghost" id="hero3dBtn" href="#pc3d">guarda il pc 3d <span aria-hidden="true">→</span></a>
         </div>
         <ul class="hero-trust">
           <li>intervallo di incertezza sempre dichiarato</li>
@@ -283,7 +283,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
         <span id="airflowSummary"></span>
       </div>
     </div>
-    <p class="muted" data-i18n="rotateHint">trascina per ruotare · rotella o pinch per zoom</p>
+    <p class="muted rotate-hint" data-i18n="rotateHint">trascina per ruotare · rotella o pinch per zoom</p>
 
     <div class="row wrap gap actions toolbar tech-toolbar">
       <span class="toolbar-label" aria-hidden="true">export 3d · sfondi</span>
@@ -466,10 +466,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=8"></script>
-<script src="i18n.js?v=8"></script>
-<script src="legal.js?v=8"></script>
-<script src="pc3d.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="catalog.js?v=9"></script>
+<script src="i18n.js?v=9"></script>
+<script src="legal.js?v=9"></script>
+<script src="pc3d.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
