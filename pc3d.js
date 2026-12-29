@@ -515,6 +515,207 @@
     return s;
   }
 
+  // ---------- porte posteriori reali (faccia -X, asse lungo Y, corto Z) ----------
+  // Le porte note per modello sono esatte; per gli altri modelli si usa una
+  // configurazione tipica dichiarata per generazione/brand (userData.portSpec),
+  // mai conteggi casuali.
+  function portShell(w, h, depth, material) {
+    return box(depth, w, h, material || MAT.alu, -depth / 2 + 1.5, 0, 0, true);
+  }
+  function portCavity(w, h, depth) {
+    return box(2.2, w, h, MAT.rubber, -depth + 0.6, 0, 0, true);
+  }
+  function rearPort(type, opts) {
+    opts = opts || {};
+    var g = new T.THREE.Group();
+    g.name = 'rear-port-' + type;
+    g.userData.portType = type;
+    var steel = mat(0x9aa3ad, 0.34, 0.94);
+    var darkSteel = mat(0x565f69, 0.42, 0.9);
+    if (type === 'ps2') {
+      var ps = cyl(7.2, 7.2, 10, mat(0x5b2a86, 0.55, 0.15), -3, 0, 0, 28);
+      ps.rotation.z = Math.PI / 2; g.add(ps);
+      var psIn = cyl(5.4, 5.4, 2, MAT.rubber, -8.2, 0, 0, 28);
+      psIn.rotation.z = Math.PI / 2; g.add(psIn);
+      for (var pi = 0; pi < 6; pi++) {
+        var pa = pi * Math.PI / 3;
+        var pin = cyl(0.55, 0.55, 2.4, MAT.gold, -8.8, Math.cos(pa) * 2.7, Math.sin(pa) * 2.7, 8);
+        pin.rotation.z = Math.PI / 2; g.add(pin);
+      }
+    } else if (type === 'dvi') {
+      g.add(portShell(25, 9, 11, mat(0xd8dde2, 0.45, 0.55)));
+      g.add(portCavity(21.5, 6.2, 11));
+      for (var dy = 0; dy < 3; dy++) for (var dx = 0; dx < 8; dx++) {
+        g.add(box(1.4, 1.15, 1.15, MAT.gold, -10.2, -8.4 + dx * 2.4, -2 + dy * 2));
+      }
+      g.add(box(1.6, 5.5, 1.2, MAT.alu, -10.3, 9.2, 0)); // lama flat-link
+    } else if (type === 'hdmi' || type === 'dp') {
+      var vw = type === 'hdmi' ? 15.5 : 17;
+      g.add(portShell(vw, 6.4, 10, steel));
+      g.add(portCavity(vw - 3.2, 3.8, 10));
+      g.add(box(3.2, vw - 5.5, 1.7, MAT.darkPlastic, -8.4, 0, -0.4, true)); // linguetta contatti
+      if (type === 'dp') g.add(box(3, 3.4, 3.4, MAT.rubber, -9.4, -vw / 2 + 1.2, -2.4)); // angolo smussato DP
+    } else if (type === 'usbA' || type === 'usbA2') {
+      var stack = type === 'usbA2';
+      g.add(portShell(14.2, stack ? 15.8 : 7.4, 12, steel));
+      var rows = stack ? [-4.1, 4.1] : [0];
+      rows.forEach(function (rz) {
+        var cav = portCavity(11.6, 5.2, 12); cav.position.z = rz; g.add(cav);
+        g.add(box(4.5, 10.4, 2.1, mat(opts.color || 0x1455d9, 0.5, 0.1), -9.2, 0, rz - 1.15, true));
+        for (var uc = 0; uc < 4; uc++) {
+          g.add(box(1.2, 1.5, 0.8, MAT.gold, -11.2, -3.9 + uc * 2.6, rz + 0.65));
+        }
+      });
+    } else if (type === 'usbC') {
+      g.add(portShell(10.4, 4.6, 9, steel));
+      g.add(portCavity(8.2, 2.7, 9));
+      g.add(box(3.6, 6.6, 1.15, MAT.darkPlastic, -7.6, 0, 0, true));
+    } else if (type === 'lan') {
+      g.add(portShell(16.5, 14.5, 13, steel));
+      g.add(portCavity(13.6, 11.6, 13));
+      for (var lc = 0; lc < 8; lc++) {
+        g.add(box(4.2, 0.9, 3.4, MAT.gold, -11.2, -5.25 + lc * 1.5, 4.2));
+      }
+      // LED ACT/LINK e SPEED ai due angoli superiori
+      [[-6.2, 0x39ff6a], [6.2, 0xffb020]].forEach(function (led) {
+        g.add(box(1.6, 2.6, 2.2, mat(0x111111, 0.4, 0, {
+          emissive: led[1], emissiveIntensity: 1.5,
+        }), -12.4, led[0], 6.1, true));
+      });
+    } else if (type === 'audio') {
+      var ring = cyl(4.4, 4.4, 7, mat(opts.color || 0x2fae4e, 0.5, 0.2), -2.2, 0, 0, 24);
+      ring.rotation.z = Math.PI / 2; g.add(ring);
+      var hole = cyl(2.55, 2.55, 2.2, MAT.rubber, -6.2, 0, 0, 24);
+      hole.rotation.z = Math.PI / 2; g.add(hole);
+    } else if (type === 'spdif') {
+      g.add(box(9, 11, 11, MAT.darkPlastic, -3, 0, 0, true));
+      g.add(box(2, 7.4, 7.4, mat(0x2a313b, 0.6, 0.1), -8, 0, 0, true));
+      g.add(box(1.4, 4.6, 4.6, mat(0x111111, 0.4, 0, { emissive: 0xff2a2a, emissiveIntensity: 0.55 }), -9.2, 0, 0));
+    } else if (type === 'cmos') {
+      var btn = cyl(4.6, 4.6, 5, MAT.darkPlastic, -1.5, 0, 0, 24);
+      btn.rotation.z = Math.PI / 2; g.add(btn);
+      var btnFace = cyl(3.4, 3.4, 1.6, mat(0xb02020, 0.5, 0.2), -4.4, 0, 0, 24);
+      btnFace.rotation.z = Math.PI / 2; g.add(btnFace);
+    } else if (type === 'wifi') {
+      var sma = cyl(3.6, 3.6, 11, MAT.gold, -4, 0, 0, 18);
+      sma.rotation.z = Math.PI / 2; g.add(sma);
+      var cap = cyl(4.6, 4.6, 13, MAT.rubber, -13, 0, 0, 18);
+      cap.rotation.z = Math.PI / 2; g.add(cap);
+      for (var wr = 0; wr < 4; wr++) {
+        var wring = new T.THREE.Mesh(new T.THREE.TorusGeometry(4.65, 0.55, 6, 20), MAT.darkPlastic);
+        wring.rotation.y = Math.PI / 2; wring.position.x = -9 - wr * 2.6; g.add(wring);
+      }
+    } else { // generica dichiarata: guscio metallico + cavita'
+      g.add(portShell(opts.w || 14, opts.h || 7, 10, darkSteel));
+      g.add(portCavity((opts.w || 14) - 3, (opts.h || 7) - 2.6, 10));
+    }
+    return g;
+  }
+  function placeRearPort(parent, type, y, z, opts) {
+    var p = rearPort(type, opts);
+    p.position.set(opts && opts.x != null ? opts.x : 0, y, z);
+    parent.add(p);
+    return p;
+  }
+  // Specifiche porte scheda madre: esatte dove note, altrimenti tipiche per era.
+  function moboPortSpec(mobo) {
+    var name = (mobo && mobo.name) || '';
+    if (/Z170 Extreme4/i.test(name)) {
+      return { source: 'exact-model', label: 'ASRock Z170 Extreme4 rear I/O (specifiche ASRock)',
+        ports: ['ps2', 'dvi', 'hdmi', 'dp', 'spdif', 'usb31a', 'usbC', 'usb30x6', 'lan', 'cmos', 'audio5'] };
+    }
+    var chip = ((mobo && mobo.chipset) || '').toUpperCase();
+    var modern = /^(X870|B850|X670|B650|A620|X570|B550|Z790|B760|H770|Z690|B660|H670|Z890|B860)/.test(chip);
+    var mid = /^(Z490|B460|H470|Z590|B560|H570|X470|B450|Z390|B365|H370|Z370|B360|H310|X370|B350)/.test(chip);
+    var wifi = /wi-?fi|wireless/i.test(name);
+    if (modern) return { source: 'era-typical-declared', label: 'I/O tipico dichiarato piattaforma moderna',
+      ports: ['hdmi', 'dp', 'usbA2', 'usbA2', 'usbC', 'lan', wifi ? 'wifi2' : 'usbA2', 'audio3'] };
+    if (mid) return { source: 'era-typical-declared', label: 'I/O tipico dichiarato piattaforma 2017-2021',
+      ports: ['ps2', 'hdmi', 'dp', 'usbA2', 'usbA2', 'usbC', 'lan', 'audio3'] };
+    return { source: 'era-typical-declared', label: 'I/O tipico dichiarato piattaforma legacy',
+      ports: ['ps2', 'dvi', 'hdmi', 'usbA2', 'usbA2', 'lan', 'audio3'] };
+  }
+  // Specifiche uscite GPU: esatte dove note, altrimenti tipiche per generazione.
+  function gpuPortSpec(gpu) {
+    var name = (gpu && gpu.name) || '';
+    if (/ROG Strix GeForce RTX 2070 Super/i.test(name)) {
+      return { source: 'exact-model', label: 'ASUS ROG Strix RTX 2070 Super: 2xDP 1.4, 2xHDMI 2.0b, USB-C VirtualLink',
+        ports: ['dp', 'dp', 'hdmi', 'hdmi', 'usbC'] };
+    }
+    if (/RTX (20|30)/i.test(name) && /ROG|Strix|Aorus|Suprim|Gaming X Trio/i.test(name)) {
+      return { source: 'brand-typical-declared', label: 'uscite tipiche dichiarate AIB RTX 20/30',
+        ports: ['dp', 'dp', 'dp', 'hdmi', 'hdmi'] };
+    }
+    if (/RTX (40|50)/i.test(name)) {
+      return { source: 'generation-typical-declared', label: 'uscite tipiche dichiarate RTX 40/50',
+        ports: ['dp', 'dp', 'dp', 'hdmi'] };
+    }
+    if (/RX (7|9)\d{3}/i.test(name)) {
+      return { source: 'generation-typical-declared', label: 'uscite tipiche dichiarate Radeon RX 7000/9000',
+        ports: ['dp', 'dp', 'hdmi', 'usbC'] };
+    }
+    if (/RX [56]\d{3}/i.test(name)) {
+      return { source: 'generation-typical-declared', label: 'uscite tipiche dichiarate Radeon RX 5000/6000',
+        ports: ['dp', 'dp', 'dp', 'hdmi'] };
+    }
+    if (/GTX 10|RX [45]\d{2}/i.test(name)) {
+      return { source: 'generation-typical-declared', label: 'uscite tipiche dichiarate GTX 10 / RX 400-500',
+        ports: ['dvi', 'dp', 'hdmi', 'dp'] };
+    }
+    return { source: 'generation-typical-declared', label: 'uscite tipiche dichiarate GPU moderna',
+      ports: ['dp', 'dp', 'dp', 'hdmi'] };
+  }
+  // Griglia esagonale traforata vera: alphaTest, si vede la ventola dietro.
+  var _hexTex = null;
+  function hexGrilleTex() {
+    if (_hexTex) return _hexTex;
+    _hexTex = canvasTex(512, 512, function (x, w, h) {
+      x.clearRect(0, 0, w, h);
+      x.strokeStyle = '#2b323c'; x.lineWidth = 7;
+      var r = 17, dx = r * 1.5, dy = r * Math.sqrt(3);
+      for (var row = -1; row < h / dy + 1; row++) {
+        for (var col = -1; col < w / dx + 1; col++) {
+          var cx = col * dx, cy = row * dy + (col % 2 ? dy / 2 : 0);
+          x.beginPath();
+          for (var k = 0; k < 6; k++) {
+            var a = Math.PI / 3 * k;
+            var px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+            if (k === 0) x.moveTo(px, py); else x.lineTo(px, py);
+          }
+          x.closePath(); x.stroke();
+        }
+      }
+    });
+    _hexTex.wrapS = _hexTex.wrapT = T.THREE.RepeatWrapping;
+    return _hexTex;
+  }
+  function hexGrillePanel(w, h, name) {
+    var t = hexGrilleTex().clone(); t.needsUpdate = true;
+    t.repeat.set(Math.max(1, w / 150), Math.max(1, h / 150));
+    var m = new T.THREE.Mesh(new T.THREE.PlaneGeometry(w, h),
+      new T.THREE.MeshStandardMaterial({
+        map: t, transparent: true, alphaTest: 0.32, side: T.THREE.DoubleSide,
+        roughness: 0.58, metalness: 0.62, color: 0xffffff,
+      }));
+    m.castShadow = m.receiveShadow = true;
+    if (name) m.name = name;
+    return m;
+  }
+  function thumbscrew(r, len) {
+    var g = new T.THREE.Group();
+    g.name = 'thumbscrew';
+    var head = cyl(r || 7, r || 7, len || 8, MAT.aluDark, 0, 0, 0, 28);
+    head.rotation.z = Math.PI / 2; g.add(head);
+    for (var i = 0; i < 12; i++) {
+      var a = i * Math.PI / 6;
+      g.add(box(len || 8, 1.5, 1.5, MAT.blackMetal, 0, Math.cos(a) * (r || 7), Math.sin(a) * (r || 7)));
+    }
+    g.add(box(1.6, (r || 7) * 1.35, 1.8, MAT.rubber, -(len || 8) / 2 - 0.6, 0, 0)); // taglio cacciavite
+    var shaft = cyl(2.4, 2.4, 7, MAT.alu, (len || 8) / 2 + 3, 0, 0, 14);
+    shaft.rotation.z = Math.PI / 2; g.add(shaft);
+    return g;
+  }
+
   // ---------- ventola (faccia +Z, rotore su asse Z) ----------
   function makeFan(size, opts) {
     opts = opts || {};
@@ -685,15 +886,35 @@
       conn.position.set(len / 2 - 58 - cn * 40, height / 2 + 5, -4);
       g.add(conn);
     });
-    // bracket IO posteriore (-X) con porte: alto quanto gli slot occupati (max 3),
-    // bordo superiore a filo backplate
+    // Bracket IO posteriore (-X): telaio metallico con feritoie traforate vere
+    // e uscite reali del modello (ROG Strix 2070S: 2xDP, 2xHDMI, USB-C).
     var bracketH = Math.min(62, thick + 10);
-    var bracket = box(3, height + 4, bracketH, MAT.alu, -len / 2 - 2, 0, -thick / 2 + bracketH / 2);
-    g.add(bracket);
-    for (var p = 0; p < 4; p++) {
-      g.add(box(5, 13, 20, MAT.rubber, -len / 2 - 4, height / 2 - 18 - p * 26, 8));
-      g.add(box(5, 8, 14, MAT.aluDark, -len / 2 - 5, height / 2 - 18 - p * 26, 8));
-    }
+    var bracketCz = -thick / 2 + bracketH / 2;
+    var bracketMat = mat(0x2a3038, 0.42, 0.88);
+    // montanti e traverse del bracket (il centro resta aperto sulle feritoie)
+    g.add(box(3, height + 4, 7, bracketMat, -len / 2 - 2, 0, -thick / 2 + 3.5));
+    g.add(box(3, height + 4, 7, bracketMat, -len / 2 - 2, 0, -thick / 2 + bracketH - 3.5));
+    [-1, 1].forEach(function (sgn) {
+      g.add(box(3, 8, bracketH, bracketMat, -len / 2 - 2, sgn * (height / 2 - 2), bracketCz));
+    });
+    var bracketVent = hexGrillePanel(bracketH - 12, height - 18, 'gpu-bracket-vent');
+    bracketVent.rotation.y = -Math.PI / 2;
+    bracketVent.position.set(-len / 2 - 3.4, 0, bracketCz - 5);
+    g.add(bracketVent);
+    // linguetta superiore con foro vite (fissaggio al case)
+    g.add(box(3, 18, bracketH - 8, bracketMat, -len / 2 + 5, height / 2 + 9, bracketCz)); // linguetta dentro il case
+    var tabHole = cyl(3.4, 3.4, 4.5, MAT.rubber, -len / 2 + 5, height / 2 + 11, bracketCz, 18);
+    tabHole.rotation.z = Math.PI / 2; g.add(tabHole);
+    var gpuSpec = gpuPortSpec(gpu);
+    g.userData.portSpec = gpuSpec;
+    var portPitch = Math.min(23, (height - 24) / Math.max(1, gpuSpec.ports.length));
+    gpuSpec.ports.forEach(function (pt, pi) {
+      var py = height / 2 - 16 - pi * portPitch;
+      var pz = bracketCz + bracketH * 0.18;
+      // piastra di montaggio dietro ogni uscita, come stampata sul bracket
+      g.add(box(2.4, 20, 15, bracketMat, -len / 2 - 2.6, py, pz));
+      placeRearPort(g, pt, py, pz, { x: -len / 2 - 3.4 });
+    });
     // connettore PCIe dorato (bordo -Y, verso scheda madre)
     g.add(box(84, 12, 3, MAT.gold, -len / 2 + 62, -height / 2 - 5, -thick / 2 + 8));
     g.userData.dims = { len: len, height: height, thick: thick };
@@ -825,20 +1046,75 @@
       roughness: 0.5, metalness: 0.6,
     }), bw / 2 - 62, -bh / 2 + 74, F + 15);
     g.add(chipLabel);
-    // IO shield + porte (bordo posteriore -X, in alto)
-    var io = box(16, 118, 46, MAT.alu, -bw / 2 + 2, bh / 2 - 70, F + 20, true);
+    // I/O shield + porte reali (bordo posteriore -X, in alto).
+    // Z170 Extreme4: conteggi esatti ASRock. Altri modelli: layout tipico
+    // dichiarato per generazione in moboPortSpec(), mai numeri casuali.
+    var ioCy = bh / 2 - 70, ioCz = F + 20;
+    var ioSpec = moboPortSpec(mobo);
+    g.userData.portSpec = ioSpec;
+    var ioTex = canvasTex(256, 1024, function (x, w, h) {
+      var gr = x.createLinearGradient(0, 0, w, 0);
+      gr.addColorStop(0, '#20262f'); gr.addColorStop(0.5, '#313a45'); gr.addColorStop(1, '#1a2029');
+      x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(200,212,224,.35)'; x.lineWidth = 4; x.strokeRect(5, 5, w - 10, h - 10);
+      x.save(); x.translate(34, h / 2); x.rotate(-Math.PI / 2);
+      x.fillStyle = 'rgba(232,237,242,.92)'; x.font = '800 44px system-ui, sans-serif'; x.textAlign = 'center';
+      x.fillText((mobo.brand || '').toUpperCase() + '  ' + (mobo.chipset || ''), 0, 0);
+      x.restore();
+      x.fillStyle = 'rgba(200,212,224,.8)'; x.font = '700 25px system-ui, sans-serif'; x.textAlign = 'center';
+      ['USB', 'HDMI', 'DP', 'LAN', 'AUDIO'].forEach(function (t, i) {
+        x.save(); x.translate(w - 28, 110 + i * 205); x.rotate(-Math.PI / 2); x.fillText(t, 0, 0); x.restore();
+      });
+    });
+    var io = box(16, 118, 46, mat(0xffffff, 0.42, 0.72, { map: ioTex }), -bw / 2 + 2, ioCy, ioCz, true);
     g.add(io);
-    for (var p = 0; p < 5; p++) {
-      g.add(box(6, 15, 22, MAT.rubber, -bw / 2 - 6, bh / 2 - 32 - p * 21, F + 22));
+    var ioFace = plane(46, 118, new T.THREE.MeshStandardMaterial({
+      map: ioTex, roughness: 0.42, metalness: 0.72,
+    }), -bw / 2 - 6.4, ioCy, ioCz);
+    ioFace.rotation.y = -Math.PI / 2;
+    g.add(ioFace);
+    var ioX = -bw / 2 + 1; // punte porte ~4mm fuori dal pannello
+    var audioCols = [0x1c1f24, 0xf58220, 0x2a7fff, 0x2fae4e, 0xff7ab0];
+    if (ioSpec.source === 'exact-model') {
+      // ASRock Z170 Extreme4: PS/2, DVI-D, HDMI, DP 1.2, SPDIF ottico,
+      // USB 3.1 Gen2 A + C, 6x USB 3.0, RJ45, Clear CMOS, 5 jack audio.
+      placeRearPort(g, 'ps2', ioCy + 47, ioCz + 10, { x: ioX });
+      placeRearPort(g, 'usbA2', ioCy + 47, ioCz - 11, { x: ioX });            // USB 3.0 x2
+      placeRearPort(g, 'dvi', ioCy + 30, ioCz + 8, { x: ioX });
+      placeRearPort(g, 'hdmi', ioCy + 30, ioCz - 13, { x: ioX });
+      placeRearPort(g, 'dp', ioCy + 14, ioCz + 8, { x: ioX });
+      placeRearPort(g, 'spdif', ioCy + 14, ioCz - 12, { x: ioX });
+      placeRearPort(g, 'usbA2', ioCy - 2, ioCz + 9, { x: ioX });              // USB 3.0 x2
+      placeRearPort(g, 'usbA2', ioCy - 2, ioCz - 11, { x: ioX });             // USB 3.0 x2 (totale 6)
+      placeRearPort(g, 'lan', ioCy - 20, ioCz + 7, { x: ioX });
+      placeRearPort(g, 'usbA', ioCy - 14, ioCz - 13, { x: ioX, color: 0xd92323 }); // USB 3.1 Gen2 A
+      placeRearPort(g, 'usbC', ioCy - 24, ioCz - 13, { x: ioX });             // USB 3.1 Gen2 C
+      placeRearPort(g, 'cmos', ioCy - 33, ioCz + 12, { x: ioX });
+      // 5 jack: rear / central-bass / line-in / front / mic
+      [[-38, 12], [-38, -1], [-38, -14], [-50, 5], [-50, -8]].forEach(function (a, ai) {
+        placeRearPort(g, 'audio', ioCy + a[0], ioCz + a[1], { x: ioX, color: audioCols[ai] });
+      });
+    } else {
+      var rows = [47, 30, 13, -4, -21];
+      var slotIdx = 0;
+      ioSpec.ports.forEach(function (tok) {
+        if (tok === 'audio3') {
+          [[-40, 10], [-40, -3], [-40, -16]].forEach(function (a, ai) {
+            placeRearPort(g, 'audio', ioCy + a[0], ioCz + a[1], { x: ioX, color: [0x2a7fff, 0x2fae4e, 0xff7ab0][ai] });
+          });
+          return;
+        }
+        if (tok === 'wifi2') {
+          placeRearPort(g, 'wifi', ioCy - 18, ioCz + 9, { x: ioX });
+          placeRearPort(g, 'wifi', ioCy - 34, ioCz + 9, { x: ioX });
+          return;
+        }
+        var ry = rows[Math.floor(slotIdx / 2)] != null ? rows[Math.floor(slotIdx / 2)] : -38;
+        var rz = slotIdx % 2 ? -11 : 9;
+        placeRearPort(g, tok, ioCy + ry, ioCz + rz, { x: ioX });
+        slotIdx++;
+      });
     }
-    var ioLabel = plane(100, 30, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: (mobo.brand || ''), size: 44, bold: true }],
-        { w: 512, h: 128, bg: '#232a34', y: 80 }),
-      roughness: 0.5, metalness: 0.6,
-    }), -bw / 2 + 11, bh / 2 - 70, F + 20);
-    ioLabel.geometry.rotateZ(Math.PI / 2);
-    ioLabel.rotation.y = Math.PI / 2;
-    g.add(ioLabel);
     // connettore 24pin + EPS 8pin + SATA + header
     g.add(box(14, 58, 16, MAT.white, bw / 2 - 14, sy + 18, F + 8, true));
     g.add(box(30, 13, 15, MAT.white, sx - 66, bh / 2 - 14, F + 8, true));
@@ -1028,15 +1304,60 @@
     var g = new T.THREE.Group();
     var w = 165, h = 86, d = 150;
     g.add(box(w, h, d, MAT.blackMetal, 0, 0, 0, true));
-    // ventola PSU (faccia inferiore, griglia a nido d'ape sul retro)
-    var grille = cyl(52, 52, 3, MAT.darkPlastic, -w / 2 - 1, 0, 0, 40);
-    grille.rotation.z = Math.PI / 2; g.add(grille);
-    for (var i = 0; i < 4; i++) {
-      var ring = new T.THREE.Mesh(new T.THREE.TorusGeometry(14 + i * 12, 1.6, 8, 40), MAT.aluDark);
-      ring.rotation.y = Math.PI / 2; ring.position.x = -w / 2 - 3; g.add(ring);
+    // Retro PSU reale a filo pannello: honeycomb traforato con ventola dietro,
+    // presa C14 con pin, interruttore I/O, etichetta AC, viti agli angoli.
+    var rearX = -w / 2;
+    g.add(box(3, h - 6, d - 6, mat(0x141920, 0.62, 0.55), rearX - 0.5, 0, 0, true));
+    g.add(box(2, 68, 86, MAT.rubber, rearX - 1.8, 0, -22)); // cavita' scura dietro honeycomb
+    var psuFan = new T.THREE.Group(); psuFan.name = 'psu-rear-fan';
+    var psuHub = cyl(13, 13, 4, MAT.darkPlastic, 0, 0, 0, 28);
+    psuHub.rotation.z = Math.PI / 2; psuFan.add(psuHub);
+    for (var pb = 0; pb < 7; pb++) {
+      var blade = box(2.4, 30, 13, mat(0x232a34, 0.55, 0.2), 0, 24, 0, true);
+      var pivot = new T.THREE.Group();
+      blade.rotation.x = 0.5;
+      pivot.add(blade); pivot.rotation.x = pb * Math.PI * 2 / 7;
+      psuFan.add(pivot);
     }
-    g.add(box(4, 26, 34, MAT.rubber, -w / 2 - 2, 26, 48)); // presa C14
-    g.add(box(4, 14, 22, mat(0xb02020, 0.5, 0.2), -w / 2 - 2, 26, 14)); // interruttore
+    psuFan.position.set(rearX - 3.2, 0, -22);
+    g.add(psuFan);
+    var honey = hexGrillePanel(86, 68, 'psu-honeycomb');
+    honey.rotation.y = -Math.PI / 2;
+    honey.position.set(rearX - 4.6, 0, -22);
+    g.add(honey);
+    // presa C14: housing, recess, 3 pin
+    g.add(box(10, 30, 24, MAT.darkPlastic, rearX - 3, 17, 52, true));
+    g.add(box(3, 23, 17, MAT.rubber, rearX - 8.4, 17, 52, true));
+    [[0, 5], [-6, -3.5], [6, -3.5]].forEach(function (pin) {
+      g.add(box(4, 2.2, 5.5, MAT.alu, rearX - 9.4, 17 + pin[0], 52 + pin[1]));
+    });
+    var acLabel = plane(34, 13, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: 'AC INPUT 100-240V', size: 34, bold: true, color: '#c8d2dc' }],
+        { w: 512, h: 128, bg: '#141920', align: 'center', y: 80 }),
+      roughness: 0.6,
+    }), rearX - 2.6, 36, 52);
+    acLabel.rotation.y = -Math.PI / 2;
+    g.add(acLabel);
+    // interruttore a bilanciere I/O
+    var rocker = box(9, 24, 17, mat(0x1a1e24, 0.5, 0.15), rearX - 3.4, -17, 52, true);
+    rocker.rotation.y = 0.1; g.add(rocker);
+    var ioTex2 = plane(15, 22, new T.THREE.MeshStandardMaterial({
+      map: canvasTex(128, 192, function (x, ww, hh) {
+        x.fillStyle = '#1a1e24'; x.fillRect(0, 0, ww, hh);
+        x.fillStyle = '#e8edf2'; x.font = '800 62px system-ui, sans-serif'; x.textAlign = 'center';
+        x.fillText('I', ww / 2, 62); x.fillText('O', ww / 2, hh - 34);
+        x.fillStyle = '#d92323'; x.fillRect(18, 8, ww - 36, 7);
+      }), roughness: 0.55,
+    }), rearX - 8.2, -17, 52);
+    ioTex2.rotation.y = -Math.PI / 2;
+    g.add(ioTex2);
+    // viti retro PSU
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      var ps = screw(0, 0, 0, 3.4);
+      ps.rotation.set(0, Math.PI / 2, 0);
+      ps.position.set(rearX - 2.6, c[1] * (h / 2 - 9), c[0] * (d / 2 - 10));
+      g.add(ps);
+    });
     // etichetta laterale (visibile dalla finestra dello shroud)
     var label = plane(w - 18, h - 16, new T.THREE.MeshStandardMaterial({
       map: textTex([
@@ -1050,7 +1371,7 @@
     for (var c = 0; c < 6; c++) {
       g.add(box(4, 16, 24, MAT.darkPlastic, w / 2 + 1, -24 + Math.floor(c / 3) * 34, -40 + (c % 3) * 36));
     }
-    g.position.set(-D.L / 2 + 20 + w / 2, -D.H / 2 + h / 2 + 8, -D.W / 2 + 18 + d / 2);
+    g.position.set(-D.L / 2 + 9 + w / 2, -D.H / 2 + h / 2 + 8, -D.W / 2 + 18 + d / 2);
     return g;
   }
   function makeStorage(dev, kind) {
@@ -1190,26 +1511,156 @@
     top.add(cyl(5, 5, 5, MAT.rubber, D.L / 2 - 44, 6, 0, 18));
     top.position.set(0, D.H / 2 - 3, 0);
     g.add(regExplode(top, 0, 150, 0));
-    // --- posteriore ---
+    // --- posteriore realistico: pannello nero opaco con FORI VERI ---
+    // Shape con aperture (I/O, ventola, slot PCIe, vent laterale, PSU):
+    // niente pannello piatto ciano, niente cerchi disegnati. Dietro i fori
+    // si vedono I/O shield, ventola, bracket GPU e retro PSU veri.
     var rear = new T.THREE.Group();
-    rear.add(box(5, D.H - 18, D.W - 18, frame, 0, 0, 0, true));
-    // griglia ventola posteriore solo se reale
-    if (grilles.rear) {
-      for (var rr = 0; rr < 5; rr++) {
-        var ring2 = new T.THREE.Mesh(new T.THREE.TorusGeometry(16 + rr * 13, 1.7, 8, 44), MAT.aluDark);
-        ring2.rotation.y = Math.PI / 2;
-        ring2.name = 'grille-rear';
-        ring2.position.set(-4, anchors.rearFanY != null ? anchors.rearFanY : D.H / 2 - 105, 0);
-        rear.add(ring2);
+    rear.name = 'case-rear';
+    var rearMat = CUSTOM.caseColor
+      ? mat(new T.THREE.Color(CUSTOM.caseColor).getHex(), 0.78, 0.28)
+      : mat(0x0c0f13, 0.8, 0.26);
+    rearMat.envMapIntensity = 0.28; // opaco: niente riflessi ciano da studio
+    var ioY = anchors.ioY != null ? anchors.ioY : D.H / 2 - 102;
+    var ioZ = -D.W / 2 + 50;
+    var fanSizeR = anchors.rearFanSize || 120;
+    var fanR = fanSizeR / 2 - 3;
+    var fanZ = anchors.rearFanZ != null ? anchors.rearFanZ : D.W / 2 - 84;
+    fanZ = Math.max(fanZ, ioZ + 24 + fanR + 2);          // mai sopra l'I/O shield
+    fanZ = Math.min(fanZ, D.W / 2 - fanR - 10);
+    var fanCenters = (anchors.rearFanCenters && anchors.rearFanCenters.length)
+      ? anchors.rearFanCenters
+      : [anchors.rearFanY != null ? anchors.rearFanY : D.H / 2 - 105];
+    var slotY = anchors.slotY != null ? anchors.slotY : 28;
+    var slotZ = anchors.slotZ != null ? anchors.slotZ : -10;
+    var slotCount = kase && kase.form === 'ITX' ? 2 : kase && kase.form === 'mATX' ? 4
+      : kase && kase.form === 'E-ATX' ? 8 : 7;
+    var psuTopY = -D.H / 2 + 97;
+    while (slotCount > 1 && slotY + 20 - (slotCount * 21 + 8) < psuTopY + 10) slotCount--;
+    var slotTop = slotY + 20, slotH = slotCount * 21 + 8;
+    var ventZ = slotZ + 82, ventW = 34;
+    var hasVent = ventZ + ventW / 2 < D.W / 2 - 12;
+    // forma pannello (coordinate shape: x = Z case, y = Y case)
+    var pw = D.W - 18, ph = D.H - 18, pr = 9;
+    var shape = new T.THREE.Shape();
+    shape.moveTo(-pw / 2 + pr, -ph / 2);
+    shape.lineTo(pw / 2 - pr, -ph / 2); shape.quadraticCurveTo(pw / 2, -ph / 2, pw / 2, -ph / 2 + pr);
+    shape.lineTo(pw / 2, ph / 2 - pr); shape.quadraticCurveTo(pw / 2, ph / 2, pw / 2 - pr, ph / 2);
+    shape.lineTo(-pw / 2 + pr, ph / 2); shape.quadraticCurveTo(-pw / 2, ph / 2, -pw / 2, ph / 2 - pr);
+    shape.lineTo(-pw / 2, -ph / 2 + pr); shape.quadraticCurveTo(-pw / 2, -ph / 2, -pw / 2 + pr, -ph / 2);
+    function rectHole(cz, cy, w, h) {
+      var p = new T.THREE.Path();
+      p.moveTo(cz - w / 2, cy - h / 2); p.lineTo(cz + w / 2, cy - h / 2);
+      p.lineTo(cz + w / 2, cy + h / 2); p.lineTo(cz - w / 2, cy + h / 2);
+      p.closePath(); shape.holes.push(p);
+    }
+    rectHole(ioZ, ioY, 48, 122);                                   // I/O shield
+    if (grilles.rear) fanCenters.forEach(function (cy) {           // foro ventola vero
+      var p = new T.THREE.Path();
+      p.absarc(fanZ, cy, fanR, 0, Math.PI * 2, true);
+      shape.holes.push(p);
+    });
+    rectHole(slotZ, slotTop - slotH / 2, 124, slotH);              // slot PCIe
+    if (hasVent) rectHole(ventZ, slotTop - slotH / 2, ventW, slotH); // vent laterale
+    rectHole(-D.W / 2 + 93, -D.H / 2 + 51, 156, 92);               // PSU
+    var panelGeo = new T.THREE.ExtrudeGeometry(shape, { depth: 3, bevelEnabled: false, curveSegments: 56 });
+    var panel = new T.THREE.Mesh(panelGeo, rearMat);
+    panel.rotation.y = -Math.PI / 2; // shape X -> Z, estrusione -> -X (fuori)
+    panel.position.x = 2;
+    panel.castShadow = panel.receiveShadow = true;
+    panel.name = 'rear-panel-with-holes';
+    rear.add(panel);
+    rear.userData.holes = {
+      io: { y: ioY, z: ioZ }, fan: { centers: fanCenters, z: fanZ, r: fanR },
+      slots: { top: slotTop, z: slotZ, count: slotCount }, psu: { y: -D.H / 2 + 51, z: -D.W / 2 + 93 },
+    };
+    // cornici/garnizioni attorno alle aperture rettangolari
+    function apertureFrame(cz, cy, w, h) {
+      var fm = mat(0x171c23, 0.66, 0.45);
+      rear.add(box(2.4, 3.2, w + 5, fm, -1.4, cy + h / 2 + 1, cz));
+      rear.add(box(2.4, 3.2, w + 5, fm, -1.4, cy - h / 2 - 1, cz));
+      rear.add(box(2.4, h + 5, 3.2, fm, -1.4, cy, cz - w / 2 - 1));
+      rear.add(box(2.4, h + 5, 3.2, fm, -1.4, cy, cz + w / 2 + 1));
+    }
+    apertureFrame(ioZ, ioY, 48, 122);
+    apertureFrame(slotZ, slotTop - slotH / 2, 124, slotH);
+    apertureFrame(-D.W / 2 + 93, -D.H / 2 + 51, 156, 92);
+    // griglia ventola posteriore: esagonale traforata + anelli + raggi,
+    // ventola vera visibile dietro; l'exhaust esce da questo foro
+    if (grilles.rear) fanCenters.forEach(function (cy) {
+      var grille = new T.THREE.Mesh(new T.THREE.CircleGeometry(fanR, 56),
+        new T.THREE.MeshStandardMaterial({
+          map: (function () { var t = hexGrilleTex().clone(); t.needsUpdate = true; t.repeat.set(1.15, 1.15); return t; })(),
+          transparent: true, alphaTest: 0.32, side: T.THREE.DoubleSide,
+          roughness: 0.58, metalness: 0.62,
+        }));
+      grille.rotation.y = -Math.PI / 2;
+      grille.position.set(-1.6, cy, fanZ);
+      grille.name = 'grille-rear-hex';
+      rear.add(grille);
+      [1, 0.86, 0.62, 0.36].forEach(function (k) {
+        var ring = new T.THREE.Mesh(new T.THREE.TorusGeometry(fanR * k, k === 1 ? 2.6 : 1.5, 8, 64),
+          mat(0x232a33, 0.55, 0.65));
+        ring.rotation.y = Math.PI / 2;
+        ring.position.set(-2.2, cy, fanZ);
+        ring.name = 'grille-rear-ring';
+        rear.add(ring);
+      });
+      for (var sp = 0; sp < 8; sp++) {
+        var spoke = box(1.7, fanR * 2 - 4, 1.7, mat(0x232a33, 0.55, 0.65), -2.2, cy, fanZ);
+        spoke.rotation.x = sp * Math.PI / 8;
+        rear.add(spoke);
       }
+      var hub = cyl(11, 11, 3.4, MAT.darkPlastic, -2.4, cy, fanZ, 28);
+      hub.rotation.z = Math.PI / 2; rear.add(hub);
+      // viti ventola ai 4 angoli del foro
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+        var fs = screw(0, 0, 0, 3.1);
+        fs.rotation.set(0, Math.PI / 2, 0);
+        fs.position.set(-2.6, cy + c[1] * (fanR + 6), fanZ + c[0] * (fanR + 6));
+        rear.add(fs);
+      });
+    });
+    // cover slot PCIe forate (solo slot liberi: quelli occupati dalla GPU
+    // mostrano il bracket vero con le sue uscite)
+    var occupied = Math.max(0, Math.min(slotCount, anchors.gpuSlotsOccupied || 0));
+    for (var sl = occupied; sl < slotCount; sl++) {
+      var coverY = slotTop - 13 - sl * 21;
+      var cover = new T.THREE.Group(); cover.name = 'pcie-slot-cover';
+      cover.add(box(2.4, 17, 118, mat(0x1d232c, 0.52, 0.78), 0, 0, 0, true));
+      var perf = hexGrillePanel(108, 12, 'pcie-cover-perforated');
+      perf.rotation.y = -Math.PI / 2;
+      perf.position.x = -1.7;
+      cover.add(perf);
+      cover.add(box(2.6, 17, 9, mat(0x2a313b, 0.5, 0.8), 0, 0, 55)); // linguetta vite
+      var cs = screw(0, 0, 0, 3);
+      cs.rotation.set(0, Math.PI / 2, 0);
+      cs.position.set(-2.2, 0, 55);
+      cover.add(cs);
+      cover.position.set(0.6, coverY, slotZ);
+      rear.add(cover);
     }
-    // copertura IO + slot PCIe + taglio PSU (inserti scuri)
-    rear.add(box(3, 122, 52, MAT.rubber, -3, anchors.ioY != null ? anchors.ioY : D.H / 2 - 102, -D.W / 2 + 52));
-    for (var sl = 0; sl < 7; sl++) {
-      rear.add(box(3, 17, 118, sl % 2 ? MAT.darkPlastic : MAT.aluDark, -3,
-        (anchors.slotY != null ? anchors.slotY + 12 : 28) - sl * 21, -D.W / 2 + 84));
+    // vent laterale esagonale accanto agli slot (dove il case lo prevede)
+    if (hasVent) {
+      var vent = hexGrillePanel(ventW, slotH, 'grille-rear-side-vent');
+      vent.rotation.y = -Math.PI / 2;
+      vent.position.set(-1.4, slotTop - slotH / 2, ventZ);
+      rear.add(vent);
     }
-    rear.add(box(3, 92, 156, MAT.rubber, -3, -D.H / 2 + 56, -D.W / 2 + 96));
+    // thumbscrew pannelli laterali (vetro e lato cavi) + viti angoli
+    [-1, 1].forEach(function (sz) {
+      [-1, 1].forEach(function (sy) {
+        var ts = thumbscrew(7.5, 9);
+        ts.position.set(-5.5, sy * (D.H / 2 - 42), sz * (D.W / 2 - 15));
+        rear.add(ts);
+      });
+    });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      var cs2 = screw(0, 0, 0, 3.2);
+      cs2.rotation.set(0, Math.PI / 2, 0);
+      cs2.position.set(-1.8, c[1] * (D.H / 2 - 18), c[0] * (D.W / 2 - 18));
+      rear.add(cs2);
+    });
     rear.position.set(-D.L / 2 + 3, 0, 0);
     g.add(regExplode(rear, -170, 0, 0));
     // --- fondo + piedini (+ mesh bottom se reale) ---
@@ -1222,7 +1673,11 @@
       bottom.add(bm);
     }
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
-      bottom.add(cyl(20, 24, 16, MAT.rubber, c[0] * (D.L / 2 - 52), -10, c[1] * (D.W / 2 - 42), 24));
+      var foot = new T.THREE.Group(); foot.name = 'case-foot';
+      foot.add(box(58, 13, 36, mat(0x141920, 0.6, 0.35), 0, 0, 0, true));
+      foot.add(box(50, 5, 29, MAT.rubber, 0, -8.5, 0, true)); // pad antiscivolo
+      foot.position.set(c[0] * (D.L / 2 - 58), -9, c[1] * (D.W / 2 - 40));
+      bottom.add(foot);
     });
     bottom.position.set(0, -D.H / 2 + 3, 0);
     g.add(regExplode(bottom, 0, -110, 0));
@@ -1231,8 +1686,8 @@
     var pane = new T.THREE.Mesh(
       new T.RoundedBoxGeometry(D.L - 22, D.H - 22, 4, 2, 3),
       new T.THREE.MeshPhysicalMaterial({
-        color: 0xd7e6ef, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.08,
-        clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.9, depthWrite: false, side: T.THREE.DoubleSide,
+        color: 0x5f7484, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16,
+        clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.35, depthWrite: false, side: T.THREE.DoubleSide,
       }));
     pane.renderOrder = 20;
     glass.add(pane);
@@ -1283,7 +1738,7 @@
     var md = formDims(mobo.form || kase.form || 'ATX');
     var bw = Math.min(md.bw, D.L - 150), bh = Math.min(md.bh, D.H - 150);
     var shroudTop = -D.H / 2 + 102;
-    var boardLeft = -D.L / 2 + 22;
+    var boardLeft = -D.L / 2 + 10; // bordo scheda a filo I/O posteriore
     // scheda ancorata in alto, ma mai cosi' in alto da far toccare RAM/radiatore
     // o dissipatore/ventole top nei case compatti (ITX/mATX)
     var boardTop = Math.min(D.H / 2 - (D.H < 440 ? 64 : D.H < 470 ? 38 : 32), shroudTop + bh + 110);
@@ -1307,9 +1762,33 @@
       motherboard: mobo.name, mount: b.mount,
     };
 
+    var rearGrp = (b.fanGroups || []).filter(function (g) { return g.position === 'rear'; })[0];
+    var rearFanSize = rearGrp ? Math.max(80, Math.min(200, rearGrp.fan.size || 120)) : 120;
+    var rearFanR = rearFanSize / 2 - 3;
+    var rearFanZ = Math.min(D.W / 2 - rearFanR - 10,
+      Math.max(D.W / 2 - 84, -D.W / 2 + 50 + 24 + rearFanR + 2));
+    var rearQty = rearGrp ? rearGrp.qty : 1;
+    var rearPitch = rearFanSize + 4;
+    var rearSpan = rearQty * rearFanSize + (rearQty - 1) * 4;
+    var rearLo = Math.max(shroudTop + 4, slotWY + 14), rearHi = D.H / 2 - 58;
+    var rearStart = Math.max(rearLo, Math.min(socketW.y - rearSpan / 2, rearHi - rearSpan));
+    var rearFanCenters = [];
+    for (var rfi = 0; rfi < rearQty; rfi++) rearFanCenters.push(rearStart + rearFanSize / 2 + rfi * rearPitch);
     pc.add(makeCase(kase, D, shroudTop, boardLeft + bw, {
-      rearFanY: socketW.y, ioY: boardTop - 70, slotY: slotWY,
+      rearFanY: socketW.y, rearFanZ: rearFanZ, rearFanSize: rearFanSize,
+      rearFanCenters: rearFanCenters, ioY: boardTop - 70, slotY: slotWY,
+      slotZ: boardZ + 75,
+      gpuSlotsOccupied: Math.ceil((b.gpu && b.gpu.slots) || 2.5),
     }));
+    // illuminazione interna realistica: strip LED superiore + luce puntuale
+    // che segue colore/effetto RGB scelto (come il glow rosso in foto)
+    var ledStrip = box(D.L - 130, 3.5, 3.5, rgbMat(0.02, 2.4, 'logo'), -16, D.H / 2 - 24, D.W / 2 - 30);
+    ledStrip.name = 'interior-led-strip';
+    pc.add(ledStrip);
+    S.interiorLight = new T.THREE.PointLight(0xff2a2a, 150000, 1050, 2);
+    S.interiorLight.position.set(-30, D.H / 2 - 70, 34);
+    S.interiorLight.name = 'interior-rgb-light';
+    pc.add(S.interiorLight);
 
     // scheda madre
     var moboG = makeMotherboard(mobo, bw, bh, {
@@ -1390,7 +1869,7 @@
       var gpuY = Math.min(shroudTop + gd.height / 2 + 42, coolerBottomY - 4 - gd.height / 2);
       gpuY = Math.max(gpuY, shroudTop + gd.height / 2 + 14);
       gpuBottomY = gpuY - gd.height / 2 - 11;
-      gpuG.position.set(-D.L / 2 + 12 + gd.len / 2, gpuY, gz);
+      gpuG.position.set(-D.L / 2 + 11 + gd.len / 2, gpuY, gz); // bracket a filo retro, uscite fuori
       pc.add(regExplode(gpuG, 0, 10, 300));
       // riser PCIe flessibile: slot scheda -> retro GPU
       var riser = cableBundle([
@@ -1411,7 +1890,7 @@
     } else {
       gpuG.rotation.x = Math.PI / 2; // ventole in basso, backplate in alto, lato RGB verso vetro
       // bracket a filo pannello posteriore: massima luce verso ventole frontali
-      gpuG.position.set(-D.L / 2 + 10 + gd.len / 2, slotWY - gd.thick / 2 + 8, boardZ + 16 + gd.height / 2);
+      gpuG.position.set(-D.L / 2 + 11 + gd.len / 2, slotWY - gd.thick / 2 + 8, boardZ + 16 + gd.height / 2);
       pc.add(regExplode(gpuG, 0, 10, 60));
       gpuConnWorld = [gpuG.position.x + gd.len / 2 - 58, gpuG.position.y + 6, gpuG.position.z + gd.height / 2 + 10];
       if (b.gpus && b.gpus[1] && gpuG.position.y - Math.max(42, gd.thick + 18) - gd.thick / 2 > shroudTop + 4) {
@@ -1487,7 +1966,7 @@
         // allineata al socket/dissipatore, sotto il radiatore top se presente
         centers = layoutAxis(grp.qty, size, Math.max(shroudTop + 4, slotWY + 14),
           radiatorTopY ? radiatorTopY - 46 : D.H / 2 - 58, socketW.y);
-        fixed = function (c) { return [-D.L / 2 + 20, c, 0]; };
+        fixed = function (c) { return [-D.L / 2 + 20, c, rearFanZ]; };
       } else if (grp.position === 'top') {
         centers = layoutAxis(grp.qty, size, -D.L / 2 + 22, D.L / 2 - 82, -30);
         fixed = function (c) { return [c, D.H / 2 - 20, 0]; };
@@ -1530,7 +2009,14 @@
     if (!S.emitters.length) {
       S.emitters.push(
         { pos: new T.THREE.Vector3(D.L / 2 - 20, 40, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'intake', size: 140, cfm: 65 },
-        { pos: new T.THREE.Vector3(-D.L / 2 + 20, socketW.y, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'exhaust', size: 120, cfm: 55 });
+        { pos: new T.THREE.Vector3(-D.L / 2 + 20, rearFanCenters[0], rearFanZ), dir: new T.THREE.Vector3(-1, 0, 0), type: 'exhaust', size: rearFanSize, cfm: 55 });
+    } else if (!S.emitters.some(function (e) { return e.pos.x < -D.L / 2 + 60; })) {
+      // nessuna ventola posteriore scelta: l'aria calda esce comunque dal
+      // foro posteriore (exhaust passivo dalla griglia esagonale)
+      S.emitters.push({
+        pos: new T.THREE.Vector3(-D.L / 2 + 20, rearFanCenters[0], rearFanZ),
+        dir: new T.THREE.Vector3(-1, 0, 0), type: 'exhaust', size: rearFanSize, cfm: 32,
+      });
     }
 
     // ---------- cavi ultra realistici: singoli fili sleeved intrecciati,
@@ -1751,6 +2237,13 @@
       else if (m.userData.rgbTextured && zone === 'gpu' && !cfg.gpuLogoColor && cfg.effect === 'static' && cfg.color === '#22d3ee') m.emissive.set('#ff1a1a');
       else m.emissive.set(cfg.color);
     });
+    if (S.interiorLight) {
+      var lightOn = cfg.on && S.rgbOn;
+      S.interiorLight.intensity = lightOn ? 150000 * cfg.brightness : 0;
+      if (cfg.effect === 'rainbow') S.interiorLight.color.setHSL((elapsed * cfg.speed * 0.06) % 1, 0.92, 0.58);
+      else if (cfg.gpuLogoColor && cfg.effect === 'static') S.interiorLight.color.set(cfg.gpuLogoColor);
+      else S.interiorLight.color.set(cfg.color);
+    }
   }
   function rebuild(build) {
     S.buildNorm = normalizeBuild(build);
