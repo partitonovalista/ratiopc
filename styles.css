@@ -4079,3 +4079,52 @@ input[type="range"]:focus-visible{outline:2px solid #2ee6ff;outline-offset:3px;b
 @media(max-width:560px){
   .custom-field .range-head{padding-inline:.9rem;font-size:.76rem}
 }
+
+/* ===== v39: correzioni verificate su foto Andrea =====
+   1) luminosita' 160% dentro la bolla (width:auto, non 100%+padding)
+   2) airflow attivo: fondo ciano, nome nero (anche span tradotto)
+   3) slider vista esplosa identico agli altri (barra spessa 22px,
+      pomello scuro 20px, niente cursore verde/ciano nativo) */
+.custom-field{min-width:0}
+.custom-field .range-head{
+  box-sizing:border-box;width:auto;max-width:100%;align-self:stretch;
+  padding-inline:1.05rem;gap:.45rem;overflow:hidden;
+}
+.custom-field .range-head>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.custom-field .range-head .range-val{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#viewerWrap .viewer-tools .pill.small.active,
+#airflowBtn.active,#airflowBtn[aria-pressed="true"],
+#workshopBtn.active,#glassBtn.active{
+  background:linear-gradient(180deg,#2ee6ff,#17c8e6)!important;
+  color:#04141a!important;border-color:transparent!important;
+  font-weight:800;text-shadow:none!important;
+}
+#viewerWrap .viewer-tools .pill.small.active *,
+#airflowBtn.active *,#workshopBtn.active *,#glassBtn.active *{color:#04141a!important}
+#viewerWrap .viewer-tools .exploded input[type="range"]{
+  -webkit-appearance:none;appearance:none;accent-color:transparent;
+  height:38px;min-height:38px;flex:0 1 96px;width:96px;
+  padding:0;border:0;background:transparent;cursor:grab;
+}
+#viewerWrap .viewer-tools .exploded input[type="range"]:active{cursor:grabbing}
+#viewerWrap .viewer-tools .exploded input[type="range"]::-webkit-slider-runnable-track{
+  height:22px;border-radius:999px;
+  background:linear-gradient(90deg,#17e6cf,#2ee6ff var(--fill,0%),#c3cfdd var(--fill,0%));
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.35);
+}
+#viewerWrap .viewer-tools .exploded input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:20px;margin-top:1px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#2b3d2a,#101c14 68%);
+  border:0;box-shadow:0 2px 7px rgba(0,0,0,.55),inset 0 1px 2px rgba(255,255,255,.25);
+}
+#viewerWrap .viewer-tools .exploded input[type="range"]::-moz-range-track{height:22px;border-radius:999px;background:#c3cfdd;box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+#viewerWrap .viewer-tools .exploded input[type="range"]::-moz-range-progress{height:22px;border-radius:999px;background:linear-gradient(90deg,#17e6cf,#2ee6ff)}
+#viewerWrap .viewer-tools .exploded input[type="range"]::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;border:0;
+  background:radial-gradient(circle at 35% 30%,#2b3d2a,#101c14 68%);
+  box-shadow:0 2px 7px rgba(0,0,0,.55);
+}
+@media(max-width:560px){
+  #viewerWrap .viewer-tools .exploded input[type="range"]{flex-basis:64px;width:64px}
+  .custom-field .range-head{padding-inline:.9rem;font-size:.76rem}
+}

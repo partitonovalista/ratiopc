@@ -748,6 +748,26 @@
     sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
     return sh;
   }
+  var _fanBlurTex = null;
+  function fanBlurTex() {
+    if (_fanBlurTex) return _fanBlurTex;
+    _fanBlurTex = canvasTex(256, 256, function (x) {
+      x.clearRect(0, 0, 256, 256);
+      for (var i = 0; i < 9; i++) {
+        var a0 = i * Math.PI * 2 / 9;
+        x.beginPath();
+        x.arc(128, 128, 104, a0, a0 + 0.52);
+        x.arc(128, 128, 34, a0 + 0.52, a0, true);
+        x.closePath();
+        var gr = x.createRadialGradient(128, 128, 30, 128, 128, 112);
+        gr.addColorStop(0, 'rgba(120,135,150,.10)');
+        gr.addColorStop(0.75, 'rgba(140,155,170,.34)');
+        gr.addColorStop(1, 'rgba(140,155,170,0)');
+        x.fillStyle = gr; x.fill();
+      }
+    });
+    return _fanBlurTex;
+  }
   function makeFan(size, opts) {
     opts = opts || {};
     var g = new T.THREE.Group();
@@ -860,9 +880,21 @@
       rotor.add(tipRing);
     }
     g.add(rotor);
+    // disco motion-blur: strisce traslucide che ruotano piano col rotore,
+    // la rotazione si legge sinuosa e continua, mai a scatti/strobo
+    var blur = new T.THREE.Mesh(new T.THREE.CircleGeometry(innerR - 2, 48),
+      new T.THREE.MeshBasicMaterial({ map: fanBlurTex(), transparent: true, opacity: 0.34,
+        depthWrite: false, side: T.THREE.DoubleSide }));
+    blur.position.z = thick / 2 - 7.5;
+    blur.renderOrder = 3;
+    blur.name = 'fan-blur';
+    g.add(blur);
     g.userData.rotor = rotor;
     g.userData.innerR = innerR;
-    S.fans.push({ rotor: rotor, speed: (opts.rpm || 1500) / 60 * Math.PI * 2 * 0.14 * (opts.spin || 1) });
+    // 1500rpm reali = aliasing a 60fps (pale che saltano all'indietro):
+    // velocita' visiva ~1/24 del reale, proporzionale agli rpm veri
+    S.fans.push({ rotor: rotor, blur: blur,
+      speed: (opts.rpm || 1500) / 60 * Math.PI * 2 * 0.042 * (opts.spin || 1) });
     return g;
   }
 
@@ -1516,18 +1548,31 @@
   function makePSU(psu, D, shroudTop) {
     var g = new T.THREE.Group();
     var w = 165, h = 86, d = 150;
-    g.add(box(w, h, d, MAT.blackMetal, 0, 0, 0, true));
-    // Retro PSU reale a filo pannello: honeycomb traforato con ventola dietro,
-    // presa C14 con pin, interruttore I/O, etichetta AC, viti agli angoli.
+    // corpo arretrato di 14mm sul retro: la ventola sta DAVANTI alla faccia
+    // posteriore del corpo, visibile attraverso l'honeycomb (prima era
+    // chiusa dentro scatole solide e non si vedeva girare)
+    var body = box(w - 14, h, d, MAT.blackMetal, 7, 0, 0, true);
+    g.add(body);
     var rearX = -w / 2;
-    g.add(box(3, h - 6, d - 6, mat(0x141920, 0.62, 0.55), rearX - 0.5, 0, 0, true));
-    g.add(box(2, 68, 86, MAT.rubber, rearX - 1.8, 0, -22)); // cavita' scura dietro honeycomb
+    // cornice posteriore attorno all'apertura ventola (86x68 a z=-22):
+    // segmenti, mai un pannello pieno sopra le pale
+    var rearMat = mat(0x141920, 0.62, 0.55);
+    g.add(box(3, 6, d - 6, rearMat, rearX - 0.5, h / 2 - 6, 0, true));
+    g.add(box(3, 6, d - 6, rearMat, rearX - 0.5, -h / 2 + 6, 0, true));
+    g.add(box(3, h - 6, 7, rearMat, rearX - 0.5, 0, -d / 2 + 6.5, true));
+    g.add(box(3, h - 6, 52, rearMat, rearX - 0.5, 0, 46, true));
+    g.add(box(3, h - 6, 10, rearMat, rearX - 0.5, 0, -60, true));
+    // fondo scuro della cavita' DIETRO la ventola
+    var psuCavity = new T.THREE.Mesh(new T.THREE.CircleGeometry(34, 40), MAT.rubber);
+    psuCavity.rotation.y = -Math.PI / 2;
+    psuCavity.position.set(rearX + 8, 0, -22);
+    g.add(psuCavity);
     // ventola PSU vera dietro l'honeycomb: pale a falce, mozzo, gira (S.fans)
     var psuFan = makeFan(66, { style: 'gpu', thick: 15, blades: 7, rpm: 1250, rgb: false,
       hubLabel: ((psu && psu.brand) || 'PSU').slice(0, 10) });
     psuFan.name = 'psu-rear-fan';
     psuFan.rotation.y = -Math.PI / 2; // faccia verso il retro (-X), scarico fuori
-    psuFan.position.set(rearX + 2.5, 0, -22);
+    psuFan.position.set(rearX + 4, 0, -22);
     g.add(psuFan);
     var honey = hexGrillePanel(86, 68, 'psu-honeycomb');
     honey.rotation.y = -Math.PI / 2;
@@ -3329,6 +3374,13 @@
     }
     // fuori officina: il vetro si toglie lo stesso, senza aprire l'officina.
     // Scivola in avanti e si appoggia in piedi di fianco al case.
+    // Se un'animazione e' in corso il click non va perso: si riparte
+    // dallo stato dichiarato (glassOff) cancellando i tween.
+    if (glass.state === 'animating') {
+      wsCancelTweens(glass);
+      glass.state = w.glassOff ? 'removed' : 'installed';
+      glass.animKind = null;
+    }
     if (glass.state === 'installed') {
       wsCancelTweens(glass);
       glass.state = 'animating'; glass.animKind = 'removing';
@@ -3585,9 +3637,12 @@
     S.parts.forEach(function (p) {
       if (p.obj.userData.wsManaged) {
         // pezzi officina montati: si muove l'holder (vetro compreso, prima
-        // restava bloccato mentre shroud/pannelli si spostavano)
+        // restava bloccato mentre shroud/pannelli si spostavano). Vale
+        // anche in officina: i pezzi montati esplodono, quelli sul
+        // tappetino restano dove sono.
         var part = S.wsById && S.wsById[p.obj.userData.wsId];
-        if (!part || part.state !== 'installed' || wsState().on) return;
+        if (!part) { p.obj.position.copy(p.base).addScaledVector(p.dir, k); return; }
+        if (part.state !== 'installed') return;
         if (movedHolders[part.id]) return;
         movedHolders[part.id] = true;
         part.holder.position.copy(part.homePos).addScaledVector(p.dir, k);
@@ -3847,14 +3902,19 @@
 
     var clock = new THREE.Clock();
     var elapsed = 0;
+    var fanDt = 1 / 60;
     renderer.setAnimationLoop(function () {
       var dt = Math.min(0.05, clock.getDelta());
       elapsed += dt;
       wsStepTweens(dt);
       wsStepDrag(dt);
+      // dt ammorbidito (media mobile): un frame lungo/corto non fa
+      // scattare le ventole, la rotazione resta sinuosa e continua
+      fanDt += (Math.min(dt, 1 / 30) - fanDt) * 0.18;
       S.fans.forEach(function (f) {
         if (f.wsId && wsState().removed[f.wsId]) return; // smontata: niente corrente
-        f.rotor.rotation.z -= f.speed * dt;
+        f.rotor.rotation.z -= f.speed * fanDt;
+        if (f.blur) f.blur.rotation.z -= f.speed * 0.38 * fanDt;
       });
       applyRgbFrame(elapsed);
       if (S.airflowOn && S.airflowObj) S.airflowObj.step(dt, elapsed);
