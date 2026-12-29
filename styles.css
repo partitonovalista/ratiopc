@@ -4184,3 +4184,12 @@ input[type="range"]::-moz-range-thumb,
 @media(max-width:480px){
   .contacts-link{flex-direction:column;gap:.3rem;border-radius:22px;text-align:center}
 }
+
+/* v42 footer chi siamo diretto */
+.footer-about nav{gap:.65rem}
+.footer-about .footer-mail{overflow-wrap:anywhere;word-break:break-word;line-height:1.35}
+.footer-about .footer-social,.footer-about .footer-based{display:inline-flex;align-items:center;gap:.5rem;width:fit-content;color:var(--muted)}
+.footer-about .footer-social{text-decoration:none}
+.footer-about .footer-social:hover{color:var(--text)}
+.ig-logo{width:18px;height:18px;flex:0 0 18px;display:block}
+.genoa-flag{width:22px;height:15px;flex:0 0 22px;display:block;border-radius:3px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
