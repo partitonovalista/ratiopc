@@ -12,7 +12,7 @@
  *   dispose()
  *   setAirflow(on), setExploded(pct 0..100), setAutoRotate(on), setRGB(on)
  *   setWorkshop(on), toggleGlass(), resetWorkshop(), getWorkshopState()
- *     officina: click preleva, trascina sulla pedana, destro tenuto ruota il
+ *     officina: click preleva, trascina sul tappetino, destro tenuto ruota il
  *     pezzo, rotella+destro avvicina, snap vicino al case rimonta.
  *     options.onWorkshopChange(state,msg): state.removed[] per ricalcoli.
  *   toggleFullscreen()                -> Promise<void>
@@ -2599,12 +2599,12 @@
   }
 
 
-  // ---------- modalità officina: smonta, pedana, ispezione, rimonta ----------
+  // ---------- modalità officina: smonta, tappetino, ispezione, rimonta ----------
   // Click sinistro su un componente lo preleva (viti/clip/cavi animati),
-  // trascina sulla pedana accanto al case, tasto destro tenuto ruota il pezzo,
+  // trascina sul tappetino accanto al case, tasto destro tenuto ruota il pezzo,
   // rotella col destro tenuto lo avvicina/allontana. Avvicinando al case
   // (snap) si rimonta. Ordine fisico obbligatorio. I pezzi restano sulla
-  // pedana finche' non vengono rimessi; airflow/FPS si aggiornano via
+  // tappetino finche' non vengono rimessi; airflow/FPS si aggiornano via
   // onWorkshopChange (app.js ricalcola da removed[]).
   function wsState() {
     if (!S.workshop) S.workshop = { on: false, glassOff: false, removed: {}, selected: null };
@@ -2638,79 +2638,107 @@
     mobo: [-Math.PI / 2, 0, 0], psu: [0, 0, 0], storage: [-Math.PI / 2, 0, 0],
     fan: [-Math.PI / 2, 0, 0],
   };
-  function wsTableY() { return -S.dims.H / 2 - 19; }
-  function wsPedestal() {
-    var D = S.dims;
-    return { cx: D.L / 2 + 565, cz: 0, r: 520, topY: wsTableY() };
+  // Piano opaco esistente sotto il case (disco studio): il tappetino ci
+  // sta SOPRA, base a filo, niente geometria sotto quel piano.
+  function wsFloorY() { return -S.dims.H / 2 - 19; }
+  var WS_MAT = { size: 740, thick: 7, gap: 36 };
+  function wsMat() {
+    var D = S.dims, half = WS_MAT.size / 2;
+    return { cx: D.L / 2 + WS_MAT.gap + half, cz: 0, half: half,
+      size: WS_MAT.size, floorY: wsFloorY(), topY: wsFloorY() + WS_MAT.thick };
   }
+  function wsMatY() { return wsMat().topY; }
+  // 12 zone componenti stampate sul tappetino: 3 colonne x 4 righe
   function wsSlots() {
-    var P = wsPedestal();
-    var slots = [];
-    [-285, 0, 285].forEach(function (dz) {
-      [-300, 0, 300].forEach(function (dx) { slots.push([P.cx + dx, P.cz + dz]); });
+    var P = wsMat(), slots = [];
+    [-210, -55, 100, 255].forEach(function (dz) {
+      [-240, 0, 240].forEach(function (dx) { slots.push([P.cx + dx, P.cz + dz]); });
     });
-    slots.push([P.cx - 150, P.cz - 395], [P.cx + 150, P.cz + 395], [P.cx + 395, P.cz]);
     return slots;
   }
+  function wsMatTexture() {
+    var P = wsMat();
+    return canvasTex(1024, 1024, function (x, w, h) {
+      var u = function (dx) { return (dx + P.half) / P.size * w; };
+      var v = function (dz) { return (dz + P.half) / P.size * h; };
+      var sc = w / P.size;
+      var gr = x.createLinearGradient(0, 0, w, h);
+      gr.addColorStop(0, '#173845'); gr.addColorStop(0.55, '#122c38'); gr.addColorStop(1, '#0e2530');
+      x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.fillStyle = 'rgba(159,232,255,.07)';
+      for (var gy = 18; gy < h; gy += 26) for (var gx = 18; gx < w; gx += 26) {
+        x.beginPath(); x.arc(gx, gy, 1.6, 0, Math.PI * 2); x.fill();
+      }
+      var rr = function (a, b, rw, rh, r) {
+        x.beginPath();
+        x.moveTo(a + r, b); x.arcTo(a + rw, b, a + rw, b + rh, r);
+        x.arcTo(a + rw, b + rh, a, b + rh, r); x.arcTo(a, b + rh, a, b, r);
+        x.arcTo(a, b, a + rw, b, r); x.closePath();
+      };
+      x.strokeStyle = 'rgba(46,230,255,.55)'; x.lineWidth = 3;
+      rr(14, 14, w - 28, h - 28, 26); x.stroke();
+      // striscia posteriore: scomparti viti a sinistra, logo a destra
+      x.strokeStyle = 'rgba(159,232,255,.28)'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(24, v(-285)); x.lineTo(w - 24, v(-285)); x.stroke();
+      for (var i = 0; i < 4; i++) {
+        x.strokeStyle = 'rgba(159,232,255,.4)';
+        rr(u(-345 + i * 58), v(-362), 50 * sc, 62 * sc, 10); x.stroke();
+      }
+      x.fillStyle = '#9fe8ff'; x.textAlign = 'right';
+      x.font = '700 40px system-ui, sans-serif';
+      x.fillText('officina ratio.', w - 36, v(-318));
+      x.fillStyle = 'rgba(159,232,255,.55)';
+      x.font = '500 21px system-ui, sans-serif';
+      x.fillText('tappetino antistatico', w - 36, v(-292) + 24);
+      // zone componenti (stesse coordinate di wsSlots)
+      [-210, -55, 100, 255].forEach(function (dz) {
+        [-240, 0, 240].forEach(function (dx) {
+          x.strokeStyle = 'rgba(46,230,255,.42)'; x.lineWidth = 2.4;
+          rr(u(dx - 107), v(dz - 67), 214 * sc, 134 * sc, 16); x.stroke();
+          x.fillStyle = 'rgba(46,230,255,.65)';
+          x.beginPath(); x.arc(u(dx), v(dz), 4, 0, Math.PI * 2); x.fill();
+        });
+      });
+      // righello sul bordo anteriore
+      x.strokeStyle = 'rgba(159,232,255,.5)'; x.fillStyle = 'rgba(159,232,255,.6)';
+      x.lineWidth = 2; x.font = '500 17px system-ui, sans-serif'; x.textAlign = 'center';
+      for (var cm = 0; cm <= 70; cm += 5) {
+        var rx = u(-350 + cm * 10), tall = cm % 10 === 0;
+        x.beginPath(); x.moveTo(rx, h - 16); x.lineTo(rx, h - (tall ? 42 : 30)); x.stroke();
+        if (tall) x.fillText(String(cm), rx, h - 50);
+      }
+    });
+  }
   function buildWorkbench(pc, D) {
-    // Niente tavolo: pedana sferica bassa di fianco al case, con contorno
-    // luminoso e anelli-slot dove appoggiare i componenti smontati.
+    // Niente tavolo, niente sfera: tappetino quadrato pulito tipo repair
+    // mat, appoggiato sul piano opaco di fianco al case. La base e' a
+    // filo col piano (floorY), lo spessore sta tutto sopra.
     var g = new T.THREE.Group();
-    g.name = 'workshop-pedestal';
-    var P = wsPedestal(), topY = P.topY;
-    // corpo a calotta sferica (lathe): piano d'appoggio piatto, fianco curvo
-    var pts = [];
-    [[0, 0], [P.r - 95, 0], [P.r - 42, -7], [P.r - 10, -26], [P.r, -58],
-     [P.r - 14, -105], [P.r - 58, -148], [P.r - 150, -178], [0, -188]
-    ].forEach(function (p) { pts.push(new T.THREE.Vector2(Math.max(0, p[0]), p[1])); });
-    var body = new T.THREE.Mesh(new T.THREE.LatheGeometry(pts, 72),
-      mat(0x14202f, 0.42, 0.62));
-    body.position.set(P.cx, topY, P.cz);
-    body.castShadow = body.receiveShadow = true;
-    g.add(body);
-    // piano d'appoggio antistatico leggermente incassato
-    var deck = cyl(P.r - 88, P.r - 88, 4, mat(0x102a30, 0.78, 0.18), P.cx, topY + 1, P.cz, 72);
-    deck.receiveShadow = true;
-    g.add(deck);
-    // contorno luminoso sul bordo + anello interno
-    [[P.r - 46, 4.2, 0x2ee6ff, 0.95], [P.r - 92, 1.8, 0x2ee6ff, 0.5]].forEach(function (r) {
-      var rim = new T.THREE.Mesh(new T.THREE.TorusGeometry(r[0], r[1], 10, 96),
-        mat(r[2], 0.3, 0.4, { emissive: r[2], emissiveIntensity: r[3] }));
-      rim.rotation.x = Math.PI / 2;
-      rim.position.set(P.cx, topY + 2.5, P.cz);
-      g.add(rim);
-    });
-    // anelli-slot: contorni dove appoggiare ogni componente
-    wsSlots().slice(0, 9).forEach(function (s) {
-      var ring = new T.THREE.Mesh(new T.THREE.TorusGeometry(104, 1.7, 8, 56),
-        mat(0x2ee6ff, 0.4, 0.3, { emissive: 0x2ee6ff, emissiveIntensity: 0.34, transparent: true, opacity: 0.75 }));
-      ring.rotation.x = Math.PI / 2;
-      ring.position.set(s[0], topY + 3.4, s[1]);
-      g.add(ring);
-      var dot = cyl(4, 4, 2, mat(0x2ee6ff, 0.4, 0.3, { emissive: 0x2ee6ff, emissiveIntensity: 0.6 }),
-        s[0], topY + 3.4, s[1], 16);
-      g.add(dot);
-    });
-    // vaschetta viti magnetica sul bordo della pedana
+    g.name = 'workshop-mat';
+    var P = wsMat();
+    var base = box(P.size, WS_MAT.thick, P.size, mat(0x10262f, 0.85, 0.05),
+      P.cx, P.floorY + WS_MAT.thick / 2, P.cz, true);
+    base.castShadow = false; base.receiveShadow = true;
+    g.add(base);
+    var top = plane(P.size - 4, P.size - 4,
+      new T.THREE.MeshStandardMaterial({ map: wsMatTexture(), roughness: 0.88, metalness: 0.02 }),
+      P.cx, P.topY + 0.6, P.cz);
+    top.rotation.x = -Math.PI / 2;
+    top.receiveShadow = true;
+    g.add(top);
+    // vaschetta viti magnetica bassa nella striscia posteriore
     var trayPos = wsTrayPos();
-    var tray = cyl(50, 42, 11, MAT.aluDark, trayPos.x, topY + 7, trayPos.z, 36);
+    var tray = box(224, 4, 66, mat(0x1b2b36, 0.5, 0.55), trayPos.x, P.topY + 2, trayPos.z, true);
     tray.name = 'screw-tray'; g.add(tray);
-    g.add(cyl(42, 42, 4, mat(0x39424e, 0.4, 0.8), trayPos.x, topY + 12, trayPos.z, 36));
-    var label = plane(300, 46, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: 'officina ratio.', size: 52, bold: true, color: '#9fe8ff' }],
-        { w: 1024, h: 160, bg: '#0d1c28', align: 'center', y: 104 }),
-      roughness: 0.8, transparent: true,
-    }), P.cx, topY + 3.6, P.cz + P.r - 118);
-    label.rotation.x = -Math.PI / 2;
-    g.add(label);
+    g.add(box(208, 2, 52, mat(0x39424e, 0.42, 0.8), trayPos.x, P.topY + 4.4, trayPos.z, true));
     g.visible = !!wsState().on;
     pc.add(g);
     S.workbench = g;
     return g;
   }
   function wsTrayPos() {
-    var P = wsPedestal();
-    return new T.THREE.Vector3(P.cx - P.r + 118, wsTableY() + 16, P.cz - P.r + 150);
+    var P = wsMat();
+    return new T.THREE.Vector3(P.cx - 240, P.topY + 8, P.cz - 327);
   }
   function wsRestY(part, quat) {
     var holder = part.holder;
@@ -2722,7 +2750,7 @@
     holder.quaternion.copy(savedQ);
     holder.position.copy(savedP);
     holder.updateMatrixWorld(true);
-    return wsTableY() + 4 - bb.min.y;
+    return wsMatY() + 1.5 - bb.min.y;
   }
   function registerWorkshopParts(pc, b, D, ctx) {
     var w = wsState();
@@ -2820,7 +2848,7 @@
       S.wsParts.push(part);
       S.wsById[def.id] = part;
     });
-    // riapplica stato officina dopo rebuild (cambio componenti a pezzi sulla pedana)
+    // riapplica stato officina dopo rebuild (cambio componenti a pezzi sul tappetino)
     Object.keys(w.removed).forEach(function (id) {
       var part = S.wsById[id];
       if (!part) { delete w.removed[id]; return; }
@@ -2872,8 +2900,8 @@
   }
   function wsTablePos(part) {
     if (part.kind === 'glass') {
-      var P = wsPedestal();
-      return new T.THREE.Vector3(P.cx + 205, wsRestY(part, part.restQuat), P.cz - 300);
+      var P = wsMat();
+      return new T.THREE.Vector3(P.cx + 185, wsRestY(part, part.restQuat), P.cz - 55);
     }
     if (part.slot < 0) part.slot = wsFreeSlot(part);
     var s = wsSlots()[part.slot];
@@ -2918,7 +2946,7 @@
       part.holder.quaternion.copy(q0).slerp(targetQuat, e);
     }, done);
   }
-  // viti che si svitano, cadono sulla pedana e restano nella vaschetta
+  // viti che si svitano, cadono sul tappetino e restano nella vaschetta
   function wsAnimateScrews(part, installing, done) {
     var screws = [];
     part.holder.traverse(function (m) {
@@ -3006,7 +3034,7 @@
   }
   function wsCanRemove(part) {
     var w = wsState();
-    if (part.state !== 'installed') return 'già sulla pedana';
+    if (part.state !== 'installed') return 'già sul tappetino';
     if (part.kind !== 'glass' && !w.glassOff) return 'prima togli il vetro';
     if (part.kind === 'cpu' && !w.removed.cooler) return 'prima smonta il dissipatore, poi la CPU';
     if (part.kind === 'mobo') {
@@ -3051,10 +3079,10 @@
             w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
             if (part.kind === 'glass') w.glassOff = true;
             wsRefreshAirflow();
-            wsNotify(part.label + ' sulla pedana' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
+            wsNotify(part.label + ' sul tappetino' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
             if (opts.done) opts.done(part);
           };
-          if (opts.hold && S.wsPointerDown) { part.state = 'held'; w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {}); if (part.kind === 'glass') w.glassOff = true; wsRefreshAirflow(); wsNotify(part.label + ' in mano · trascina sulla pedana o rimettilo avvicinandolo al case'); if (opts.done) opts.done(part); }
+          if (opts.hold && S.wsPointerDown) { part.state = 'held'; w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {}); if (part.kind === 'glass') w.glassOff = true; wsRefreshAirflow(); wsNotify(part.label + ' in mano · trascina sul tappetino o rimettilo avvicinandolo al case'); if (opts.done) opts.done(part); }
           else if (opts.hold) wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
           else wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
         }, 60);
@@ -3206,7 +3234,7 @@
       S.wsPointerDown = true;
       drag = { part: part, x0: ev.clientX, y0: ev.clientY, moved: false,
         startPos: part.holder.position.clone(), wasInstalled: part.state === 'installed',
-        planeY: Math.max(wsTableY() + 90, part.holder.position.y), extracting: false };
+        planeY: Math.max(wsMatY() + 90, part.holder.position.y), extracting: false };
       S.controls.enabled = false;
       el.setPointerCapture && el.setPointerCapture(ev.pointerId);
     });
@@ -3236,8 +3264,8 @@
       if (part.state === 'held' || part.state === 'removed') {
         var pt = wsPointerPlane(ev, drag.planeY);
         if (pt) {
-          pt.x = Math.max(-S.dims.L / 2 - 120, Math.min(wsPedestal().cx + wsPedestal().r, pt.x));
-          pt.z = Math.max(-wsPedestal().r, Math.min(wsPedestal().r, pt.z));
+          pt.x = Math.max(-S.dims.L / 2 - 120, Math.min(wsMat().cx + wsMat().half, pt.x));
+          pt.z = Math.max(-wsMat().half, Math.min(wsMat().half, pt.z));
           part.holder.position.set(pt.x, drag.planeY, pt.z);
         }
       }
@@ -3250,12 +3278,12 @@
       drag = null;
       S.controls.enabled = true;
       if (!moved) {
-        // click secco: preleva sulla pedana / rimonta dalla pedana
+        // click secco: preleva sul tappetino / rimonta dal tappetino
         if (part.state === 'installed') wsRemovePart(part);
         else if (part.state === 'removed' || part.state === 'held') wsInstallPart(part);
         return;
       }
-      if (part.state === 'animating') return; // estrazione in corso: finira' in mano/sulla pedana
+      if (part.state === 'animating') return; // estrazione in corso: finira' in mano/sul tappetino
       if (part.state === 'held' || part.state === 'removed') {
         // snap: avvicinato al case (vicino alla sede) -> rimonta
         var nearHome = part.holder.position.distanceTo(part.homePos) < 300
@@ -3267,17 +3295,16 @@
           var w = wsState();
           w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
           if (part.kind === 'glass') w.glassOff = true;
-          // appoggia sulla pedana dove l'hai lasciato (clamp dentro il contorno)
+          // appoggia sul tappetino dove l'hai lasciato (clamp dentro il quadrato)
           var p = part.holder.position;
-          var P = wsPedestal();
-          var dxp = p.x - P.cx, dzp = p.z - P.cz;
-          var distP = Math.hypot(dxp, dzp), maxP = P.r - 120;
-          if (distP > maxP) { p.x = P.cx + dxp / distP * maxP; p.z = P.cz + dzp / distP * maxP; }
+          var P = wsMat();
+          p.x = Math.max(P.cx - P.half + 110, Math.min(P.cx + P.half - 110, p.x));
+          p.z = Math.max(P.cz - P.half + 85, Math.min(P.cz + P.half - 85, p.z));
           var target = new T.THREE.Vector3(p.x, wsRestY(part, part.holder.quaternion), p.z);
           part.slot = wsFreeSlot(part);
           wsArcTo(part, target, part.holder.quaternion.clone(), 0.45, function () {
             wsRefreshAirflow();
-            wsNotify(part.label + ' sulla pedana');
+            wsNotify(part.label + ' sul tappetino');
           }, 40);
         }
       }
@@ -3607,7 +3634,7 @@
     try {
       var byMat = new Map();
       var skipRoots = [];
-      clone.traverse(function (o) { if (o.name === 'workshop-pedestal' || o.name === 'ws-falling-screw') skipRoots.push(o); });
+      clone.traverse(function (o) { if (o.name === 'workshop-mat' || o.name === 'ws-falling-screw') skipRoots.push(o); });
       skipRoots.forEach(function (o) { if (o.parent) o.parent.remove(o); });
       clone.traverse(function (o) {
         if (!o.isMesh || Array.isArray(o.material)) return;
@@ -3638,7 +3665,7 @@
       return merged;
     } catch (e) {
       var toRemove = [];
-      clone.traverse(function (o) { if (o.isPoints || o.name === 'workshop-pedestal' || o.name === 'ws-falling-screw') toRemove.push(o); });
+      clone.traverse(function (o) { if (o.isPoints || o.name === 'workshop-mat' || o.name === 'ws-falling-screw') toRemove.push(o); });
       toRemove.forEach(function (o) { o.parent && o.parent.remove(o); });
       clone.scale.setScalar(0.001);
       return clone;

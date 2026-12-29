@@ -108,7 +108,7 @@ const FALLBACK_IT = {
   gpuTemp: 'temp. GPU stimata', cpuTemp: 'temp. CPU stimata',
   airflow: 'airflow', exploded: 'vista esplosa', fullscreen: 'schermo intero',
   workshop: 'officina', removeGlass: 'togli vetro', putGlass: 'rimetti vetro', workshopReset: 'rimetti tutto',
-  workshopHint: 'officina: click sinistro per prelevare un pezzo, trascinalo sulla pedana di fianco al case, tieni premuto il tasto destro per ruotarlo, rotella per avvicinare; riportalo vicino al case per rimetterlo a posto.',
+  workshopHint: 'officina: click sinistro per prelevare un pezzo, trascinalo sul tappetino di fianco al case, tieni premuto il tasto destro per ruotarlo, rotella per avvicinare; riportalo vicino al case per rimetterlo a posto.',
   csvProOnly: 'log CSV riservato a ratio. Pro', csvExport: 'esporta log CSV',
   rotateHint: 'trascina per ruotare · rotella o pinch per zoom',
   proTitle: 'ratio. pro', proInactive: 'passa a Pro', proActive: 'Pro attivo',
@@ -2014,7 +2014,7 @@ function analyze() {
   if (removedRam.length && ramSticks <= 0) errors.push('RAM rimossa: il PC non si avvia');
   else if (removedRam.length) warns.push(`RAM rimossa in parte: restano ${ramGB}GB su ${ramSticks} banchi`);
   if (coolerRemoved && !missingEssential) warns.push('dissipatore rimosso: CPU in throttling termico / protezione termica, FPS ridotti forte');
-  if (storageRemoved) warns.push('archiviazione rimossa: nessun disco di avvio sulla pedana dell’officina');
+  if (storageRemoved) warns.push('archiviazione rimossa: nessun disco di avvio sul tappetino dell’officina');
   if (glassOff) warns.push('vetro tolto: case aperto, più aria ma più polvere e rumore');
 
   // ---- punteggi con senso: fattori reali, spiegati uno per uno ----
@@ -2999,7 +2999,7 @@ function applyBuild(d) {
   update();
   if (state.workshopOn && Array.isArray(wsSaved.removed) && wsSaved.removed.length) {
     toast(t('workshop') + ': ' + wsSaved.removed.length
-      + ' pezzi erano sulla pedana: toglili di nuovo a mano', 'warn');
+      + ' pezzi erano sul tappetino: toglili di nuovo a mano', 'warn');
   }
 }
 
