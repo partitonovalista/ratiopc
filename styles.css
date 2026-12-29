@@ -3071,3 +3071,51 @@ body[data-mode="advanced"] .hero{
   .hero .hero-ticker{padding-inline:1rem}
   .hero h1,body[data-mode="advanced"] .hero h1{font-size:clamp(2.55rem,13vw,3.5rem)}
 }
+
+/* ===== v19: hero advanced davvero full-bleed =====
+   causa: body[data-mode="advanced"] .hero{max-width:100%} (v13) aveva
+   specificita maggiore del .hero{width:100vw} v18 e cappava lo sfondo
+   alla larghezza del container: il rettangolo finiva a 3/4 schermo. */
+body[data-mode="advanced"] .hero{
+  width:100vw;max-width:100vw;min-height:0;
+  margin-inline:calc(50% - 50vw);
+  padding-inline:max(clamp(1rem,3vw,2.5rem),
+                     calc((100vw - var(--content-max))/2 + 2.5rem));
+  padding-block:clamp(2.8rem,6.5vh,4.8rem) clamp(1.8rem,4vh,3rem);
+  overflow-x:clip;overflow-y:visible;
+}
+body[data-mode="advanced"] .hero::before{inset:0;width:auto;height:auto}
+body[data-mode="advanced"] .hero-glow{inset:0}
+body[data-mode="advanced"] .hero-gridlines{inset:0}
+body[data-mode="advanced"] .hero .hero-ticker{
+  width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);
+}
+/* titolo: le parole non si spezzano mai (millisecondi/milliseconds) */
+body[data-mode="advanced"] .hero h1{
+  font-size:clamp(3rem,4.35vw,5.25rem);max-width:16ch;
+  overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance;
+}
+body[data-mode="advanced"] .hero-grid{align-items:center}
+body[data-mode="advanced"] .hero-copy{min-width:0;max-width:100%}
+/* CTA interi: vanno a capo, mai tagliati */
+body[data-mode="advanced"] .hero-cta{
+  display:flex;flex-wrap:wrap;max-width:100%;overflow:visible;
+}
+body[data-mode="advanced"] .hero-cta a.pill{
+  flex:0 1 auto;min-width:0;max-width:100%;
+  white-space:normal;overflow:visible;text-overflow:clip;text-align:center;
+}
+@media(min-width:1920px){
+  body[data-mode="advanced"] .hero h1{font-size:clamp(4.2rem,4.1vw,5.6rem)}
+}
+@media(max-width:1024px){
+  body[data-mode="advanced"] .hero h1{font-size:clamp(2.8rem,5.6vw,4.1rem)}
+}
+@media(max-width:640px){
+  body[data-mode="advanced"] .hero{
+    padding-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right));
+    padding-block:2.4rem 1.8rem;
+  }
+  body[data-mode="advanced"] .hero h1{font-size:clamp(2.45rem,11.5vw,3.4rem)}
+  body[data-mode="advanced"] .hero-cta a.pill{flex:1 1 100%}
+}
