@@ -239,19 +239,6 @@ function hashStr(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = 
   .modal-card{animation:fxPop .35s cubic-bezier(.22,.9,.3,1.1)}
   .cookie:not([hidden]){animation:fxNotice .5s ease}
   .build-list li{animation:fxNotice .4s ease}
-  #ratioToasts{position:fixed;z-index:120;inset-inline:0;bottom:calc(1rem + env(safe-area-inset-bottom));
-    display:flex;flex-direction:column;align-items:center;gap:.5rem;pointer-events:none;padding:0 1rem}
-  .ratio-toast{pointer-events:auto;display:flex;align-items:center;gap:.7rem;max-width:min(560px,94vw);
-    background:rgba(10,15,21,.96);color:var(--text,#f2f5f7);border:1px solid var(--accent,#b6f09c);
-    border-radius:999px;padding:.6rem .65rem .6rem 1.05rem;font-size:.93rem;line-height:1.35;
-    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 24px rgba(182,240,156,.14);animation:fxToastIn .4s cubic-bezier(.22,.9,.3,1.2)}
-  body[data-mode="advanced"] .ratio-toast{border-color:var(--cyan,#22d3ee);box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 24px rgba(34,211,238,.16)}
-  .ratio-toast.warn{border-color:#f59e0b}.ratio-toast.bad{border-color:#ff7a7a}
-  .ratio-toast.out{opacity:0;transform:translateY(10px) scale(.96);transition:opacity .3s ease,transform .3s ease}
-  .ratio-toast button{flex:none;border:1px solid var(--line,#2c3e52);background:var(--panel2,#11161f);color:var(--text,#f2f5f7);
-    border-radius:50%;width:1.7rem;height:1.7rem;cursor:pointer;font:inherit;line-height:1}
-  .ratio-toast button:hover{border-color:var(--accent,#b6f09c)}
-  @keyframes fxToastIn{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
   #ratioModal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;
     padding:1rem;background:rgba(3,5,8,.82);backdrop-filter:blur(8px)}
   #ratioModal[hidden]{display:none}
@@ -318,7 +305,7 @@ function compSvg(cat, x) {
     art = pins + `<rect x="110" y="40" width="100" height="100" rx="10" fill="${mid}" stroke="${A}" stroke-width="2.5"/>
       <rect x="128" y="56" width="64" height="64" rx="7" fill="${dark}" stroke="${line}"/>${dots}
       <path d="M110 52 l12 -12 M222 128 l-12 12" stroke="${B}" stroke-width="3"/>
-      <text x="160" y="134" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.socket || '')} · ${esc(x && x.cores || '')}C/${esc(x && x.threads || '')}T</text>`;
+      <text x="160" y="168" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.socket || '')} · ${esc(x && x.cores || '')}C/${esc(x && x.threads || '')}T</text>`;
   } else if (kind === 'gpu') {
     const fans = Math.min(3, Math.max(1, (x && x.fans) || 2));
     const w = Math.max(180, Math.min(272, ((x && x.length) || 240) * 0.85));
@@ -426,7 +413,7 @@ function compSvg(cat, x) {
     <path d="M0 156 H320" stroke="${line}" stroke-width="1" opacity=".55"/>
     <circle cx="${40 + seed % 240}" cy="${26 + seed % 30}" r="34" fill="${A}" opacity=".07"/>
     ${art}
-    <text x="14" y="22" font-size="11" font-weight="700" fill="${A}" font-family="monospace">${esc(trunc((x && x.brand) || '', 22))}</text>
+    <text x="14" y="22" font-size="11" font-weight="700" fill="${A}" font-family="monospace">${esc(trunc((x && x.brand) || '', 15))}</text>
     <text x="306" y="22" text-anchor="end" font-size="10" letter-spacing="2" fill="#9aa7b4" font-family="monospace">${kind.toUpperCase()}</text>
   </svg>`;
 }
@@ -580,29 +567,72 @@ function popNotice(el) {
   if (!el || FX_REDUCED || !el.textContent.trim()) return;
   el.classList.remove('notice-pop'); void el.offsetWidth; el.classList.add('notice-pop');
 }
-// --- toast animati + modale generica: ogni tasto dà un esito visibile ---
+// --- avvisi SOLO inline nella sezione: nessuna notifica a schermo ---
+// Ogni esito (anche GPU verticale, ventole, export) viene scritto in un
+// riquadro inline dentro la card/sezione dell'ultimo controllo usato.
+let lastAnchorInfo = null;
+function rememberAnchor(e) {
+  const el = e.target && e.target.closest
+    ? e.target.closest('button,select,input,a,summary,[role="button"]') : null;
+  if (!el || el.closest('#cookieBanner')) return;
+  const picker = el.closest('.picker');
+  const section = el.closest('section[id],.panel[id],div[id]');
+  lastAnchorInfo = {
+    el,
+    cat: picker ? picker.dataset.cat : null,
+    fan: !!el.closest('.fan-group'),
+    sectionId: section ? section.id : null,
+  };
+}
+['pointerdown', 'click', 'change', 'focusin'].forEach((ev) =>
+  document.addEventListener(ev, rememberAnchor, true));
+function inlineHost() {
+  const info = lastAnchorInfo;
+  if (info) {
+    if (info.el && info.el.isConnected) {
+      return info.el.closest('.picker,.fan-group,.field,.panel,section') || info.el.parentElement;
+    }
+    if (info.cat) {
+      const p = document.querySelector(`.picker[data-cat="${info.cat}"]`);
+      if (p) return p;
+    }
+    if (info.fan) {
+      const f = document.querySelector('.fan-group') || document.getElementById('fanConfig');
+      if (f) return f;
+    }
+    if (info.sectionId) {
+      const s = document.getElementById(info.sectionId);
+      if (s) return s;
+    }
+  }
+  return document.getElementById('actionNotice')?.parentElement
+    || document.querySelector('main section') || document.body;
+}
 function toast(msg, kind) {
   if (!msg || !document.body) return;
-  let box = document.getElementById('ratioToasts');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'ratioToasts'; box.setAttribute('aria-live', 'polite');
-    document.body.appendChild(box);
+  const host = inlineHost();
+  if (!host) return;
+  let el = host.querySelector(':scope > .inline-notice');
+  if (!el) {
+    el = document.createElement('p');
+    el.className = 'inline-notice';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    // dentro la card/sezione, dopo il controllo usato se possibile
+    const anchor = lastAnchorInfo && lastAnchorInfo.el && lastAnchorInfo.el.isConnected
+      && host.contains(lastAnchorInfo.el) ? lastAnchorInfo.el : null;
+    const row = anchor && anchor.closest('.field,.row,.actions,.seg,.mode-toggle');
+    if (row && row.parentElement === host) row.after(el);
+    else if (anchor && anchor.parentElement === host) anchor.after(el);
+    else host.appendChild(el);
   }
-  while (box.children.length >= 1) box.firstChild.remove();
-  const el = document.createElement('div');
-  el.className = 'ratio-toast' + (kind ? ' ' + kind : '');
-  const span = document.createElement('span'); span.textContent = msg;
-  const close = document.createElement('button');
-  close.type = 'button'; close.textContent = '✕'; close.setAttribute('aria-label', 'chiudi');
-  const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), FX_REDUCED ? 0 : 320); };
-  close.addEventListener('click', dismiss);
-  el.append(span, close); box.appendChild(el);
-  setTimeout(dismiss, 2600);
+  el.className = 'inline-notice' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  popNotice(el);
 }
 function notice(el, msg, kind) {
-  if (el) { el.textContent = msg; popNotice(el); }
-  toast(msg, kind);
+  if (el) { el.textContent = msg; el.classList.toggle('warn', kind === 'warn'); el.classList.toggle('bad', kind === 'bad'); popNotice(el); }
+  else toast(msg, kind);
 }
 function shake(el) {
   if (!el || FX_REDUCED) return;
@@ -753,8 +783,11 @@ const main = (cat) => byId(cat, state.sel[cat]);
 // Mouse e dito la deformano in tempo reale (canvas dietro tutto,
 // pointer-events:none: non blocca mai tasti né scroll).
 const wave = {
-  canvas: null, ctx: null, w: 0, h: 0, raf: 0, t0: 0,
+  canvas: null, ctx: null, w: 0, h: 0, raf: 0, t0: 0, lastNow: 0,
   px: -9999, py: -9999, sx: -9999, sy: -9999, pAmp: 0, ripples: [],
+  // si muove SOLO con mouse/dito: phase avanza in proporzione all'energia
+  // del puntatore, che si rilassa lentamente (niente moto autonomo)
+  phase: 0, jitterPhase: 0, energy: 0, kick: 0, lastPx: -9999, lastPy: -9999,
   // parametri correnti (interpolati) e target dall'analisi
   cur: { amp: 26, freq: 2.2, speed: 0.7, jitter: 2, agit: 0.25, hueMix: 0 },
   tgt: { amp: 26, freq: 2.2, speed: 0.7, jitter: 2, agit: 0.25, hueMix: 0 },
@@ -804,17 +837,28 @@ function waveColor(alpha, shift) {
 }
 function waveDraw(now) {
   wave.raf = requestAnimationFrame(waveDraw);
-  const ctx = wave.ctx; if (!ctx || document.hidden) return;
-  const t = (now - wave.t0) / 1000;
-  // interpolazione fluida parametri + puntatore
-  for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * 0.045;
-  if (wave.px > -9000) {
-    if (wave.sx < -9000) { wave.sx = wave.px; wave.sy = wave.py; }
-    wave.sx += (wave.px - wave.sx) * 0.12;
-    wave.sy += (wave.py - wave.sy) * 0.12;
-    wave.pAmp = Math.min(1, wave.pAmp + 0.06);
-  } else wave.pAmp = Math.max(0, wave.pAmp - 0.03);
-  wave.ripples = wave.ripples.filter((r) => now - r.start < 1400);
+  const ctx = wave.ctx; if (!ctx || document.hidden) { wave.lastNow = now; return; }
+  const dt = Math.min(0.05, Math.max(0.001, (now - (wave.lastNow || now)) / 1000));
+  wave.lastNow = now;
+  // energia dal puntatore: sale dolce, si rilassa piano (~3-4s)
+  wave.kick *= Math.exp(-dt * 0.55);
+  if (wave.kick < 0.0005) wave.kick = 0;
+  wave.energy += (wave.kick - wave.energy) * (1 - Math.exp(-dt * 3.2));
+  if (wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
+  // la fase avanza SOLO se c'è energia da mouse/dito: a riposo onda ferma
+  wave.phase += dt * wave.cur.speed * wave.energy * 1.35;
+  wave.jitterPhase += dt * wave.energy;
+  const t = wave.phase;
+  // parametri 1% low: interpolazione lenta e morbida
+  const pk = 1 - Math.exp(-dt * 2.2);
+  for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * pk;
+  if (wave.sx > -9000) {
+    const sk = 1 - Math.exp(-dt * 4.5); // inseguimento molto smooth
+    wave.sx += (wave.px - wave.sx) * sk;
+    wave.sy += (wave.py - wave.sy) * sk;
+  }
+  wave.pAmp = wave.energy;
+  wave.ripples = wave.ripples.filter((r) => now - r.start < 2600);
   const { w, h } = wave, cur = wave.cur;
   ctx.clearRect(0, 0, w, h);
   const layers = [
@@ -827,22 +871,22 @@ function waveDraw(now) {
     for (let x = -10; x <= w + 10; x += 6) {
       const u = x / Math.max(1, w);
       let y = h * L.base
-        + Math.sin(u * Math.PI * 2 * cur.freq + t * cur.speed * 2 + L.phase) * cur.amp * L.ampK
-        + Math.sin(u * Math.PI * 2 * cur.freq * 2.7 - t * cur.speed * 3.1 + L.phase) * cur.amp * 0.32 * L.ampK
-        // irregolarità da 1% low basso: micro-scatti nel profilo
-        + Math.sin(u * 90 + t * 9 + L.phase * 3) * cur.jitter * 0.35
-        + Math.sin(u * 37 - t * 13) * cur.jitter * 0.3;
-      // deformazione mouse/dito: gobba gaussiana che segue il puntatore
+        + Math.sin(u * Math.PI * 2 * cur.freq + t * 2 + L.phase) * cur.amp * L.ampK
+        + Math.sin(u * Math.PI * 2 * cur.freq * 2.7 - t * 3.1 + L.phase) * cur.amp * 0.32 * L.ampK
+        // irregolarità da 1% low basso: profilo statico a riposo, scorre col dito
+        + Math.sin(u * 90 + wave.jitterPhase * 9 + L.phase * 3) * cur.jitter * 0.35
+        + Math.sin(u * 37 - wave.jitterPhase * 13) * cur.jitter * 0.3;
+      // deformazione mouse/dito: gobba gaussiana dolce che segue e si rilassa
       if (wave.pAmp > 0.01 && wave.sx > -9000) {
-        const dx = (x - wave.sx) / 170;
+        const dx = (x - wave.sx) / 190;
         const dy = Math.max(0, 1 - Math.abs(wave.sy - h * L.base) / (h * 0.75));
-        y -= Math.exp(-dx * dx) * 64 * wave.pAmp * dy * L.ampK;
+        y -= Math.exp(-dx * dx) * 58 * wave.pAmp * dy * L.ampK;
       }
-      // increspature al tocco/click
+      // increspature al tocco/click: espansione lenta, envelope sinusoidale
       for (const r of wave.ripples) {
-        const age = (now - r.start) / 1400, rad = age * 420;
+        const age = (now - r.start) / 2600, rad = age * 380;
         const d = Math.abs(x - r.x);
-        y -= Math.exp(-Math.pow((d - rad) / 90, 2)) * 34 * (1 - age) * L.ampK;
+        y -= Math.exp(-Math.pow((d - rad) / 110, 2)) * 30 * Math.sin(Math.PI * Math.min(1, age)) * L.ampK;
       }
       if (x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
@@ -864,15 +908,27 @@ function initWave() {
   waveResize();
   window.addEventListener('resize', waveResize, { passive: true });
   // ascolto sul window (passivo): il canvas non intercetta nulla
-  const track = (e) => { wave.px = e.clientX; wave.py = e.clientY; };
+  const track = (e) => {
+    wave.px = e.clientX; wave.py = e.clientY;
+    if (wave.sx < -9000) { wave.sx = e.clientX; wave.sy = e.clientY; }
+    if (wave.lastPx > -9000) {
+      const dist = Math.hypot(e.clientX - wave.lastPx, e.clientY - wave.lastPy);
+      // energia proporzionale al movimento: tocco fermo = quasi nulla
+      wave.kick = Math.min(1, wave.kick + dist / 260);
+    }
+    wave.lastPx = e.clientX; wave.lastPy = e.clientY;
+  };
   window.addEventListener('pointermove', track, { passive: true });
   window.addEventListener('pointerdown', (e) => {
+    wave.lastPx = -9999; wave.lastPy = -9999;
     track(e);
+    wave.kick = Math.min(1, wave.kick + 0.45);
     wave.ripples.push({ x: e.clientX, start: performance.now() });
     if (wave.ripples.length > 5) wave.ripples.shift();
   }, { passive: true });
-  window.addEventListener('pointerleave', () => { wave.px = -9999; wave.py = -9999; }, { passive: true });
-  document.addEventListener('mouseleave', () => { wave.px = -9999; wave.py = -9999; });
+  window.addEventListener('pointerup', () => { wave.lastPx = -9999; wave.lastPy = -9999; }, { passive: true });
+  window.addEventListener('pointerleave', () => { wave.lastPx = -9999; wave.lastPy = -9999; }, { passive: true });
+  document.addEventListener('mouseleave', () => { wave.lastPx = -9999; wave.lastPy = -9999; });
   if (wave.ctx && !wave.raf) wave.raf = requestAnimationFrame(waveDraw);
   if (typeof window !== 'undefined') window.__ratioWave = wave;
 }
@@ -1059,7 +1115,7 @@ function buildFanConfig() {
     div.innerHTML = `
       ${previewHtml('fans', byId('fans', g.fanId), 'fan-prev')}
       <label class="field"><span>${t('fanGroup')}</span>
-        <select class="fg-fan">${(CAT.fans || []).map((f) => `<option value="${f.id}"${f.id === g.fanId ? ' selected' : ''}>${f.name} · ${f.size}mm · ${f.cfm} CFM</option>`).join('')}</select></label>
+        <select class="fg-fan">${(CAT.fans || []).map((f) => `<option value="${f.id}"${f.id === g.fanId ? ' selected' : ''}>${f.name} · ${f.size}mm</option>`).join('')}</select></label>
       <label class="field"><span>${t('quantity')}</span><input class="fg-qty" type="number" min="1" max="10" value="${g.qty}" style="width:5rem"></label>
       <label class="field"><span>${t('position')}</span><select class="fg-pos">${posOpts}</select></label>
       <label class="field"><span>${t('direction')}</span>
@@ -2560,11 +2616,20 @@ function init() {
   $('#legalClose').addEventListener('click', closeLegal);
   $('#legalModal').addEventListener('click', (e) => { if (e.target === $('#legalModal')) closeLegal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegal(); });
-  if (!store.get('ratio_cookie_ok')) $('#cookieBanner').hidden = false;
-  $('#cookieAccept').addEventListener('click', () => {
-    store.set('ratio_cookie_ok', '1');
-    $('#cookieBanner').hidden = true;
-    toast('preferenze cookie salvate ✓ (solo tecnici)');
+  // chiave v4: il banner ricompare una volta a tutti, anche a chi aveva
+  // già accettato con la vecchia chiave; poi resta salvata la scelta.
+  const COOKIE_KEY = 'ratio_cookie_ok_v4';
+  if (!store.get(COOKIE_KEY)) $('#cookieBanner').hidden = false;
+  const cookieChoice = (v) => { store.set(COOKIE_KEY, v); $('#cookieBanner').hidden = true; };
+  $('#cookieAccept').addEventListener('click', () => cookieChoice('accept'));
+  const cookieReject = $('#cookieReject');
+  if (cookieReject) cookieReject.addEventListener('click', () => cookieChoice('reject'));
+  const cookiePrefs = $('#cookiePrefs');
+  if (cookiePrefs) cookiePrefs.addEventListener('click', () => {
+    $('#legalBody').innerHTML = legalHtml('cookies');
+    $('#legalBody').dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    $('#legalModal').hidden = false;
+    $('#legalClose').focus();
   });
 
   // nessun errore silenzioso che blocchi i tasti

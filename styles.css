@@ -2161,11 +2161,6 @@ main{position:relative;z-index:1}
 .cookie p{flex:1 1 auto;font-size:.84rem;line-height:1.4}
 .cookie .pill{flex:none;width:auto!important;min-height:40px;padding:.45rem 1.1rem}
 
-/* 7) toast piccolo in alto sotto header, non copre i contenuti */
-#ratioToasts{bottom:auto!important;top:calc(4.6rem + env(safe-area-inset-top));padding:0 .7rem}
-.ratio-toast{max-width:min(420px,92vw)!important;font-size:.86rem!important;
-  padding:.48rem .55rem .48rem .9rem!important;border-radius:16px!important;pointer-events:none}
-.ratio-toast button{pointer-events:auto;width:1.55rem!important;height:1.55rem!important}
 
 /* 4) componenti e ventole ordinati su mobile */
 @media (max-width:640px){
@@ -2186,7 +2181,6 @@ main{position:relative;z-index:1}
   .viewer-tools{flex-wrap:wrap;gap:.5rem}
   .exploded{flex:1 1 100%}
   .cookie p{font-size:.8rem}
-  #ratioToasts{top:calc(4.2rem + env(safe-area-inset-top))}
 }
 @media (prefers-reduced-motion:reduce){
   .wave-layer{animation:none!important}
@@ -2350,3 +2344,57 @@ main,footer,#topbar{position:relative;z-index:1}
 }
 .wave-legend b{color:var(--text,#eef6ff)}
 @media print{.wave-bg{display:none!important}}
+
+/* ===== FIX v4 2026-12-29: niente notifiche, margini, onda solo puntatore ===== */
+/* avvisi inline nella sezione, mai overlay */
+.inline-notice{
+  display:block;max-width:100%;margin:.65rem 0 0;padding:.55rem .8rem;
+  border:1px solid var(--accent-glow);border-radius:12px;
+  background:var(--accent-soft);color:var(--text);
+  font-size:.88rem;line-height:1.45;overflow-wrap:anywhere;
+}
+.inline-notice.warn{border-color:rgba(245,158,11,.65);background:rgba(245,158,11,.12)}
+.inline-notice.bad{border-color:rgba(255,122,122,.65);background:rgba(255,122,122,.12)}
+.notice.warn{color:#ffd479}.notice.bad{color:#ff9a9a}
+/* scritte sempre dentro i margini (390px) */
+.picker,.fan-group,.panel,.diag,.plan,.field,.picker-head,.extra{min-width:0;max-width:100%}
+.picker label,.field>span{overflow-wrap:anywhere}
+.picker .spec{
+  display:block;max-width:100%;height:auto;white-space:normal;
+  font-size:clamp(.72rem,3.3vw,.82rem);line-height:1.55;letter-spacing:0;
+  overflow-wrap:break-word;word-break:normal;
+}
+.picker .spec:not(:empty){padding:.55rem .75rem;border-radius:12px}
+.comp-preview{max-width:100%;overflow:hidden}
+.comp-preview-name{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;line-height:1.35;padding:.55rem .75rem;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.comp-preview.fan-prev{width:min(168px,100%);flex:0 1 168px}
+.fan-group .comp-preview.fan-prev{width:100%;flex:1 1 100%;max-width:360px}
+select,input,textarea{max-width:100%;min-width:0;text-overflow:ellipsis}
+.picker select,.fan-group select{padding-inline:.75rem 2.1rem}
+[dir="rtl"] .picker select,[dir="rtl"] .fan-group select{padding-inline:2.1rem .75rem}
+.pill,.mode-btn,.seg button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+h1,h2,h3,p,li,summary,.compat,.wave-legend{overflow-wrap:anywhere}
+img,svg,canvas{max-width:100%}
+/* cookie compatto in basso con accetta/rifiuta/preferenze */
+.cookie{flex-wrap:wrap}
+.cookie-actions{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;margin-inline-start:auto}
+.cookie-actions .pill{min-height:40px;padding:.45rem .95rem;width:auto!important}
+/* onda: nessuna animazione autonoma CSS, si muove solo col puntatore (canvas) */
+.wave-bg svg,.wave-layer,.wave-a,.wave-b,.wave-c{animation:none!important}
+@media (max-width:640px){
+  .picker{padding:.85rem}
+  .fan-group{padding:.8rem}
+  .fan-group .comp-preview.fan-prev{max-width:100%}
+  .cookie{flex-direction:row;align-items:center;text-align:start}
+  .cookie p{flex:1 1 100%}
+  .cookie-actions{margin-inline-start:0;width:100%}
+  .cookie-actions .pill{flex:1 1 auto}
+  .inline-notice{font-size:.85rem;padding:.5rem .7rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .wave-bg svg,.wave-layer,.wave-a,.wave-b,.wave-c{animation:none!important}
+}
