@@ -849,7 +849,7 @@ function waveSetAnalysis(a, real) {
     speed: 0.32 + Math.min(0.55, a.fps / 420) + agit * 0.25,
     jitter: agit * 2.6,                        // irregolarità appena percettibile
     agit,
-    hueMix: wave.mode === 'advanced' ? 1 : 0,  // lime basic -> cyan advanced
+    hueMix: 0,  // onda lime come originale Muse, anche in advanced
   };
   const leg = document.getElementById('waveLegend');
   if (leg) {
@@ -1087,7 +1087,14 @@ function initWave() {
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
-  $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n]').forEach((el) => {
+    if (el.dataset.i18n === 'heroTitle') {
+      const parts = t('heroTitle').split('. ');
+      el.innerHTML = parts.length > 1
+        ? parts[0] + '. <span class="hero-accent">' + parts.slice(1).join('. ') + '</span>'
+        : t('heroTitle');
+    } else el.textContent = t(el.dataset.i18n);
+  });
   $('#langSelect').value = state.lang;
   store.set('ratio_lang', state.lang);
   buildPickers(); buildFanConfig(); update();
@@ -1121,7 +1128,7 @@ function setMode(mode) {
   $('#modeBasicBtn').setAttribute('aria-pressed', String(mode === 'basic'));
   $('#modeAdvancedBtn').setAttribute('aria-pressed', String(mode === 'advanced'));
   // cursore pill: solo CSS (translateX 0/100%), niente left/width JS
-  wave.mode = mode; wave.tgt.hueMix = mode === 'advanced' ? 1 : 0;
+  wave.mode = mode; wave.tgt.hueMix = 0; // lime sempre, come originale
 }
 
 // ---------- selettori componenti ----------
@@ -1898,6 +1905,15 @@ function update(skip3d) { if (!skip3d) sync3dSoon();
   animateText($('#low1'), a.low1, (v) => Math.round(v) + ' fps');
   animateText($('#low01'), a.low01, (v) => Math.round(v) + ' fps');
   waveSetAnalysis(a);
+  const hlB = $('#heroLiveBound');
+  if (hlB) {
+    hlB.textContent = a.bound === 'balanced' ? t('balanced') : t('bottleneck') + ' ' + a.bound.toUpperCase();
+    $('#heroLiveGame').textContent = a.game.name + ' · mentre compili';
+    $('#heroLiveCpu').textContent = '~' + a.cpuFt.toFixed(1) + ' ms';
+    $('#heroLiveGpu').textContent = '~' + a.gpuFt.toFixed(1) + ' ms';
+    const fluid = Math.max(0, Math.min(100, Math.round(100 * (a.low1 / Math.max(1, a.fps)) * Math.min(1, a.fps / 144))));
+    $('#heroLiveFluid').textContent = fluid + '/100';
+  }
 
   const gauge = document.querySelector('.gauge-card');
   if (gauge && !gauge.dataset.bound) {
@@ -3145,6 +3161,13 @@ function init() {
   });
   // cambio modalità: nessuna notifica a schermo
   $('#modeBasicBtn').addEventListener('click', () => setMode('basic'));
+  const navPc3d = $('#navPc3d'), navLog = $('#navLog'), calcBtn = $('#calcBtn');
+  if (navPc3d) navPc3d.addEventListener('click', () => { if (state.mode === 'basic') setMode('advanced'); });
+  if (navLog) navLog.addEventListener('click', () => { if (state.mode === 'basic') setMode('advanced'); });
+  if (calcBtn) calcBtn.addEventListener('click', () => {
+    update();
+    const v = $('#verdetto'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#modeAdvancedBtn').addEventListener('click', () => setMode('advanced'));
   $$('#mountSeg button').forEach((b) => b.addEventListener('click', () => {
     state.mount = b.dataset.mount;

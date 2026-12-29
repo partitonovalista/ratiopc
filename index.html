@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=22">
+<link rel="stylesheet" href="styles.css?v=23">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -57,27 +57,29 @@ window.__ratioRevealFailsafe = setTimeout(function () {
     <span class="brand-tag" aria-hidden="true">3d · fps · ms</span>
   </a>
   <nav id="mainnav" aria-label="ratio.">
-    <a href="#componenti" data-i18n="stepComponents">1 · componenti</a>
-    <a href="#verdetto" data-i18n="stepVerdict">2 · il verdetto, in millisecondi</a>
-    <a href="#pc3d" data-i18n="step3d">3 · pc 3d</a>
-    <a href="#pro" data-i18n="proTitle">ratio. pro</a>
+    <a href="#componenti">analizza</a>
+    <a href="#verdetto">risultato</a>
+    <a href="#pc3d" id="navPc3d">PC 3D</a>
+    <a href="#advancedBox" id="navLog">log CSV</a>
+    <a href="#pro">Pro</a>
   </nav>
   <div class="head-actions">
     <select id="langSelect" aria-label="language">
-      <option value="it">it</option><option value="en">en</option>
-      <option value="de">de</option><option value="fr">fr</option>
-      <option value="es">es</option><option value="ar">ar</option>
-      <option value="ru">ru</option><option value="nl">nl</option>
+      <option value="it">it · italiano</option><option value="en">en · english</option>
+      <option value="de">de · deutsch</option><option value="fr">fr · français</option>
+      <option value="es">es · español</option><option value="ar">ar · العربية</option>
+      <option value="ru">ru · русский</option><option value="nl">nl · nederlands</option>
     </select>
-    <button type="button" id="accountBtn" class="icon-btn" aria-label="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg></button>
-    <button type="button" id="cartBtn" class="icon-btn" aria-label="carrello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.3L20.8 8H6"/><circle cx="10" cy="20.4" r="1.3"/><circle cx="17.6" cy="20.4" r="1.3"/></svg></button>
+    <button type="button" id="accountBtn" class="icon-btn" aria-label="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg><span class="head-label">account</span></button>
+    <button type="button" id="cartBtn" class="icon-btn" aria-label="carrello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.4a1.6 1.6 0 0 0 1.6-1.3L20.8 8H6"/><circle cx="10" cy="20.4" r="1.3"/><circle cx="17.6" cy="20.4" r="1.3"/></svg><span class="head-label">carrello</span></button>
     <button type="button" id="proBtn" class="pill pro-pill"><span aria-hidden="true">♛</span> <span id="proBtnLabel">Pro</span></button>
   </div>
   <div class="mode-toggle" role="tablist" aria-label="mode">
     <span class="mode-cursor" id="modeCursor"></span>
-    <button type="button" id="modeBasicBtn" class="mode-btn active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.6L19 10l-5.3 1.4L12 17l-1.7-5.6L5 10l5.3-1.4z"/><path d="M18.5 15.5l.8 2.4 2.4.8-2.4.8-.8 2.4-.8-2.4-2.4-.8 2.4-.8z"/></svg><span data-i18n="modeBasic">base</span></button>
-    <button type="button" id="modeAdvancedBtn" class="mode-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span data-i18n="modeAdvanced">avanzata</span></button>
+    <button type="button" id="modeBasicBtn" class="mode-btn active" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.7 5.6L19 10l-5.3 1.4L12 17l-1.7-5.6L5 10l5.3-1.4z"/><path d="M18.5 15.5l.8 2.4 2.4.8-2.4.8-.8 2.4-.8-2.4-2.4-.8 2.4-.8z"/></svg><span data-i18n="modeBasic">modalità base</span></button>
+    <button type="button" id="modeAdvancedBtn" class="mode-btn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span data-i18n="modeAdvanced">modalità avanzata</span></button>
   </div>
+  <p class="mode-note"><span class="mode-note-advanced">laboratorio tecnico: frame-time, PC 3D, log CSV e diagnostica.</span><span class="mode-note-basic">stima rapida: componenti essenziali, verdetto e compatibilità.</span></p>
 </header>
 
 <main id="top">
@@ -92,15 +94,14 @@ window.__ratioRevealFailsafe = setTimeout(function () {
     </div>
     <div class="hero-grid">
       <div class="hero-copy">
-        <p class="hero-badge"><span class="pulse" aria-hidden="true"></span>
-          bottleneck cpu/gpu · frame time · compatibilità · airflow</p>
-        <p class="tagline" data-i18n="tagline">build pc 3d · fps estimator</p>
-        <h1 data-i18n="heroTitle">il tuo pc, misurato in millisecondi.</h1>
-        <p class="hero-sub" data-i18n="heroSub">scegli i componenti, scopri il bottleneck reale, gli fps stimati con intervallo di incertezza e guarda la tua build in 3d.</p>
+        <p class="hero-badge"><span class="pulse" aria-hidden="true"></span><span class="badge-advanced">modalità avanzata // laboratorio tecnico</span><span class="badge-basic">modalità base // stima rapida</span></p>
+        <p class="tagline" data-i18n="tagline">build PC 3D · FPS estimator · analizzatore bottleneck · frame-time · 1% / 0.1% low</p>
+        <h1 data-i18n="heroTitle">il tuo PC non è lento. <span class="hero-accent">è sbilanciato.</span></h1>
+        <p class="hero-sub" data-i18n="heroSub">assembla il tuo PC pezzo per pezzo: ratio. calcola chi fa da tappo tra CPU e GPU, la compatibilità reale e gli FPS con intervallo dichiarato. con Pro, il PC diventa un modello 3D qui sul sito.</p>
 
         <div class="hero-cta">
-          <a class="pill accent" id="heroStartBtn" href="#componenti">inizia dai componenti <span aria-hidden="true">↓</span></a>
-          <a class="pill ghost" id="hero3dBtn" href="#pc3d">guarda il pc 3d <span aria-hidden="true">→</span></a>
+          <a class="pill accent" id="heroStartBtn" href="#componenti">analizza il mio PC — gratis</a>
+          <a class="pill ghost" id="hero3dBtn" href="#pc3d">vedi il PC in 3D (Pro)</a>
         </div>
         <ul class="hero-trust">
           <li>intervallo di incertezza sempre dichiarato</li>
@@ -132,6 +133,13 @@ window.__ratioRevealFailsafe = setTimeout(function () {
       </div>
     </div>
 
+    <div class="hero-live" aria-label="verdetto live">
+      <div class="hero-live-cell"><span>verdetto live</span><b id="heroLiveBound">—</b><small id="heroLiveGame">mentre compili</small></div>
+      <div class="hero-live-cell"><span>CPU frame time</span><b id="heroLiveCpu" class="ms-cpu">—</b></div>
+      <div class="hero-live-cell"><span>GPU frame time</span><b id="heroLiveGpu" class="ms-gpu">—</b></div>
+      <div class="hero-live-cell"><span>fluidità stimata</span><b id="heroLiveFluid" class="ms-fluid">—</b></div>
+    </div>
+    <p class="hero-wave-hint">muovi il cursore o il dito sullo sfondo: l'onda è il tuo frame-time. più è frastagliata, peggiori sono i tuoi 1% low.</p>
     <ol class="steps">
       <li><a href="#componenti" data-i18n="stepComponents">1 · componenti</a></li>
       <li class="step-arrow" aria-hidden="true">→</li>
@@ -149,8 +157,8 @@ window.__ratioRevealFailsafe = setTimeout(function () {
       <span class="section-num" aria-hidden="true">01</span>
       <div>
         <p class="eyebrow" aria-hidden="true">passo uno · la build</p>
-        <h2 data-i18n="stepComponents">1 · componenti</h2>
-        <p class="section-sub">cpu, scheda video, ram, scheda madre, case e alimentatore: ogni scelta aggiorna subito verdetto, compatibilità e modello 3d.</p>
+        <h2>1 · il tuo rig, <span class="h2-accent">numeri veri</span></h2>
+        <p class="section-sub">più dati inserisci, più la diagnosi è precisa.</p>
       </div>
       <span class="section-chip" aria-hidden="true">catalogo tecnico</span>
     </div>
@@ -195,6 +203,8 @@ window.__ratioRevealFailsafe = setTimeout(function () {
         </div>
       </div>
       <div id="fanConfig" class="advanced-only"></div>
+      <button type="button" id="calcBtn" class="calc-btn advanced-only">⚡ calcola bottleneck e impostazioni</button>
+      <p class="calc-note advanced-only">dati modificati rispetto all'ultima analisi: ricalcola per aggiornare il risultato.</p>
     </div>
 
     <div id="compatBox" class="compat"></div>
@@ -549,10 +559,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=22"></script>
-<script src="i18n.js?v=22"></script>
-<script src="legal.js?v=22"></script>
-<script src="pc3d.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="catalog.js?v=23"></script>
+<script src="i18n.js?v=23"></script>
+<script src="legal.js?v=23"></script>
+<script src="pc3d.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

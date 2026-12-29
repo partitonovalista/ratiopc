@@ -3242,3 +3242,126 @@ body[data-mode="advanced"] .wave-bg{opacity:1!important}
   .custom-grid{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
   .custom-field{min-height:86px}
 }
+
+/* ===== v23: allineamento originale Muse (foto Andrea) =====
+   header analizza/risultato/PC 3D/log CSV/Pro · it·italiano account
+   carrello Pro attivo · pill modalità compatta + nota laboratorio ·
+   hero «il tuo PC non è lento. è sbilanciato.» · onda lime +
+   costellazioni · pannelli blu tecnici densi · verdetto originale.
+   Funzioni nuove intatte (officina, RGB, slider, valori reali). */
+body{
+  background:
+    radial-gradient(1200px 700px at 88% 0%,rgba(0,150,190,.34),transparent 62%),
+    radial-gradient(900px 620px at -8% 18%,rgba(88,60,180,.30),transparent 60%),
+    radial-gradient(800px 500px at 8% -6%,rgba(182,255,46,.10),transparent 55%),
+    linear-gradient(180deg,#0a1626 0,#071120 46%,#050b16 100%);
+  background-color:#050b16;
+}
+/* --- header come originale --- */
+#topbar{background:rgba(5,10,18,.92);row-gap:.55rem;align-items:center}
+#mainnav{display:none}
+@media(min-width:1100px){#mainnav{display:flex;justify-content:center;gap:1.15rem}}
+#mainnav a{font-size:.88rem;font-weight:600;color:#dbe7f3;padding:.35rem .1rem;text-transform:none}
+#mainnav a:hover{background:transparent;color:#fff}
+.head-actions{gap:.5rem}
+#langSelect,.icon-btn{border-radius:999px;background:#0a1424;border:1px solid rgba(255,255,255,.28);color:#eef6ff}
+#langSelect{font-weight:700;min-height:44px;padding:.5rem 2rem .5rem 1rem}
+.icon-btn{width:auto;height:44px;min-height:44px;padding:0 1rem;display:inline-flex;align-items:center;gap:.45rem}
+.icon-btn svg{width:18px;height:18px}
+.head-label{font-size:.88rem;font-weight:700}
+@media(max-width:760px){.head-label{display:none}.icon-btn{padding:0 .8rem}}
+.pro-pill{background:#9be815!important;box-shadow:0 0 22px -4px rgba(155,232,21,.8)}
+/* pill modalità compatta a sinistra + nota a destra */
+#topbar .mode-toggle{order:3;flex:0 1 560px;width:min(560px,100%);margin:.1rem 0 .3rem}
+.mode-note{order:4;flex:1 1 260px;margin:0;text-align:end;color:#c7d3e0;font-size:.88rem}
+body[data-mode="advanced"] .mode-note-basic,body[data-mode="basic"] .mode-note-advanced{display:none}
+@media(max-width:760px){#topbar .mode-toggle{flex:1 1 100%}.mode-note{display:none}}
+/* --- hero originale --- */
+.hero{text-align:start}
+body[data-mode="basic"] .hero-grid,body[data-mode="advanced"] .hero-grid{
+  grid-template-columns:minmax(0,1fr);max-width:980px;margin-inline:0;text-align:start}
+.hero-visual,.hero-trust,.hero .steps,.hero-stats,.hero-ticker{display:none!important}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(46,230,255,.55);
+  border-radius:8px;padding:.32rem .7rem;font-family:var(--mono);font-size:.78rem;font-weight:700;
+  letter-spacing:.06em;color:#bdf3ff;background:rgba(10,30,48,.55)}
+body[data-mode="advanced"] .badge-basic,body[data-mode="basic"] .badge-advanced{display:none}
+.hero .tagline{font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;color:#7dd8ef;margin-top:.9rem;text-transform:none}
+.hero .tagline::before{content:""}
+.hero h1{text-transform:none;background:none;-webkit-text-fill-color:#fff;color:#fff;
+  font-size:clamp(2.5rem,5.4vw,4.3rem);line-height:1.04;letter-spacing:-.02em;max-width:20ch;
+  filter:drop-shadow(0 10px 34px rgba(0,0,0,.55))}
+.hero-accent{color:#2ee6ff;text-shadow:0 0 26px rgba(46,230,255,.65)}
+body[data-mode="basic"] .hero-accent{color:#b6ff2e;text-shadow:0 0 26px rgba(182,255,46,.55)}
+.hero-sub{max-width:64ch;color:#c7d3e0;font-size:1.02rem}
+.hero-cta{justify-content:flex-start}
+.hero-cta .pill.accent{background:#2ee6c8!important;color:#04241c!important;font-weight:900;
+  box-shadow:0 0 28px -6px rgba(46,230,200,.85)}
+body[data-mode="basic"] .hero-cta .pill.accent{background:#b6ff2e!important;color:#0a1405!important;
+  box-shadow:0 0 28px -6px rgba(182,255,46,.85)}
+.hero-cta .pill.ghost{background:rgba(5,12,22,.6);border:1px solid rgba(255,255,255,.35);color:#eef6ff}
+/* strip verdetto live */
+.hero-live{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;
+  max-width:980px;margin-top:1.6rem;padding:1rem 1.2rem;border-radius:14px;
+  background:linear-gradient(180deg,rgba(46,110,180,.34),rgba(20,48,86,.42));
+  border:1px solid rgba(120,190,255,.28);box-shadow:0 22px 50px -26px rgba(0,0,0,.9);
+  backdrop-filter:blur(6px)}
+.hero-live-cell span{display:block;font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;color:#a9c6e2}
+.hero-live-cell b{display:block;font-size:1.12rem;margin-top:.15rem;color:#fff}
+.hero-live-cell small{color:#a9c6e2;font-size:.78rem}
+#heroLiveBound{color:#b6ff2e}
+.hero-live .ms-cpu{color:#ff7ad9}.hero-live .ms-gpu{color:#2ee6ff}.hero-live .ms-fluid{color:#2ee6ff}
+.hero-wave-hint{font-family:var(--mono);font-size:.74rem;color:#8fa8bf;margin-top:.7rem;max-width:980px}
+@media(max-width:700px){.hero-live{grid-template-columns:1fr 1fr}}
+/* --- sezioni: titolo fuori, pannello blu denso dentro --- */
+#componenti,#verdetto{background:transparent;border:0;box-shadow:none;padding-inline:0}
+#componenti .section-num,#componenti .eyebrow,#componenti .section-chip,
+#verdetto .section-num,#verdetto .eyebrow,#verdetto .section-chip{display:none}
+#componenti h2,#verdetto h2{font-size:clamp(1.7rem,3.6vw,2.4rem);text-transform:none;margin-bottom:.2rem}
+#componenti h2::before,#componenti h2::after,#verdetto h2::before,#verdetto h2::after{display:none}
+.h2-accent{color:#2ee6ff;text-shadow:0 0 20px rgba(46,230,255,.5)}
+#componenti .section-sub,#verdetto .section-sub{color:#c7d3e0;margin-bottom:1rem}
+#pickers,.control-deck,.verdict-grid,#advancedBox{
+  background:linear-gradient(180deg,rgba(52,105,170,.42),rgba(24,52,92,.46));
+  border:1px solid rgba(120,190,255,.30);border-radius:16px;
+  padding:1.25rem;box-shadow:0 26px 60px -30px rgba(0,0,0,.95)}
+.control-deck,#advancedBox{margin-top:1rem}
+#componenti .compat{margin-top:1rem;border-radius:14px}
+.picker-head label,.field>span,.control-deck-title{
+  font-family:var(--mono);color:#7dd8ef;font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:none}
+.picker select,.field select,.field input{background-color:#0a1626;border:1px solid rgba(140,200,255,.28);border-radius:10px}
+.picker select:focus,.field select:focus,.field input:focus{
+  border-color:#2ee6ff;box-shadow:0 0 0 3px rgba(46,230,255,.22)}
+.seg{background:#0a1626;border:1px solid rgba(140,200,255,.25);border-radius:10px}
+.seg button.active{background:#2ee6ff;color:#04202b;font-weight:900;
+  box-shadow:0 0 20px -4px rgba(46,230,255,.8)}
+/* slider come originale: pista chiara, riempimento ciano, pomello scuro */
+input[type="range"]{-webkit-appearance:none;appearance:none;height:26px;background:transparent;cursor:grab}
+input[type="range"]::-webkit-slider-runnable-track{height:12px;border-radius:999px;
+  background:linear-gradient(90deg,#2ee6ff var(--fill,50%),rgba(210,228,245,.85) var(--fill,50%))}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-5px;
+  border-radius:50%;background:#0a1626;border:3px solid #2ee6ff;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+input[type="range"]::-moz-range-track{height:12px;border-radius:999px;background:rgba(210,228,245,.85)}
+input[type="range"]::-moz-range-progress{height:12px;border-radius:999px;background:#2ee6ff}
+input[type="range"]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#0a1626;border:3px solid #2ee6ff}
+.wear-row input[type="range"]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-9px;background:#fff}
+.calc-btn{display:block;width:100%;margin-top:1.1rem;padding:1rem;border:0;border-radius:999px;
+  background:linear-gradient(90deg,#19d8f2,#2ee6ff);color:#04202b;font:inherit;font-weight:900;font-size:1.02rem;
+  cursor:pointer;box-shadow:0 0 34px -6px rgba(46,230,255,.9);transition:transform .18s var(--ease),filter .18s}
+.calc-btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.calc-btn:active{transform:scale(.99)}
+.calc-note{text-align:center;color:#ffd479;font-size:.85rem;margin:.55rem 0 0}
+body[data-mode="basic"] .calc-btn,body[data-mode="basic"] .calc-note{display:none!important}
+/* --- verdetto originale --- */
+.gauge-card,.ms-panel{background:rgba(10,26,48,.55);border:1px solid rgba(120,190,255,.22)}
+.gauge-card{--accent:#ffb020}
+#fpsValue{color:#fff}
+#bottleneckLine{color:#b6ff2e;font-weight:900;font-size:1.15rem}
+#cpuBar{background:linear-gradient(90deg,#ff3ea5,#ff7ad9);box-shadow:0 0 16px rgba(255,62,165,.55)}
+#gpuBar{background:linear-gradient(90deg,#00b7ff,#2ee6ff);box-shadow:0 0 16px rgba(46,230,255,.55)}
+.low-tile,.diag{background:rgba(10,26,48,.65);border:1px solid rgba(120,190,255,.24);border-radius:12px}
+.diag span{font-family:var(--mono);color:#a9c6e2}
+.diag b{color:#fff}
+/* animazioni: reveal e hover come originale, niente scatti */
+#pickers,.control-deck,.verdict-grid,#advancedBox,.hero-live{transition:border-color .3s var(--ease),box-shadow .3s var(--ease)}
+#pickers:hover,.verdict-grid:hover{border-color:rgba(140,210,255,.45)}
+@media(prefers-reduced-motion:reduce){.calc-btn{transition:none}}
