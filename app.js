@@ -80,7 +80,7 @@ for (const [k, v] of Object.entries(FALLBACK_CATALOG)) {
 const FALLBACK_IT = {
   tagline: 'build pc 3d · fps estimator', heroTitle: 'il tuo pc, misurato in millisecondi.',
   heroSub: 'scegli i componenti, scopri il bottleneck reale e gli fps stimati.',
-  modeBasic: 'modalità basic', modeAdvanced: 'modalità advanced',
+  modeBasic: 'base', modeAdvanced: 'avanzata',
   stepComponents: '1 · componenti', stepVerdict: '2 · il verdetto, in millisecondi', step3d: '3 · pc 3d',
   cpu: 'processore (CPU)', gpu: 'scheda video (GPU)', motherboard: 'scheda madre', ram: 'memoria RAM',
   psu: 'alimentatore', case_: 'case', cooler: 'dissipatore', storage: 'archiviazione', fans: 'ventole case',
@@ -116,7 +116,7 @@ const FALLBACK_IT = {
   deleteAccount: 'elimina account', myBuilds: 'le mie build', buildName: 'nome build',
   saveBuild: 'salva build', noBuilds: 'nessuna build salvata', wear: 'usura', health: 'salute',
   privacy: 'privacy', cookies: 'cookie', terms: 'termini', withdrawal: 'recesso e rimborsi', accept: 'accetta',
-  cookieBanner: 'usiamo solo cookie tecnici necessari (sessione e preferenze).',
+  cookieTitle: 'privacy & cookie', cookieText1: 'usiamo solo tecnologie necessarie per far funzionare lo strumento (configurazione, carrello, stato Pro su questo dispositivo). Cookie di analisi e marketing sono', cookieStrong: 'spenti finché non li accetti', cookieText2: ': puoi rifiutarli tutti e usare comunque tutto. dettagli nella', cookiePolicy: 'cookie policy', acceptAll: 'accetta tutti', rejectNonEssential: 'rifiuta non necessari', personalize: 'personalizza', allModels: 'tutti',
   footerNote: 'ratio. — analisi tecnica indipendente.',
 };
 I18N.it = { ...FALLBACK_IT, ...(I18N.it || {}) };
@@ -989,14 +989,29 @@ function buildPickers() {
     const div = document.createElement('div');
     div.className = 'picker';
     div.dataset.cat = cat;
-    div.innerHTML = `<div class="picker-head"><label>${t(labelKey)}</label><span class="picker-badge">${(KIND[cat] || cat).toUpperCase()}</span></div>
-      ${previewHtml(cat, main(cat))}
-      <input class="search" type="search" placeholder="${t('search')}" aria-label="${t('search')}">
-      <select aria-label="${t(labelKey)}">${optionsHtml(cat, state.sel[cat])}</select>
+    const shortLabel = cat === 'cpus' ? 'CPU' : t(labelKey).replace(/\s*\([^)]*\)\s*/g, '').trim();
+    const modelsWord = { it: 'modelli', en: 'models', de: 'modelle', fr: 'modèles', es: 'modelos', ar: 'طراز', ru: 'моделей', nl: 'modellen' }[state.lang] || 'modelli';
+    const addLabel = state.lang === 'it'
+      ? ({ cpus: 'aggiungi una seconda CPU', gpus: "aggiungi un'altra scheda video", motherboards: "aggiungi un'altra scheda madre", ram: "aggiungi un altro kit ram", psus: "aggiungi un altro alimentatore", cases: "aggiungi un altro case", coolers: "aggiungi un altro dissipatore", storage: "aggiungi un'altra archiviazione" }[cat] || t('addAnother'))
+      : t('addAnother') + ' · ' + shortLabel;
+    div.innerHTML = `<div class="picker-head"><label>${shortLabel} · ${(CAT[cat] || []).length} ${modelsWord} A→Z</label></div>
+      <div class="picker-row">
+        ${previewHtml(cat, main(cat))}
+        <select aria-label="${t(labelKey)}">${optionsHtml(cat, state.sel[cat])}</select>
+        <button type="button" class="all-btn" aria-expanded="false" aria-label="${t('allModels') || 'tutti'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>${t('allModels') || 'tutti'}</span></button>
+      </div>
+      <input class="search" type="search" hidden placeholder="${t('search')}" aria-label="${t('search')}">
       <div class="spec">${specLine(cat, main(cat))}</div>
       <div class="extras"></div>
-      <button type="button" class="pill small add-extra">+ ${t('addAnother')}</button> <button type="button" class="pill small manual-add">+ manuale</button>`;
+      <button type="button" class="add-extra">+ ${addLabel}</button>
+      <button type="button" class="manual-add">+ manuale</button>`;
     const search = div.querySelector('.search');
+    const allBtn = div.querySelector('.all-btn');
+    if (allBtn) allBtn.addEventListener('click', () => {
+      search.hidden = !search.hidden;
+      allBtn.setAttribute('aria-expanded', String(!search.hidden));
+      if (!search.hidden) search.focus();
+    });
     const select = div.querySelector('select');
     const prev = div.querySelector('.comp-preview');
     if (prev) prev.addEventListener('click', () => openPreview(cat, main(cat)));
@@ -1795,7 +1810,7 @@ function renderAccount() {
 }
 function refreshProUi() {
   const lock = $('#viewerLock'); if (lock) lock.hidden = state.pro;
-  const btn = $('#proBtn'); if (btn) btn.textContent = state.pro ? t('proActive') : t('proInactive');
+  const btn = $('#proBtnLabel'); if (btn) btn.textContent = state.pro ? t('proActive') : 'Pro';
   store.set('ratio_pro', state.pro ? '1' : '0');
   if (state.pro) sync3dSoon(); else drawViewer(analyze());
 }
@@ -2328,6 +2343,8 @@ function init() {
     } else goPro();
   });
 
+  const cartBtn = $('#cartBtn');
+  if (cartBtn) cartBtn.addEventListener('click', () => goPro());
   const exportRun = async (kind, btn, fn) => {
     if (!state.pro) {
       notice($('#exportNotice'), t('exportProOnly'), 'warn');
@@ -2616,9 +2633,9 @@ function init() {
   $('#legalClose').addEventListener('click', closeLegal);
   $('#legalModal').addEventListener('click', (e) => { if (e.target === $('#legalModal')) closeLegal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegal(); });
-  // chiave v4: il banner ricompare una volta a tutti, anche a chi aveva
+  // chiave v5: il banner ricompare una volta a tutti, anche a chi aveva
   // già accettato con la vecchia chiave; poi resta salvata la scelta.
-  const COOKIE_KEY = 'ratio_cookie_ok_v4';
+  const COOKIE_KEY = 'ratio_cookie_ok_v5';
   if (!store.get(COOKIE_KEY)) $('#cookieBanner').hidden = false;
   const cookieChoice = (v) => { store.set(COOKIE_KEY, v); $('#cookieBanner').hidden = true; };
   $('#cookieAccept').addEventListener('click', () => cookieChoice('accept'));
