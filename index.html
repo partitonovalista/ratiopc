@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -258,6 +258,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
           <p class="section-sub">diagnostica completa della build e percentili esatti dai tuoi log, senza stime.</p>
         </div>
       </div>
+      <div id="scorePanel" class="score-panel" aria-label="punteggi build e airflow"></div>
       <div id="diagGrid" class="diag-grid"></div>
       <h3 data-i18n="csvTitle">log CSV reale (CapFrameX / PresentMon / RTSS)</h3>
       <p class="muted" data-i18n="csvHint">trascina o scegli un file CSV: percentili esatti dai tuoi dati, niente stime.</p>
@@ -295,6 +296,60 @@ window.__ratioRevealFailsafe = setTimeout(function () {
       <div class="airflow-legend" id="airflowLegend" style="z-index:6" hidden>
         <span class="sw fresh"></span> intake · <span class="sw hot"></span> exhaust
         <span id="airflowSummary"></span>
+      </div>
+    </div>
+    <div id="customPanel" class="custom-panel advanced-only">
+      <h3>rgb &amp; personalizzazione <span class="pro-tag">advanced · pro</span></h3>
+      <p class="muted" id="customLock">anteprima 3d in tempo reale · salvato nella build</p>
+      <div class="custom-grid">
+        <label class="custom-field"><span>rgb</span>
+          <input type="checkbox" id="rgbOn" checked></label>
+        <label class="custom-field"><span>colore</span>
+          <input type="color" id="rgbColor" value="#22d3ee"></label>
+        <label class="custom-field"><span>logo gpu</span>
+          <input type="color" id="gpuLogoColor" value="#ff1a1a"></label>
+        <label class="custom-field"><span>effetto</span>
+          <select id="rgbEffect"><option value="static">statico</option><option value="breathing">respiro</option>
+          <option value="wave">onda</option><option value="rainbow" selected>arcobaleno</option></select></label>
+        <label class="custom-field"><span>velocità</span>
+          <input type="range" id="rgbSpeed" min="0.1" max="3" step="0.1" value="1"></label>
+        <label class="custom-field"><span>luminosità</span>
+          <input type="range" id="rgbBright" min="0" max="1.6" step="0.05" value="1"></label>
+        <fieldset class="custom-field zones"><legend>zone</legend>
+          <label><input type="checkbox" data-rgb-zone="gpu" checked> gpu</label>
+          <label><input type="checkbox" data-rgb-zone="ram" checked> ram</label>
+          <label><input type="checkbox" data-rgb-zone="fans" checked> ventole</label>
+          <label><input type="checkbox" data-rgb-zone="logo" checked> logo</label>
+        </fieldset>
+        <label class="custom-field"><span>ram colore</span>
+          <select id="ramColor"><option value="#232a34">nera · Vengeance LPX</option><option value="#8f1220">rossa · Vengeance LPX red</option>
+          <option value="#e8edf2">bianca · Vengeance LPX white</option><option value="#3a3f47">grigia · Trident Z</option>
+          <option value="#7a1fa2">viola</option><option value="#0f4c81">blu</option></select></label>
+        <label class="custom-field"><span>ram finitura</span>
+          <select id="ramFinish"><option value="metal">metallo</option><option value="matte">opaca</option></select></label>
+        <label class="custom-field"><span>ram rgb</span><input type="checkbox" id="ramRgb" checked></label>
+        <label class="custom-field"><span>ventole rgb</span><input type="checkbox" id="fansRgb" checked></label>
+        <label class="custom-field"><span>dissipatore</span>
+          <select id="coolerColor"><option value="">alluminio · Hyper 212 EVO</option><option value="#15181d">nero · Hyper 212 Black</option>
+          <option value="#e8edf2">bianco</option><option value="#8f1220">rosso</option></select></label>
+        <label class="custom-field"><span>case</span>
+          <select id="caseColor"><option value="">nero · P300A Mesh</option><option value="#e8edf2">bianco · P300A white</option>
+          <option value="#3a3f47">grigio</option></select></label>
+        <label class="custom-field"><span>motherboard accent</span>
+          <select id="moboAccent"><option value="">originale</option><option value="#8f1220">rosso</option>
+          <option value="#0f4c81">blu</option><option value="#c8d2dc">argento</option><option value="#11151c">nero</option></select></label>
+        <label class="custom-field"><span>cavi sleeved</span>
+          <select id="cableColor"><option value="#2a2f36">neri · CableMod</option><option value="#8f1220">rossi · CableMod</option>
+          <option value="#d7dee6">bianchi · CableMod</option><option value="#0f4c81">blu · CableMod</option>
+          <option value="#5b2a86">viola</option><option value="#b87333">rame</option></select></label>
+      </div>
+      <div class="custom-swatches" aria-label="colori rapidi">
+        <button type="button" data-swatch="#ff1a1a" style="--sw:#ff1a1a" aria-label="rosso"></button>
+        <button type="button" data-swatch="#22d3ee" style="--sw:#22d3ee" aria-label="ciano"></button>
+        <button type="button" data-swatch="#b6ff2e" style="--sw:#b6ff2e" aria-label="lime"></button>
+        <button type="button" data-swatch="#ff8a00" style="--sw:#ff8a00" aria-label="arancio"></button>
+        <button type="button" data-swatch="#a855f7" style="--sw:#a855f7" aria-label="viola"></button>
+        <button type="button" data-swatch="#ffffff" style="--sw:#ffffff" aria-label="bianco"></button>
       </div>
     </div>
     <p class="muted rotate-hint" data-i18n="rotateHint">trascina per ruotare · rotella o pinch per zoom</p>
@@ -480,10 +535,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=13"></script>
-<script src="i18n.js?v=13"></script>
-<script src="legal.js?v=13"></script>
-<script src="pc3d.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="catalog.js?v=14"></script>
+<script src="i18n.js?v=14"></script>
+<script src="legal.js?v=14"></script>
+<script src="pc3d.js?v=14"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

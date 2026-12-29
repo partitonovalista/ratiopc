@@ -137,6 +137,12 @@ const state = {
   user: null,
   airflow: false,
   exploded: 0,
+  rgb: (() => { try { return JSON.parse(store.get('ratio_rgb') || 'null'); } catch (e) { return null; } })()
+    || { on: true, color: '#22d3ee', gpuLogoColor: '#ff1a1a', effect: 'rainbow', speed: 1, brightness: 1,
+         zones: { gpu: true, ram: true, fans: true, logo: true } },
+  custom: (() => { try { return JSON.parse(store.get('ratio_custom') || 'null'); } catch (e) { return null; } })()
+    || { ramColor: '#232a34', ramFinish: 'metal', ramRgb: true, fansRgb: true,
+         coolerColor: '', caseColor: '', moboAccent: '', cableColor: '#2a2f36' },
 };
 if (!I18N[state.lang]) state.lang = 'it';
 const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.it[k] || k;
@@ -755,6 +761,7 @@ function initFx() {
   document.addEventListener('pointerdown', (e) => {
     if (FX_REDUCED) return;
     const btn = e.target.closest && e.target.closest('.pill,.mode-btn,.seg button');
+    if (btn && btn.closest && btn.closest('.viewer-tools,.fs-close')) return; // comandi 3D: niente cerchio overlay
     if (!btn) return;
     const r = btn.getBoundingClientRect();
     const rip = document.createElement('span');
@@ -1382,6 +1389,20 @@ function analyze() {
   const balance = intakeCfm + exhaustCfm > 0 ? 1 - Math.abs(intakeCfm - exhaustCfm) / (intakeCfm + exhaustCfm) : 0;
   const meshFrac = kase && kase.grilles
     ? Object.values(kase.grilles).filter(Boolean).length / Math.max(1, Object.keys(kase.grilles).length) : .4;
+  // pressione statica + rumore stimati da rpm/taglia/CFM catalogo (dichiarati stimati)
+  let pressureSum = 0, noisePow = 0, fanDetail = [];
+  for (const g of state.fanGroups) {
+    const f = byId('fans', g.fanId); if (!f) continue;
+    const grille = kase && kase.grilles ? kase.grilles[g.position] : false;
+    const p = Math.pow((f.rpm || 1500) / 1500, 2) * Math.pow(120 / (f.size || 120), 1.4) * 1.55; // mmH2O stimati
+    const dba = 16 + 13 * Math.log2(Math.max(600, f.rpm || 1500) / 600) + (f.size >= 140 ? -2 : 0);
+    pressureSum += p * g.qty * (grille ? 1 : 0.62);
+    noisePow += g.qty * Math.pow(10, dba / 10);
+    fanDetail.push({ name: f.name, qty: g.qty, position: g.position, direction: g.direction,
+      cfm: f.cfm, rpm: f.rpm, size: f.size, pressure: +p.toFixed(2), dba: Math.round(dba), grille: !!grille });
+  }
+  const fanPressure = caseFanCount ? pressureSum / caseFanCount : 0;
+  const noiseDb = noisePow ? Math.round(10 * Math.log10(noisePow)) : 0;
   const flow = Math.min(1, (intakeCfm + exhaustCfm) / 260);
   let airflowScore = Math.round(100 * flow * (.45 + .35 * balance + .2 * meshFrac));
   if (!caseFanCount) airflowScore = Math.min(airflowScore, 12);
@@ -1442,8 +1463,61 @@ function analyze() {
   if (gpuTemp > 83) warns.push(`GPU ~${gpuTemp}°C: throttling termico, FPS ridotti`);
   if (fps > refresh * 1.15) warns.push(`fps sopra il refresh ${refresh}Hz: valuta un cap per il frame pacing`);
 
+  // ---- punteggi con senso: fattori reali, spiegati uno per uno ----
+  const requiredCfm = Math.round(1.77 * totalWatts / 10); // CFM per ΔT interno ~10°C
+  const throughput = Math.min(intakeCfm, exhaustCfm) + 0.3 * Math.abs(intakeCfm - exhaustCfm);
+  const flowScore = Math.round(100 * Math.min(1, throughput / Math.max(30, requiredCfm)));
+  const balanceScore = Math.round(balance * 100);
+  const meshScore = Math.round(meshFrac * 100);
+  const pressureScore = Math.round(100 * Math.min(1, fanPressure / 2.2));
+  const thermalScore = Math.round(Math.max(0, Math.min(100,
+    100 - Math.max(0, cpuTemp - 72) * 2.2 - Math.max(0, gpuTemp - 70) * 2.6)));
+  const noiseScore = noiseDb ? Math.round(Math.max(0, Math.min(100, 118 - noiseDb * 2.1))) : 60;
+  airflowScore = caseFanCount ? Math.round(
+    flowScore * .38 + balanceScore * .2 + meshScore * .14 + pressureScore * .13 + thermalScore * .15
+    - mountPenalty) : Math.min(airflowScore, 12);
+  airflowScore = Math.max(0, Math.min(100, airflowScore));
+  const psuScore = psuWatts ? Math.round(Math.max(0, Math.min(100,
+    headroom < 0 ? 0 : headroom < 25 ? 45 + headroom : headroom <= 70 ? 100 : 92))) : 30;
+  const ramScore = Math.round(Math.max(0, Math.min(100,
+    (ramGB >= 32 ? 42 : ramGB >= 16 ? 36 : ramGB >= 8 ? 20 : 8)
+    + (ramSticks >= 2 ? 26 : 6) + Math.min(32, (ramSpeed / 6400) * 32))));
+  const balanceBuild = est.bound === 'balanced' ? 96 : 78;
+  const compatScore = errors.length ? Math.max(0, 45 - errors.length * 18) : Math.max(55, 100 - warns.length * 7);
+  const storageScore = Math.round(100 - wearMax * 0.55);
+  let buildScore = Math.round(compatScore * .24 + thermalScore * .18 + airflowScore * .16
+    + psuScore * .12 + ramScore * .1 + balanceBuild * .12 + storageScore * .08);
+  if (errors.length) buildScore = Math.min(buildScore, 49);
+  const pressureType = intakeCfm > exhaustCfm * 1.12 ? 'positiva (meno polvere)'
+    : exhaustCfm > intakeCfm * 1.12 ? 'negativa (più polvere)' : 'neutra';
+  const scoreFactors = [
+    { label: 'portata aria', score: flowScore, value: `${Math.round(throughput)} / ${requiredCfm} CFM richiesti`,
+      note: `servono ~${requiredCfm} CFM effettivi per smaltire ${totalWatts}W con ΔT ~10°C` },
+    { label: 'bilanciamento intake/exhaust', score: balanceScore, value: `${intakeCfm} / ${exhaustCfm} CFM · pressione ${pressureType}`,
+      note: 'intake leggermente superiore = pressione positiva, meno polvere' },
+    { label: 'mesh / restrizioni case', score: meshScore, value: `${Math.round(meshFrac * 100)}% pannelli mesh`,
+      note: 'pannello chiuso strozza le ventole: CFM effettivi ridotti nel calcolo' },
+    { label: 'pressione statica ventole (stimata)', score: pressureScore, value: fanPressure ? fanPressure.toFixed(2) + ' mmH₂O medi' : '—',
+      note: 'da rpm e taglia catalogo: conta su mesh, filtri e radiatori' },
+    { label: 'temperature / throttling', score: thermalScore, value: `CPU ~${cpuTemp}°C · GPU ~${gpuTemp}°C`,
+      note: cpuThrottle < 1 || gpuThrottle < 1 ? 'throttling attivo: FPS ridotti nel modello' : 'nessun throttling stimato' },
+    { label: 'rumore stimato', score: noiseScore, value: noiseDb ? '~' + noiseDb + ' dBA ventole case' : '—',
+      note: 'somma logaritmica da rpm/taglia; GPU e dissipatore esclusi' },
+    { label: 'alimentatore', score: psuScore, value: `${psuWatts}W · margine ${headroom}%`,
+      note: 'margine sano 25–70% sul fabbisogno stimato' },
+    { label: 'RAM', score: ramScore, value: `${ramGB}GB · ${ramSticks} banchi · ${ramSpeed} MT/s`,
+      note: 'dual channel e velocità contano su 1% low' },
+    { label: 'equilibrio CPU/GPU', score: balanceBuild, value: est.bound,
+      note: 'nessun componente deve aspettare l’altro in questo gioco' },
+    { label: 'compatibilità', score: compatScore, value: errors.length ? errors.length + ' errori' : 'ok',
+      note: warns.length ? warns.length + ' avvisi da leggere sopra' : 'nessun avviso' },
+  ];
+
   return {
     cpu, gpu, mobo, psu, kase, cooler, rams, storages, game, refresh,
+    buildScore, scoreFactors, requiredCfm, throughput: Math.round(throughput),
+    fanPressure: +fanPressure.toFixed(2), noiseDb, pressureType, fanDetail,
+    thermalScore, noiseScore,
     ramGB, ramSticks, ramSpeed, intakeCfm: Math.round(intakeCfm), exhaustCfm: Math.round(exhaustCfm),
     caseFanCount, coolerFans, gpuFans, airflowScore, gap, gpuTempDelta,
     cpuFt, gpuFt, fps, bound, uncertainty, low1, low01,
@@ -1523,8 +1597,23 @@ function update() { sync3dSoon();
     ['intake / exhaust', `${a.intakeCfm} / ${a.exhaustCfm} CFM`],
     ['fan case/cooler/GPU', `${a.caseFanCount} / ${a.coolerFans} / ${a.gpuFans}`],
     ['RAM', `${a.ramGB}GB · ${a.ramSticks} banchi · ${a.ramSpeed} MT/s`],
+    ['punteggio build', a.buildScore + '/100'],
+    ['CFM richiesti (ΔT 10°C)', a.requiredCfm + ' CFM'],
+    ['pressione statica stimata', a.fanPressure ? a.fanPressure + ' mmH₂O' : '—'],
+    ['rumore ventole stimato', a.noiseDb ? '~' + a.noiseDb + ' dBA' : '—'],
+    ['pressione interna', a.pressureType],
   ];
   $('#diagGrid').innerHTML = diag.map(([k, v]) => `<div class="diag"><span>${k}</span><b>${v}</b></div>`).join('');
+  const sp = document.getElementById('scorePanel');
+  if (sp) {
+    const bar = (v) => `<span class="score-bar"><i style="width:${Math.max(2, Math.min(100, v))}%"></i></span>`;
+    sp.innerHTML = `<div class="score-head"><div><span>punteggio build</span><b>${a.buildScore}<small>/100</small></b></div>
+      <div><span>punteggio airflow</span><b>${a.airflowScore}<small>/100</small></b></div>
+      <div><span>rumore stimato</span><b>${a.noiseDb ? '~' + a.noiseDb : '—'}<small> dBA</small></b></div></div>
+      <ul class="score-factors">${a.scoreFactors.map((f) => `<li><div class="score-row"><span>${f.label}</span>${bar(f.score)}<b>${f.score}</b></div>
+        <p>${f.value} — ${f.note}</p></li>`).join('')}</ul>
+      <p class="muted">punteggi calcolati dai dati reali scelti: CFM e rpm ventole, mesh del case, TDP e temperature stimate, bilanciamento intake/exhaust. pressione e rumore sono stimati da rpm/taglia, non misurati.</p>`;
+  }
   $('#airflowSummary').textContent =
     ` · intake ${a.intakeCfm} CFM · exhaust ${a.exhaustCfm} CFM · ${t('airflowScore')} ${a.airflowScore}/100`;
   drawViewer(a);
@@ -1667,13 +1756,13 @@ async function sync3d() {
   if (pc3dFailedAt && Date.now() - pc3dFailedAt < 20000) { drawViewer(analyze()); return false; }
   try {
     if (!pc3dMounted) {
-      await RatioPC3D.mount(el, currentBuildData(), { airflow: state.airflow, exploded: state.exploded, ui: false,
+      await RatioPC3D.mount(el, currentBuildData(), { airflow: state.airflow, exploded: state.exploded, rgb: state.rgb, ui: false,
         onStatus: (m) => { const n = $('#exportNotice'); if (n) n.textContent = m; } });
       pc3dMounted = true; pc3dFailedAt = 0;
       const fb = $('#viewer'); if (fb) fb.remove();
       stopViewerLoop();
     } else await RatioPC3D.update(currentBuildData());
-    RatioPC3D.setAirflow(state.airflow); RatioPC3D.setExploded(state.exploded);
+    RatioPC3D.setAirflow(state.airflow); RatioPC3D.setExploded(state.exploded); if (RatioPC3D.setRGB) RatioPC3D.setRGB(state.rgb);
     return true;
   } catch (e) {
     pc3dMounted = false; pc3dFailedAt = Date.now();
@@ -2148,6 +2237,7 @@ function renderAccount() {
 }
 function refreshProUi() {
   document.body.classList.toggle('pro-active', !!state.pro);
+  if (window.__ratioSyncCustomUI) window.__ratioSyncCustomUI();
   const lock = $('#viewerLock'); if (lock) lock.hidden = state.pro;
   const btn = $('#proBtnLabel'); if (btn) btn.textContent = state.pro ? t('proActive') : 'Pro';
   store.set('ratio_pro', state.pro ? '1' : '0');
@@ -2207,7 +2297,7 @@ async function loadBuilds() {
   render(data.builds || []);
 }
 function currentBuildData() {
-  return { sel: state.sel, extras: state.extras, mount: state.mount, fanGroups: state.fanGroups, wear: state.wear, game: $('#gameSelect').value };
+  return { sel: state.sel, extras: state.extras, mount: state.mount, fanGroups: state.fanGroups, wear: state.wear, game: $('#gameSelect').value, rgb: state.rgb, custom: state.custom };
 }
 function applyBuild(d) {
   if (!d) return;
@@ -2216,6 +2306,9 @@ function applyBuild(d) {
   state.mount = d.mount || 'horizontal';
   state.fanGroups = d.fanGroups || state.fanGroups;
   state.wear = d.wear || {};
+  if (d.rgb) state.rgb = { ...state.rgb, ...d.rgb, zones: { ...state.rgb.zones, ...(d.rgb.zones || {}) } };
+  if (d.custom) state.custom = { ...state.custom, ...d.custom };
+  if (window.__ratioSyncCustomUI) window.__ratioSyncCustomUI();
   $$('#mountSeg button').forEach((b) => b.classList.toggle('active', b.dataset.mount === state.mount));
   buildPickers(); buildFanConfig();
   if (d.game) $('#gameSelect').value = d.game;
@@ -2704,6 +2797,65 @@ function init() {
     }
   });
   window.addEventListener('orientationchange', () => setTimeout(resizeViewerCanvas, 250));
+  // ---- RGB + personalizzazione componenti (advanced/Pro, anteprima immediata) ----
+  const syncCustomUI = () => {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+    chk('rgbOn', state.rgb.on); set('rgbColor', state.rgb.color);
+    set('gpuLogoColor', state.rgb.gpuLogoColor || '#ff1a1a');
+    set('rgbEffect', state.rgb.effect); set('rgbSpeed', state.rgb.speed); set('rgbBright', state.rgb.brightness);
+    $$('[data-rgb-zone]').forEach((el) => { el.checked = state.rgb.zones[el.dataset.rgbZone] !== false; });
+    set('ramColor', state.custom.ramColor); set('ramFinish', state.custom.ramFinish);
+    chk('ramRgb', state.custom.ramRgb); chk('fansRgb', state.custom.fansRgb);
+    set('coolerColor', state.custom.coolerColor || ''); set('caseColor', state.custom.caseColor || '');
+    set('moboAccent', state.custom.moboAccent || ''); set('cableColor', state.custom.cableColor);
+    const lock = document.getElementById('customLock');
+    if (lock) lock.textContent = state.pro
+      ? 'anteprima 3d in tempo reale · salvato nella build'
+      : 'personalizzazione completa con ratio. Pro · anteprima salvata nella build';
+    $$('#customPanel input, #customPanel select, #customPanel button').forEach((el) => { el.disabled = !state.pro; });
+  };
+  window.__ratioSyncCustomUI = syncCustomUI;
+  const applyCustom = (rebuild) => {
+    store.set('ratio_rgb', JSON.stringify(state.rgb));
+    store.set('ratio_custom', JSON.stringify(state.custom));
+    if (pc3dMounted && pc3dAvailable() && RatioPC3D.setRGB) RatioPC3D.setRGB(state.rgb);
+    if (rebuild) sync3dSoon();
+  };
+  const onRgb = () => {
+    state.rgb.on = $('#rgbOn').checked;
+    state.rgb.color = $('#rgbColor').value;
+    state.rgb.gpuLogoColor = $('#gpuLogoColor').value;
+    state.rgb.effect = $('#rgbEffect').value;
+    state.rgb.speed = Number($('#rgbSpeed').value);
+    state.rgb.brightness = Number($('#rgbBright').value);
+    $$('[data-rgb-zone]').forEach((el) => { state.rgb.zones[el.dataset.rgbZone] = el.checked; });
+    applyCustom(false);
+  };
+  ['rgbOn','rgbColor','gpuLogoColor','rgbEffect','rgbSpeed','rgbBright'].forEach((id) => {
+    const el = document.getElementById(id); if (el) el.addEventListener('input', onRgb);
+  });
+  $$('[data-rgb-zone]').forEach((el) => el.addEventListener('change', onRgb));
+  $$('[data-swatch]').forEach((el) => el.addEventListener('click', () => {
+    state.rgb.color = el.dataset.swatch; state.rgb.gpuLogoColor = el.dataset.swatch;
+    if (state.rgb.effect === 'rainbow' || state.rgb.effect === 'wave') state.rgb.effect = 'static';
+    syncCustomUI(); applyCustom(false);
+  }));
+  const onCustom = () => {
+    state.custom.ramColor = $('#ramColor').value;
+    state.custom.ramFinish = $('#ramFinish').value;
+    state.custom.ramRgb = $('#ramRgb').checked;
+    state.custom.fansRgb = $('#fansRgb').checked;
+    state.custom.coolerColor = $('#coolerColor').value;
+    state.custom.caseColor = $('#caseColor').value;
+    state.custom.moboAccent = $('#moboAccent').value;
+    state.custom.cableColor = $('#cableColor').value;
+    applyCustom(true);
+  };
+  ['ramColor','ramFinish','ramRgb','fansRgb','coolerColor','caseColor','moboAccent','cableColor']
+    .forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener('change', onCustom); });
+  syncCustomUI();
+
   $('#unlockBtn').addEventListener('click', () => goPro());
   $('#proBtn').addEventListener('click', () => {
     if (state.pro) {

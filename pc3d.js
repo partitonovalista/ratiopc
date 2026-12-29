@@ -70,7 +70,7 @@
     build = build || {};
     var CAT = (typeof window !== 'undefined' && window.RATIO_CATALOG) || {};
     var byId = function (cat, id) { return (CAT[cat] || []).find(function (x) { return x.id === id; }); };
-    var out = { mount: build.mount === 'vertical' ? 'vertical' : 'horizontal', fanGroups: [] };
+    var out = { mount: build.mount === 'vertical' ? 'vertical' : 'horizontal', fanGroups: [], custom: build.custom || {}, rgb: build.rgb || null };
     if (build.sel) {
       var pick = function (cat) {
         return [build.sel[cat]].concat((build.extras && build.extras[cat]) || [])
@@ -348,14 +348,166 @@
     m.receiveShadow = true;
     return m;
   }
-  function rgbMat(offset, intensity) {
+  function rgbMat(offset, intensity, zone) {
     var m = new T.THREE.MeshStandardMaterial({
       color: 0x111111, roughness: 0.4, metalness: 0,
       emissive: 0x22d3ee, emissiveIntensity: intensity || 2.2,
     });
     m.userData.rgbOffset = offset || 0;
+    m.userData.rgbZone = zone || 'fans';
+    m.userData.rgbBase = intensity || 2.2;
     S.rgbMats.push(m);
     return m;
+  }
+  function rgbRegister(m, zone, base, textured) {
+    m.userData.rgbOffset = Math.random() * 0.15;
+    m.userData.rgbZone = zone; m.userData.rgbBase = base || 1;
+    m.userData.rgbTextured = !!textured;
+    S.rgbMats.push(m); return m;
+  }
+  // ---------- cavi sleeved ultra realistici ----------
+  var _braidTex = null;
+  function braidTex() {
+    if (_braidTex) return _braidTex;
+    _braidTex = canvasTex(128, 128, function (x, w, h) {
+      x.fillStyle = '#3a4048'; x.fillRect(0, 0, w, h);
+      for (var i = -8; i < 16; i++) {
+        x.strokeStyle = i % 2 ? 'rgba(210,220,232,.75)' : 'rgba(70,78,90,.95)';
+        x.lineWidth = 5;
+        x.beginPath(); x.moveTo(i * 16, h + 4); x.lineTo(i * 16 + 64, -4); x.stroke();
+        x.strokeStyle = i % 2 ? 'rgba(55,62,72,.95)' : 'rgba(190,200,214,.6)';
+        x.beginPath(); x.moveTo(i * 16, -4); x.lineTo(i * 16 + 64, h + 4); x.stroke();
+      }
+    });
+    _braidTex.wrapS = _braidTex.wrapT = T.THREE.RepeatWrapping;
+    _braidTex.repeat.set(14, 2);
+    return _braidTex;
+  }
+  function sleevedMat(tint) {
+    var t = braidTex().clone(); t.needsUpdate = true;
+    return mat(tint || 0xffffff, 0.82, 0.04, { map: t, bumpMap: t, bumpScale: 0.6 });
+  }
+  // fascio di singoli fili sleeved paralleli (come le prolunghe reali con comb),
+  // non un tubo unico: ogni filo segue la stessa curva con offset proprio,
+  // convergendo ai connettori alle estremita'.
+  function cableBundle(points, opts) {
+    opts = opts || {};
+    var strands = opts.strands || 8, r = opts.radius || 1.9;
+    var cols = opts.cols || Math.ceil(Math.sqrt(strands));
+    var rows = Math.ceil(strands / cols);
+    var gap = (r * 2 + 0.7);
+    var g = new T.THREE.Group(); g.name = opts.name || 'cable-bundle';
+    var material = sleevedMat(opts.tint);
+    var n = points.length;
+    for (var i = 0; i < strands; i++) {
+      var ox = ((i % cols) - (cols - 1) / 2) * gap;
+      var oy = (Math.floor(i / cols) - (rows - 1) / 2) * gap;
+      var pts = points.map(function (pt, j) {
+        var k = (j === 0 || j === n - 1) ? 0.45 : 1; // converge ai connettori
+        return [pt[0] + ox * k, pt[1] + oy * k * 0.6, pt[2] + oy * k];
+      });
+      var curve = new T.THREE.CatmullRomCurve3(pts.map(function (q) {
+        return new T.THREE.Vector3(q[0], q[1], q[2]);
+      }), false, 'catmullrom', 0.35);
+      var mesh = new T.THREE.Mesh(new T.THREE.TubeGeometry(curve, 56, r, 7), material);
+      mesh.castShadow = true;
+      g.add(mesh);
+    }
+    // fascette / comb nei punti indicati (frazione lungo il percorso)
+    (opts.combs || []).forEach(function (frac) {
+      var idx = Math.min(n - 1, Math.max(0, Math.round(frac * (n - 1))));
+      var pt = points[idx];
+      var comb = box(cols * gap + 5, 7, rows * gap + 5, MAT.rubber, pt[0], pt[1], pt[2], true);
+      comb.rotation.z = opts.combRotZ || 0;
+      g.add(comb);
+    });
+    return g;
+  }
+  // connettore alimentazione reale: housing nero, latch, celle pin
+  function powerConnector(w, h, d, pins) {
+    var g = new T.THREE.Group();
+    g.add(box(w, h, d, mat(0x0d0f12, 0.6, 0.1), 0, 0, 0, true));
+    g.add(box(w * 0.5, 3.5, d * 0.7, mat(0x1a1e24, 0.55, 0.1), 0, h / 2 + 1.5, 0, true)); // latch
+    var cols = Math.max(2, Math.round(pins / 2));
+    for (var i = 0; i < cols; i++) for (var j = 0; j < 2; j++) {
+      g.add(box(w / cols - 2.4, 2.2, d / 2 - 2.4, MAT.rubber,
+        -w / 2 + (i + 0.5) * (w / cols), h / 2 + 0.4, -d / 4 + j * d / 2));
+    }
+    return g;
+  }
+  // logo ROG (occhio) disegnato su canvas, come nella realta'
+  function drawRogEye(x, cx, cy, s, color) {
+    x.save(); x.translate(cx, cy); x.scale(s / 100, s / 100);
+    x.strokeStyle = color; x.lineWidth = 11; x.lineJoin = 'round';
+    x.beginPath();
+    x.moveTo(-58, 26); x.quadraticCurveTo(-30, -34, 34, -44);
+    x.quadraticCurveTo(8, -14, 44, 22); x.quadraticCurveTo(6, 34, -58, 26);
+    x.stroke();
+    x.beginPath();
+    x.moveTo(-34, 16); x.quadraticCurveTo(-14, -16, 22, -24);
+    x.quadraticCurveTo(4, -4, 24, 14); x.quadraticCurveTo(-4, 22, -34, 16);
+    x.stroke();
+    x.fillStyle = color;
+    x.beginPath(); x.moveTo(30, -46); x.lineTo(62, -52); x.lineTo(40, -28); x.closePath(); x.fill();
+    x.restore();
+  }
+  // lato lungo GPU come nella realta': marchio grande + logo illuminato,
+  // niente nome modello lungo inventato.
+  function gpuSideTextures(gpu) {
+    var name = gpu.name || '';
+    var isRog = /ROG|Strix/i.test(name), isMsi = /MSI/i.test(name),
+      isAorus = /Aorus/i.test(name), isSapphire = /Sapphire|Nitro/i.test(name),
+      isRadeon = /Radeon|RX \d/i.test(name);
+    var main = isRadeon ? 'RADEON' : 'GEFORCE RTX';
+    var sub = isRog ? 'REPUBLIC OF GAMERS' : isMsi ? 'MSI' : isAorus ? 'AORUS'
+      : isSapphire ? 'SAPPHIRE' : /Gigabyte/i.test(name) ? 'GIGABYTE'
+      : /Zotac/i.test(name) ? 'ZOTAC GAMING' : /Palit/i.test(name) ? 'PALIT'
+      : /XFX/i.test(name) ? 'XFX' : /PowerColor/i.test(name) ? 'POWERCOLOR'
+      : /ASRock/i.test(name) ? 'ASRock' : '';
+    var subColor = isRog || isMsi || isRadeon ? '#ff1a1a' : isAorus ? '#f58220'
+      : isSapphire ? '#00a0e3' : '#d7dee6';
+    function draw(x, w, h, emissiveOnly) {
+      x.fillStyle = emissiveOnly ? '#000000' : '#0c0e12'; x.fillRect(0, 0, w, h);
+      if (!emissiveOnly) {
+        // shroud angolare: tagli diagonali e alette heatsink a vista
+        var gr = x.createLinearGradient(0, 0, 0, h);
+        gr.addColorStop(0, '#232933'); gr.addColorStop(0.5, '#141920'); gr.addColorStop(1, '#0a0c10');
+        x.fillStyle = gr; x.fillRect(0, 0, w, h);
+        x.strokeStyle = 'rgba(150,165,185,.28)'; x.lineWidth = 3;
+        for (var i = 0; i < 46; i++) { // alette
+          var fx = w * 0.40 + i * 13;
+          x.beginPath(); x.moveTo(fx, 14); x.lineTo(fx - 18, h - 14); x.stroke();
+        }
+        x.fillStyle = 'rgba(0,0,0,.45)';
+        x.beginPath(); x.moveTo(0, h); x.lineTo(w * 0.34, h); x.lineTo(w * 0.46, 0); x.lineTo(w * 0.2, 0); x.closePath(); x.fill();
+        x.strokeStyle = subColor; x.lineWidth = 5;
+        x.beginPath(); x.moveTo(w * 0.03, h - 16); x.lineTo(w * 0.97, h - 16); x.stroke();
+      }
+      x.textAlign = 'left'; x.textBaseline = 'middle';
+      if (!emissiveOnly) {
+        x.fillStyle = '#8b95a1';
+        x.font = '800 104px system-ui, sans-serif';
+        try { x.letterSpacing = '6px'; } catch (e) {}
+        x.fillText(main, 44, h / 2 - 6);
+      }
+      if (sub) {
+        var sx = w * 0.60; var drawColor = emissiveOnly ? '#ffffff' : subColor;
+        if (isRog) drawRogEye(x, sx + 52, h / 2, 118, drawColor);
+        x.fillStyle = drawColor;
+        x.font = '800 ' + (isRog ? 58 : 76) + 'px system-ui, sans-serif';
+        try { x.letterSpacing = '3px'; } catch (e) {}
+        x.fillText(sub, sx + (isRog ? 122 : 10), h / 2 + 2, w - sx - 140);
+        if (emissiveOnly) { // alone rosso attorno al logo
+          x.shadowColor = drawColor; x.shadowBlur = 34;
+          x.fillText(sub, sx + (isRog ? 122 : 10), h / 2 + 2, w - sx - 140);
+          if (isRog) drawRogEye(x, sx + 52, h / 2, 118, drawColor);
+        }
+      }
+    }
+    return {
+      map: canvasTex(2048, 256, function (x, w, h) { draw(x, w, h, false); }),
+      emissive: canvasTex(2048, 256, function (x, w, h) { draw(x, w, h, true); }),
+    };
   }
   function screw(x, y, z, r) {
     var s = cyl(r || 3.2, r || 3.2, 2.4, MAT.alu, x, y, z, 16);
@@ -381,7 +533,7 @@
     ring.castShadow = true; g.add(ring);
     // anello RGB
     if (opts.rgb !== false) {
-      var rgb = new T.THREE.Mesh(new T.THREE.TorusGeometry(half - 4, 2.6, 10, 56), rgbMat(opts.rgbOffset));
+      var rgb = new T.THREE.Mesh(new T.THREE.TorusGeometry(half - 4, 2.6, 10, 56), rgbMat(opts.rgbOffset, 2.2, opts.rgbZone || 'fans'));
       rgb.position.z = thick / 2 - 2;
       g.add(rgb);
       var rgb2 = rgb.clone();
@@ -398,7 +550,7 @@
     hub.rotation.x = Math.PI / 2;
     rotor.add(hub);
     var sticker = plane(s * 0.3, s * 0.3, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: 'ratio.', size: 44, bold: true, color: '#b6f09c' }],
+      map: textTex([{ text: '', size: 44, bold: true, color: '#9aa7b4' }],
         { w: 256, h: 256, bg: '#171c24', align: 'center', y: 140 }),
       roughness: 0.6, transparent: true,
     }), 0, 0, thick / 2 - 1);
@@ -477,11 +629,18 @@
       fan.scale.z = 0.72;
       g.add(fan);
     }
-    // backplate con etichetta modello
-    var bpTex = textTex([
-      { text: (gpu.name || 'gpu').replace(/^(ASUS|MSI|Gigabyte|Sapphire|Zotac|Palit|Gainward|PNY|EVGA|XFX|PowerColor|ASRock|Inno3D)\s+/i, ''), size: 40, bold: true, gap: 52 },
-      { text: (gpu.vram || '') + 'gb gddr · ' + (gpu.tdp || '') + 'w · ' + (gpu.connectors || ''), size: 30, color: '#9aa7b4' },
-    ], { w: 1024, h: 256, bg: '#171c24', accent: accent, y: 96 });
+    // backplate nero con logo del brand (come nella realta', niente nome lungo)
+    var bpTex = canvasTex(1024, 256, function (x, w, h) {
+      x.fillStyle = '#14181f'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(150,165,185,.25)'; x.lineWidth = 3;
+      x.beginPath(); x.moveTo(0, h - 26); x.lineTo(w * 0.55, 26); x.lineTo(w, 26); x.stroke();
+      x.fillStyle = accent; x.fillRect(0, h - 10, w, 10);
+      if (/ROG|Strix/i.test(gpu.name || '')) drawRogEye(x, w - 130, h / 2, 150, '#c8d2dc');
+      x.fillStyle = '#aeb9c4'; x.font = '800 54px system-ui, sans-serif'; x.textAlign = 'left';
+      x.fillText(/Radeon|RX \d/i.test(gpu.name || '') ? 'RADEON' : 'GEFORCE RTX', 40, h / 2 + 18);
+      x.fillStyle = '#6d7885'; x.font = '30px system-ui, sans-serif';
+      x.fillText((gpu.vram || '') + 'GB GDDR · ' + (gpu.tdp || '') + 'W', 42, h / 2 + 66);
+    });
     var bp = box(len - 4, height - 6, 4, mat(0x232a34, 0.38, 0.8), 0, 0, -thick / 2 + 2, true);
     g.add(bp);
     var bpLabel = plane(len - 24, height - 28, new T.THREE.MeshStandardMaterial({
@@ -493,21 +652,39 @@
       var sc = screw(c[0] * (len / 2 - 16), c[1] * (height / 2 - 14), -thick / 2 - 1);
       g.add(sc);
     });
-    // striscia RGB + nome sul bordo lungo (+Y)
-    var sideTex = textTex([{ text: (gpu.name || 'gpu').toLowerCase(), size: 46, bold: true }],
-      { w: 1024, h: 96, bg: '#10141b', y: 62 });
-    var side = plane(len - 30, thick - 8, new T.THREE.MeshStandardMaterial({
-      map: sideTex, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.55, roughness: 0.5,
-    }), 0, height / 2 + 0.6, 0);
+    // lato lungo (+Y, verso il vetro da montata): GEFORCE RTX + logo illuminato
+    var sideT = gpuSideTextures(gpu);
+    var sideMat = new T.THREE.MeshStandardMaterial({
+      map: sideT.map, emissive: 0xffffff, emissiveMap: sideT.emissive,
+      emissiveIntensity: 1.35, roughness: 0.42, metalness: 0.45,
+    });
+    rgbRegister(sideMat, 'gpu', 1.35, true);
+    var side = plane(len - 6, thick - 2, sideMat, 0, height / 2 + 0.6, 0);
     side.rotation.x = -Math.PI / 2;
     g.add(side);
-    var strip = box(len - 60, 3.4, 3.4, rgbMat(0.35, 2.6), 0, height / 2 - 4, thick / 2 - 3);
-    g.add(strip);
-    // connettori alimentazione sul bordo superiore
-    var nConn = /2x|12vhpwr|16pin/i.test(gpu.connectors || '') ? 2 : (/none/i.test(gpu.connectors || '') ? 0 : 1);
-    for (var cn = 0; cn < nConn; cn++) {
-      g.add(box(30, 13, 16, MAT.white, len / 2 - 70 - cn * 38, height / 2 + 4, -6, true));
+    // alette heatsink a vista sul bordo, tra shroud e backplate
+    for (var fi = 0; fi < Math.floor(len / 6); fi++) {
+      g.add(box(2, 7, thick - 16, MAT.aluDark, -len / 2 + 10 + fi * 6, height / 2 - 3, -3));
     }
+    var strip = box(len - 90, 3, 3, rgbMat(0.35, 2.2, 'gpu'), -14, height / 2 - 8, thick / 2 - 3);
+    g.add(strip);
+    // connettori alimentazione reali sul bordo superiore, verso destra:
+    // housing neri 8/6 pin con latch (2070S ROG: 8+6), 12VHPWR singolo
+    var connSpec = String(gpu.connectors || '1x8pin').toLowerCase();
+    var connList = /12vhpwr|16pin/.test(connSpec) ? [16]
+      : /none/.test(connSpec) ? []
+      : connSpec.split('+').flatMap(function (part) {
+          var m = part.match(/(\d+)x(\d+)pin/); if (m) return Array(+m[1]).fill(+m[2]);
+          var m2 = part.match(/(\d+)pin/); return m2 ? [+m2[1]] : [8];
+        });
+    if (/rog strix geforce rtx 2070 super/i.test(gpu.name || '')) connList = [8, 6];
+    g.userData.connList = connList;
+    connList.forEach(function (pins, cn) {
+      var cw = pins >= 16 ? 34 : pins >= 8 ? 30 : 23;
+      var conn = powerConnector(cw, 13, 15, pins);
+      conn.position.set(len / 2 - 58 - cn * 40, height / 2 + 5, -4);
+      g.add(conn);
+    });
     // bracket IO posteriore (-X) con porte: alto quanto gli slot occupati (max 3),
     // bordo superiore a filo backplate
     var bracketH = Math.min(62, thick + 10);
@@ -527,7 +704,8 @@
   function makeRAMStick(kit, idx) {
     var g = new T.THREE.Group();
     var H = 133, W = 42; // lunghezza stick / altezza heatspreader verso vetro
-    var hsMat = mat(idx % 2 ? 0x232a34 : 0x2b333f, 0.35, 0.85);
+    var ramCol = CUSTOM.ramColor ? new T.THREE.Color(CUSTOM.ramColor).getHex() : (idx % 2 ? 0x232a34 : 0x2b333f);
+    var hsMat = mat(ramCol, CUSTOM.ramFinish === 'matte' ? 0.62 : 0.32, CUSTOM.ramFinish === 'matte' ? 0.25 : 0.85);
     g.add(box(7, H, W - 10, MAT.pcb, 0, 0, 0)); // pcb
     [-1, 1].forEach(function (sgn) {
       var plate = box(3.4, H - 8, W - 6, hsMat, sgn * 5, 0, 1, true);
@@ -539,7 +717,7 @@
     });
     var label = plane(H - 30, 20, new T.THREE.MeshStandardMaterial({
       map: textTex([
-        { text: (kit.brand || 'ram').toLowerCase(), size: 40, bold: true, gap: 44 },
+        { text: (kit.brand || 'RAM'), size: 40, bold: true, gap: 44 },
         { text: (kit.gen || '') + '-' + (kit.speed || '') + ' cl' + (kit.cl || ''), size: 32, color: '#9aa7b4' },
       ], { w: 512, h: 128, bg: '#171c24', y: 52, accent: '#22d3ee' }),
       roughness: 0.55,
@@ -548,7 +726,8 @@
     label.rotation.y = Math.PI / 2;
     g.add(label);
     // diffusore RGB superiore (bordo +Z)
-    g.add(box(9, H - 6, 7, rgbMat(idx * 0.06, 2.4), 0, 0, W / 2 - 2, true));
+    if (CUSTOM.ramRgb !== false) g.add(box(9, H - 6, 7, rgbMat(idx * 0.06, 2.4, 'ram'), 0, 0, W / 2 - 2, true));
+    else g.add(box(9, H - 6, 7, hsMat, 0, 0, W / 2 - 2, true));
     // contatti dorati (bordo -Z verso slot)
     g.add(box(5, H - 14, 5, MAT.gold, 0, 0, -W / 2 + 1));
     return g;
@@ -572,12 +751,17 @@
         x.beginPath(); x.arc(sx, sy, 3, 0, Math.PI * 2); x.fill();
       }
       // serigrafie
-      x.fillStyle = 'rgba(232,237,242,.92)';
-      x.font = '700 44px system-ui, sans-serif';
-      x.fillText((mobo.name || 'motherboard').toLowerCase(), 34, h - 36, w - 68);
+      x.fillStyle = 'rgba(232,237,242,.95)';
+      x.font = '800 52px system-ui, sans-serif';
+      x.fillText(mobo.name || 'Motherboard', 34, h - 36, w - 68);
+      if (/extreme/i.test(mobo.name || '')) { // scritta verticale come sulla Z170 Extreme4 vera
+        x.save(); x.translate(w - 44, h / 2); x.rotate(-Math.PI / 2);
+        x.fillStyle = 'rgba(200,210,220,.75)'; x.font = '800 44px system-ui, sans-serif';
+        x.textAlign = 'center'; x.fillText('EXTREME', 0, 0); x.restore(); x.textAlign = 'left';
+      }
       x.font = '30px system-ui, sans-serif'; x.fillStyle = 'rgba(154,167,180,.95)';
       x.fillText((mobo.chipset || '') + ' · ' + (mobo.socket || '') + ' · ' + (mobo.ramGen || '') + ' · pcie ' + (mobo.pcie || ''), 34, 52);
-      x.fillText('ratio.', w - 150, 52);
+      
       ['cpu_fan', 'sys_fan1', 'atx_24pin', 'sata6g', 'm.2_1', 'pciex16_1', 'usb3.2', 'audio'].forEach(function (s, i2) {
         x.fillText(s, 40 + (i2 % 4) * (w / 4), h * 0.32 + Math.floor(i2 / 4) * 90);
       });
@@ -632,10 +816,11 @@
       g.add(box(112, 11, 13, i2 ? MAT.darkPlastic : MAT.aluDark, -bw / 2 + 78, yy, F + 6));
     });
     // chipset heatsink con logo (basso: sotto il blocco AIO senza toccarlo)
-    var chip = finnedHeatsink(64, 64, 14);
+    var accentMat = CUSTOM.moboAccent ? mat(new T.THREE.Color(CUSTOM.moboAccent).getHex(), 0.35, 0.8) : null;
+    var chip = finnedHeatsink(64, 64, 14, accentMat || undefined);
     chip.position.set(bw / 2 - 62, -bh / 2 + 74, F + 6); g.add(chip);
     var chipLabel = plane(52, 52, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: (mobo.chipset || '').toLowerCase(), size: 52, bold: true, color: '#b6f09c' }],
+      map: textTex([{ text: (mobo.chipset || ''), size: 52, bold: true, color: '#b6f09c' }],
         { w: 256, h: 256, bg: '#1a2029', align: 'center', y: 146 }),
       roughness: 0.5, metalness: 0.6,
     }), bw / 2 - 62, -bh / 2 + 74, F + 15);
@@ -647,7 +832,7 @@
       g.add(box(6, 15, 22, MAT.rubber, -bw / 2 - 6, bh / 2 - 32 - p * 21, F + 22));
     }
     var ioLabel = plane(100, 30, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: (mobo.brand || '').toLowerCase(), size: 44, bold: true }],
+      map: textTex([{ text: (mobo.brand || ''), size: 44, bold: true }],
         { w: 512, h: 128, bg: '#232a34', y: 80 }),
       roughness: 0.5, metalness: 0.6,
     }), -bw / 2 + 11, bh / 2 - 70, F + 20);
@@ -662,7 +847,17 @@
     }
     g.add(box(70, 12, 12, MAT.darkPlastic, -bw / 2 + 60, -bh / 2 + 14, F + 6));
     // striscia RGB bordo inferiore
-    g.add(box(bw - 30, 3.2, 3.2, rgbMat(0.55, 1.8), 0, -bh / 2 + 5, F + 4));
+    g.add(box(bw - 30, 3.2, 3.2, rgbMat(0.55, 1.8, 'logo'), 0, -bh / 2 + 5, F + 4));
+    if (/extreme|taichi|aorus|rog/i.test(mobo.name || '')) { // display debug LED rosso (AA)
+      var dbg = plane(34, 20, new T.THREE.MeshStandardMaterial({
+        map: canvasTex(128, 80, function (x, w, h) {
+          x.fillStyle = '#0a0505'; x.fillRect(0, 0, w, h);
+          x.fillStyle = '#ff2020'; x.font = '800 56px monospace'; x.textAlign = 'center';
+          x.shadowColor = '#ff2020'; x.shadowBlur = 14; x.fillText('AA', w / 2, h - 16);
+        }), emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.5,
+      }), bw / 2 - 42, layout.gpuSlotY + 34, F + 8);
+      g.add(dbg);
+    }
     // viti
     [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(function (c) {
       g.add(screw(c[0] * (bw / 2 - 14), c[1] * (bh / 2 - 14), F + 2));
@@ -711,17 +906,39 @@
       var pipe2 = cyl(3.2, 3.2, W - 16, MAT.copper, 0, -H / 2 - 3, zz, 14);
       pipe2.rotation.z = Math.PI / 2; g.add(pipe2);
     }
-    // top cover con logo (stessa profondita' delle lamelle: non scende sui VRM)
+    // top plate alluminio spazzolato con 4 heatpipe rame a vista (Hyper 212 vero)
     var coverD = protrude - 32, coverZ = (finZ0 + finZ1) / 2;
-    g.add(box(W - 8, 8, coverD, MAT.blackMetal, 0, H / 2 + 7, coverZ, true));
+    var coolerCol = CUSTOM.coolerColor ? new T.THREE.Color(CUSTOM.coolerColor).getHex() : null;
+    var topMat = coolerCol ? mat(coolerCol, 0.34, 0.9) : MAT.alu;
+    g.add(box(W - 8, 7, coverD, topMat, 0, H / 2 + 7, coverZ, true));
+    for (var cap = 0; cap < 4; cap++) {
+      var capZ = coverZ - coverD / 2 + 14 + cap * (coverD - 28) / 3;
+      var capMesh = cyl(6.5, 7.5, 9, MAT.copper, 0, H / 2 + 13, capZ, 20);
+      g.add(capMesh);
+      var capPipe = cyl(3.2, 3.2, H - 6, MAT.copper, 0, 0, capZ, 12);
+      g.add(capPipe);
+    }
+    // faccia lamelle verso il vetro: alluminio con righe verticali reali
+    var finFace = plane(W - 30, H - 4, new T.THREE.MeshStandardMaterial({
+      map: canvasTex(512, 512, function (x, w, h) {
+        var gr = x.createLinearGradient(0, 0, w, 0);
+        gr.addColorStop(0, '#7e8894'); gr.addColorStop(0.5, '#c3ccd4'); gr.addColorStop(1, '#79838f');
+        x.fillStyle = gr; x.fillRect(0, 0, w, h);
+        x.strokeStyle = 'rgba(60,68,78,.5)'; x.lineWidth = 2;
+        for (var i = 0; i < w; i += 7) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); }
+        x.fillStyle = 'rgba(40,46,54,.85)'; x.font = '800 34px system-ui, sans-serif'; x.textAlign = 'center';
+        x.fillText((cooler.brand || '').toUpperCase(), w / 2, 48);
+      }), roughness: 0.38, metalness: 0.92,
+    }), 0, 0, finZ1 + 1.2);
+    g.add(finFace);
     var logo = plane(W - 40, 44, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: (cooler.brand || 'cooler').toLowerCase(), size: 52, bold: true, color: '#e8edf2' }],
+      map: textTex([{ text: (cooler.brand || 'Cooler'), size: 52, bold: true, color: '#e8edf2' }],
         { w: 512, h: 160, bg: '#141920', align: 'center', y: 100 }),
       roughness: 0.5,
     }), 0, H / 2 + 11.4, coverZ);
     logo.rotation.x = -Math.PI / 2;
     g.add(logo);
-    g.add(box(W - 8, 8, coverD, MAT.blackMetal, 0, -H / 2 - 7, coverZ, true));
+    g.add(box(W - 8, 8, coverD, coolerCol ? mat(coolerCol,0.4,0.85) : MAT.blackMetal, 0, -H / 2 - 7, coverZ, true));
     // base + coldplate
     g.add(box(56, 56, 12, MAT.copper, 0, 0, -protrude / 2 + 4, true));
     // ventole: frontale (+X) e, sul dual tower, posteriore (-X); scarico verso il retro.
@@ -745,7 +962,7 @@
     var g = new T.THREE.Group();
     var block = cyl(30, 33, 34, MAT.blackMetal, 0, 0, 0, 40);
     block.rotation.x = Math.PI / 2; g.add(block);
-    var ringM = new T.THREE.Mesh(new T.THREE.TorusGeometry(25, 3.2, 12, 56), rgbMat(0.2, 2.8));
+    var ringM = new T.THREE.Mesh(new T.THREE.TorusGeometry(25, 3.2, 12, 56), rgbMat(0.2, 2.8, 'logo'));
     ringM.position.z = 18; g.add(ringM);
     var cap = cyl(22, 22, 4, mat(0x1c2129, 0.3, 0.7), 0, 0, 18, 40);
     cap.rotation.x = Math.PI / 2; g.add(cap);
@@ -823,7 +1040,7 @@
     // etichetta laterale (visibile dalla finestra dello shroud)
     var label = plane(w - 18, h - 16, new T.THREE.MeshStandardMaterial({
       map: textTex([
-        { text: (psu.name || 'psu').toLowerCase(), size: 38, bold: true, gap: 46 },
+        { text: (psu.name || 'PSU').toUpperCase(), size: 38, bold: true, gap: 46 },
         { text: (psu.watts || '') + 'w · ' + (psu.efficiency || '') + ' · ' + (psu.modular || ''), size: 32, color: '#b6f09c' },
       ], { w: 768, h: 320, bg: '#141920', y: 110, accent: '#b6f09c' }),
       roughness: 0.55,
@@ -843,7 +1060,7 @@
       for (var i = 0; i < 3; i++) g.add(box(18, 16, 2.4, MAT.rubber, -26 + i * 22, 0, 2.4, true));
       var lab = plane(52, 17, new T.THREE.MeshStandardMaterial({
         map: textTex([
-          { text: (dev.name || 'nvme').toLowerCase().slice(0, 30), size: 30, bold: true, gap: 34 },
+          { text: (dev.name || 'NVMe').slice(0, 30), size: 30, bold: true, gap: 34 },
           { text: (dev.capacity || '') + 'gb · ' + (dev.read || '') + '/' + (dev.write || '') + ' mb/s', size: 26, color: '#9aa7b4' },
         ], { w: 640, h: 160, bg: '#101820', y: 56, accent: '#22d3ee' }),
         roughness: 0.5,
@@ -855,7 +1072,7 @@
       g.add(box(147, 26, 102, MAT.aluDark, 0, 0, 0, true));
       var top = plane(128, 84, new T.THREE.MeshStandardMaterial({
         map: textTex([
-          { text: (dev.name || 'hdd').toLowerCase().slice(0, 28), size: 36, bold: true, gap: 44 },
+          { text: (dev.name || 'HDD').slice(0, 28), size: 36, bold: true, gap: 44 },
           { text: (dev.capacity || '') + 'gb · 3.5"', size: 32, color: '#9aa7b4' },
         ], { w: 768, h: 448, bg: '#1a2029', y: 120, accent: '#f59e0b' }),
         roughness: 0.5, metalness: 0.5,
@@ -866,7 +1083,7 @@
       g.add(box(100, 7, 70, MAT.blackMetal, 0, 0, 0, true));
       var top2 = plane(90, 60, new T.THREE.MeshStandardMaterial({
         map: textTex([
-          { text: (dev.name || 'ssd').toLowerCase().slice(0, 26), size: 36, bold: true, gap: 44 },
+          { text: (dev.name || 'SSD').slice(0, 26), size: 36, bold: true, gap: 44 },
           { text: (dev.capacity || '') + 'gb · sata 2.5"', size: 30, color: '#9aa7b4' },
         ], { w: 640, h: 400, bg: '#141920', y: 130, accent: '#22d3ee' }),
         roughness: 0.5,
@@ -880,7 +1097,7 @@
     anchors = anchors || {};
     var g = new T.THREE.Group();
     var grilles = (kase && kase.grilles) || {};
-    var frame = MAT.blackMetal;
+    var frame = CUSTOM.caseColor ? mat(new T.THREE.Color(CUSTOM.caseColor).getHex(), 0.42, 0.7) : MAT.blackMetal;
     // vassoio scheda madre + pannello lato cavi: un unico gruppo che in exploded
     // arretra piu' della scheda madre (mai attraversamenti tray/mobo).
     // Griglia SIDE solo se kase.grilles.side: colonna mesh sul tray + pannello esterno
@@ -934,7 +1151,7 @@
       fm.rotation.y = Math.PI / 2;
       front.add(fm);
       var flogo = plane(120, 34, new T.THREE.MeshStandardMaterial({
-        map: textTex([{ text: ((kase && kase.brand) || '').toLowerCase(), size: 46, bold: true, color: '#e8edf2' }],
+        map: textTex([{ text: ((kase && kase.brand) || '').toUpperCase(), size: 46, bold: true, color: '#e8edf2' }],
           { w: 512, h: 128, bg: 'rgba(0,0,0,0)', align: 'center', y: 82 }),
         transparent: true, roughness: 0.5,
       }), 4, -D.H / 2 + 52, 0);
@@ -943,9 +1160,9 @@
     } else {
       // frontale pieno: nessuna feritoia/griglia se il case reale non ce l'ha
       front.add(box(6, D.H - 18, D.W - 18, mat(0x1a2029, 0.34, 0.65), 0, 0, 0, true));
-      front.add(box(3, D.H - 120, 5, rgbMat(0.05, 2.2), 4, 10, D.W / 2 - 34));
+      front.add(box(3, D.H - 120, 5, rgbMat(0.05, 2.2, 'logo'), 4, 10, D.W / 2 - 34));
       var flogo2 = plane(150, 40, new T.THREE.MeshStandardMaterial({
-        map: textTex([{ text: ((kase && kase.brand) || '').toLowerCase(), size: 50, bold: true }],
+        map: textTex([{ text: ((kase && kase.brand) || '').toUpperCase(), size: 50, bold: true }],
           { w: 512, h: 128, bg: '#1a2029', align: 'center', y: 84 }),
         roughness: 0.45, metalness: 0.5,
       }), 4, D.H / 2 - 64, 0);
@@ -967,7 +1184,7 @@
     // cluster IO superiore frontale
     top.add(box(90, 6, 44, MAT.darkPlastic, D.L / 2 - 80, 3, 0, true));
     var pwr = cyl(9, 9, 5, MAT.aluDark, D.L / 2 - 108, 6, 0, 24); top.add(pwr);
-    var pwrRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(10, 1.8, 8, 32), rgbMat(0.1, 2));
+    var pwrRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(10, 1.8, 8, 32), rgbMat(0.1, 2, 'logo'));
     pwrRing.rotation.x = Math.PI / 2; pwrRing.position.set(D.L / 2 - 108, 7, 0); top.add(pwrRing);
     [-16, 8].forEach(function (dz) { top.add(box(16, 5, 8, MAT.rubber, D.L / 2 - 66, 6, dz)); });
     top.add(cyl(5, 5, 5, MAT.rubber, D.L / 2 - 44, 6, 0, 18));
@@ -1045,18 +1262,20 @@
     shroud.add(box(winX1 - winX0, 12, 5, MAT.blackMetal, (winX0 + winX1) / 2, shTopY - 6, faceZ));
     shroud.add(box(winX1 - winX0, 10, 5, MAT.blackMetal, (winX0 + winX1) / 2, -D.H / 2 + 15, faceZ));
     var shLogo = plane(190, 44, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: ((kase && kase.name) || 'ratio.').toLowerCase().slice(0, 30), size: 40, bold: true, color: '#9aa7b4' }],
-        { w: 900, h: 160, bg: '#141920', y: 96 }),
+      map: textTex([{ text: ((kase && kase.brand) || 'PHANTEKS').toUpperCase(), size: 54, bold: true, color: '#c8d2dc' }],
+        { w: 900, h: 160, bg: '#141920', y: 100, align: 'center' }),
       roughness: 0.5, metalness: 0.5,
     }), (winX1 + D.L / 2 - 14) / 2, faceCy + 8, faceZ + 3);
     shroud.add(shLogo);
-    shroud.add(box(150, 3.2, 3.2, rgbMat(0.45, 2), (winX1 + D.L / 2 - 14) / 2, faceCy - 26, faceZ + 3));
+    shroud.add(box(150, 3.2, 3.2, rgbMat(0.45, 2, 'logo'), (winX1 + D.L / 2 - 14) / 2, faceCy - 26, faceZ + 3));
     g.add(regExplode(shroud, 0, 0, 95));
     return g;
   }
 
   // ---------- assemblaggio PC ----------
+  var CUSTOM = {};
   function buildPC(b) {
+    CUSTOM = b.custom || {};
     S.fans = []; S.rgbMats = []; S.parts = []; S.emitters = [];
     var kase = b.kase || { name: 'case atx', brand: 'ratio.', form: 'ATX', grilles: { front: true, top: true, rear: true, bottom: true, side: false }, panelGap: 30 };
     var mobo = b.mobo || { name: 'motherboard', brand: '', chipset: '', socket: '', ramGen: 'DDR4', ramSlots: 4, pcie: 4, form: kase.form };
@@ -1143,7 +1362,7 @@
           [socketW.x + dx + 56, socketW.y + 100, boardZ + 70],
           [rad.position.x + radLen / 2 - 30, rad.position.y - 34, i ? 26 : -26],
           [rad.position.x + radLen / 2 - 14, rad.position.y - 6, i ? 30 : -30],
-        ], 8.5, MAT.rubber);
+        ], 8.5, sleevedMat(0x2a2f36));
         pc.add(tubeM);
       });
     } else {
@@ -1174,12 +1393,12 @@
       gpuG.position.set(-D.L / 2 + 12 + gd.len / 2, gpuY, gz);
       pc.add(regExplode(gpuG, 0, 10, 300));
       // riser PCIe flessibile: slot scheda -> retro GPU
-      var riser = tube([
+      var riser = cableBundle([
         [boardLeft + 80, slotWY, boardZ + 16],
         [boardLeft + 92, slotWY - 56, boardZ + 58],
         [gpuG.position.x - gd.len / 2 + 74, gpuG.position.y - gd.height / 2 + 8, gz - gd.thick / 2 - 8],
-      ], 7, mat(0x1c2a3a, 0.6, 0.3));
-      riser.scale.z = 1; pc.add(riser);
+      ], { strands: 10, cols: 10, radius: 1.6, tint: 0x24344a, name: 'riser-pcie' });
+      pc.add(riser);
       var riserFlat = box(88, 4, 34, mat(0x1c2a3a, 0.6, 0.3),
         gpuG.position.x - gd.len / 2 + 74, gpuG.position.y - gd.height / 2 - 2, gz - gd.thick / 2 + 6, true);
       pc.add(riserFlat);
@@ -1188,13 +1407,13 @@
       pc.add(box(6, supH, 6, MAT.aluDark, gpuG.position.x + gd.len / 2 - 26,
         shroudTop + supH / 2, gz + gd.thick / 2 - 8));
       pc.add(box(64, 6, 44, MAT.blackMetal, gpuG.position.x + gd.len / 2 - 26, shroudTop + 6, gz));
-      gpuConnWorld = [gpuG.position.x + gd.len / 2 - 70, gpuG.position.y + gd.height / 2 + 8, gz - 6];
+      gpuConnWorld = [gpuG.position.x + gd.len / 2 - 58, gpuG.position.y + gd.height / 2 + 10, gz - 4];
     } else {
       gpuG.rotation.x = Math.PI / 2; // ventole in basso, backplate in alto, lato RGB verso vetro
       // bracket a filo pannello posteriore: massima luce verso ventole frontali
       gpuG.position.set(-D.L / 2 + 10 + gd.len / 2, slotWY - gd.thick / 2 + 8, boardZ + 16 + gd.height / 2);
       pc.add(regExplode(gpuG, 0, 10, 60));
-      gpuConnWorld = [gpuG.position.x + gd.len / 2 - 70, gpuG.position.y + gd.thick / 2 + 6, gpuG.position.z + gd.height / 2 - 16];
+      gpuConnWorld = [gpuG.position.x + gd.len / 2 - 58, gpuG.position.y + 6, gpuG.position.z + gd.height / 2 + 10];
       if (b.gpus && b.gpus[1] && gpuG.position.y - Math.max(42, gd.thick + 18) - gd.thick / 2 > shroudTop + 4) {
         var gpu2 = makeGPU(b.gpus[1], D.L - 70);
         gpu2.name = 'gpu-2';
@@ -1289,6 +1508,7 @@
         // la ventola (quaternion su dir), invertire anche lo spin la farebbe
         // ruotare contro il passo delle pale
         var fan = makeFan(size, {
+          rgb: CUSTOM.fansRgb !== false,
           rpm: grp.fan.rpm || 1500, rgbOffset: gi * 0.13 + i * 0.05,
           name: 'case-fan-' + grp.position,
         });
@@ -1313,43 +1533,73 @@
         { pos: new T.THREE.Vector3(-D.L / 2 + 20, socketW.y, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'exhaust', size: 120, cfm: 55 });
     }
 
-    // cavi principali
-    var cableMat = mat(0x11141a, 0.85, 0.05);
-    var cableMat2 = mat(0x1d2530, 0.85, 0.05);
-    // 24pin: scheda -> passacavo -> shroud
-    pc.add(tube([
-      [boardLeft + bw - 14, socketW.y + 18, boardZ + 22],
-      [boardLeft + bw + 30, socketW.y + 6, boardZ + 34],
-      [boardLeft + bw + 40, shroudTop + 66, boardZ + 40],
-      [boardLeft + bw + 26, shroudTop + 4, 30],
-    ], 8, cableMat));
-    // EPS CPU in alto a sinistra
-    pc.add(tube([
-      [socketW.x - 66, boardTop - 14, boardZ + 22],
-      [socketW.x - 96, boardTop - 4, boardZ + 30],
-      [-D.L / 2 + 40, boardTop - 30, boardZ + 26],
-    ], 6.5, cableMat2));
-    // alimentazione GPU dallo shroud
+    // ---------- cavi ultra realistici: singoli fili sleeved intrecciati,
+    // routing pulito da grommet/shroud, comb e fascette, niente diagonali a caso
+    var cableTint = CUSTOM.cableColor ? new T.THREE.Color(CUSTOM.cableColor).getHex() : 0x2a2f36;
+    var grommetX = Math.min(boardLeft + bw + 34, D.L / 2 - 46);
+    // 24pin ATX: 24 fili, esce dal bordo scheda, curva dolce nel passacavo
+    pc.add(cableBundle([
+      [boardLeft + bw - 12, socketW.y + 18, boardZ + 24],
+      [boardLeft + bw + 16, socketW.y + 14, boardZ + 38],
+      [grommetX, socketW.y - 34, boardZ + 42],
+      [grommetX - 2, shroudTop + 92, boardZ + 40],
+      [grommetX - 8, shroudTop + 6, 26],
+    ], { strands: 24, cols: 12, radius: 1.75, tint: cableTint, name: 'cable-24pin', combs: [0.5] }));
+    var conn24 = powerConnector(16, 58, 18, 24);
+    conn24.rotation.z = Math.PI / 2;
+    conn24.position.set(boardLeft + bw - 13, socketW.y + 18, boardZ + 16);
+    pc.add(conn24);
+    // EPS CPU 8pin: dal connettore in alto, dietro il tray
+    pc.add(cableBundle([
+      [socketW.x - 66, boardTop - 13, boardZ + 24],
+      [socketW.x - 88, boardTop + 2, boardZ + 30],
+      [-D.L / 2 + 52, boardTop - 6, boardZ + 22],
+      [-D.L / 2 + 34, boardTop - 70, boardZ + 14],
+    ], { strands: 8, cols: 4, radius: 1.8, tint: cableTint, name: 'cable-eps' }));
+    // PCIe GPU: come nella foto vera — escono a destra dai connettori,
+    // fascio ordinato con comb, scendono puliti nel foro dello shroud
     if (gpuConnWorld) {
-      pc.add(tube([
-        gpuConnWorld,
-        [gpuConnWorld[0] + 26, gpuConnWorld[1] - 46, gpuConnWorld[2] + 20],
-        [gpuConnWorld[0] + 40, shroudTop + 54, 44],
-        [gpuConnWorld[0] + 30, shroudTop + 4, 40],
-      ], 5.2, cableMat));
-      pc.add(tube([
-        [gpuConnWorld[0] - 38, gpuConnWorld[1], gpuConnWorld[2]],
-        [gpuConnWorld[0] - 6, gpuConnWorld[1] - 52, gpuConnWorld[2] + 24],
-        [gpuConnWorld[0] + 22, shroudTop + 40, 52],
-        [gpuConnWorld[0] + 14, shroudTop + 4, 48],
-      ], 5.2, cableMat2));
+      var connList2 = gpuG.userData.connList || [8];
+      var dropX = Math.min(gpuConnWorld[0] + 78, D.L / 2 - 58);
+      connList2.forEach(function (pins, ci) {
+        var sx = gpuConnWorld[0] - ci * 40, sy = gpuConnWorld[1], sz = gpuConnWorld[2];
+        pc.add(cableBundle([
+          [sx, sy, sz],
+          [sx + 30, sy - 4, sz + 14],
+          [dropX - 12 + ci * 10, sy - 34, sz + 8],
+          [dropX + ci * 10, (sy + shroudTop) / 2, 46],
+          [dropX + ci * 10, shroudTop + 34, 42],
+          [dropX - 4 + ci * 10, shroudTop + 2, 38],
+        ], { strands: pins >= 16 ? 12 : pins, cols: pins >= 8 ? 4 : 3, radius: 1.85,
+          tint: cableTint, name: 'cable-pcie-' + ci, combs: ci === 0 ? [0.62] : [] }));
+      });
+      // foro passacavi nello shroud sotto la discesa
+      pc.add(box(64, 4, 30, MAT.rubber, dropX + 4, shroudTop + 3, 40, true));
     }
-    // cavo front panel / usb
-    pc.add(tube([
-      [boardLeft + 60, boardCy - bh / 2 + 14, boardZ + 18],
-      [boardLeft + bw - 30, shroudTop + 30, boardZ + 44],
-      [D.L / 2 - 70, shroudTop + 10, 30],
-    ], 4, cableMat2));
+    // SATA dati (piatto) + alimentazione verso storage frontale basso
+    pc.add(cableBundle([
+      [boardLeft + bw - 16, shroudTop + 52, boardZ + 20],
+      [grommetX - 6, shroudTop + 40, boardZ + 34],
+      [D.L / 2 - 120, shroudTop + 26, 30],
+      [D.L / 2 - 96, shroudTop + 16, 40],
+    ], { strands: 5, cols: 5, radius: 1.5, tint: 0x181c22, name: 'cable-sata' }));
+    // front panel / USB: fili sottili ordinati lungo il fondo scheda
+    pc.add(cableBundle([
+      [boardLeft + 62, boardCy - bh / 2 + 15, boardZ + 20],
+      [boardLeft + 130, shroudTop + 24, boardZ + 36],
+      [D.L / 2 - 130, shroudTop + 16, 34],
+      [D.L / 2 - 72, shroudTop + 8, 30],
+    ], { strands: 6, cols: 6, radius: 1.05, tint: 0x22262e, name: 'cable-frontpanel' }));
+    // cavi ventole: sottili, verso header scheda (niente fili volanti)
+    (b.fanGroups || []).slice(0, 4).forEach(function (grp, gi) {
+      var fx = grp.position === 'front' ? D.L / 2 - 34 : grp.position === 'rear' ? -D.L / 2 + 34 : 0;
+      var fy = grp.position === 'top' ? D.H / 2 - 34 : grp.position === 'bottom' ? shroudTop + 20 : socketW.y - 60 - gi * 26;
+      pc.add(cableBundle([
+        [fx, fy, -30],
+        [(fx + boardLeft + bw) / 2, fy - 26, boardZ + 34],
+        [boardLeft + bw - 30 - gi * 18, shroudTop + 64 + gi * 10, boardZ + 22],
+      ], { strands: 3, cols: 3, radius: 0.95, tint: 0x1c2026, name: 'cable-fan-' + gi }));
+    });
 
     S.dims = D;
     S.shroudTop = shroudTop;
@@ -1473,8 +1723,38 @@
     if (S.explodedSlider) S.explodedSlider.value = String(S.exploded);
     if (S.explodedVal) S.explodedVal.textContent = Math.round(S.exploded) + '%';
   }
+  function normalizeRgb(cfg) {
+    cfg = cfg || {};
+    return {
+      on: cfg.on !== false,
+      color: cfg.color || '#22d3ee',
+      gpuLogoColor: cfg.gpuLogoColor || null,
+      effect: ['static', 'breathing', 'wave', 'rainbow'].indexOf(cfg.effect) >= 0 ? cfg.effect : 'rainbow',
+      speed: Math.max(0.1, Math.min(3, cfg.speed == null ? 1 : cfg.speed)),
+      brightness: Math.max(0, Math.min(1.6, cfg.brightness == null ? 1 : cfg.brightness)),
+      zones: Object.assign({ gpu: true, ram: true, fans: true, logo: true }, cfg.zones || {}),
+    };
+  }
+  function applyRgbFrame(elapsed) {
+    var cfg = S.rgbCfg || normalizeRgb(null);
+    S.rgbMats.forEach(function (m) {
+      var zone = m.userData.rgbZone || 'fans';
+      var active = cfg.on && S.rgbOn && cfg.zones[zone] !== false;
+      if (!active) { m.emissiveIntensity = 0; return; }
+      var t = elapsed * cfg.speed, off = m.userData.rgbOffset || 0;
+      var bright = cfg.brightness;
+      if (cfg.effect === 'breathing') bright *= 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 + off * 6));
+      m.emissiveIntensity = (m.userData.rgbBase || 2) * bright;
+      if (cfg.effect === 'rainbow') m.emissive.setHSL((t * 0.06 + off) % 1, 0.92, 0.58);
+      else if (cfg.effect === 'wave') m.emissive.setHSL((0.52 + 0.38 * Math.sin(t * 1.4 + off * 9)) % 1, 0.9, 0.58);
+      else if (zone === 'gpu' && cfg.gpuLogoColor) m.emissive.set(cfg.gpuLogoColor);
+      else if (m.userData.rgbTextured && zone === 'gpu' && !cfg.gpuLogoColor && cfg.effect === 'static' && cfg.color === '#22d3ee') m.emissive.set('#ff1a1a');
+      else m.emissive.set(cfg.color);
+    });
+  }
   function rebuild(build) {
     S.buildNorm = normalizeBuild(build);
+    if (S.buildNorm.rgb) S.rgbCfg = normalizeRgb(S.buildNorm.rgb);
     if (S.pc) { S.scene.remove(S.pc); disposeObject(S.pc); }
     if (S.airflowObj) { S.scene.remove(S.airflowObj.points); disposeObject(S.airflowObj.points); }
     initMats();
@@ -1559,6 +1839,7 @@
       container: container, opts: options, fans: [], rgbMats: [], parts: [], emitters: [],
       exploded: Math.max(0, Math.min(100, options.exploded || 0)),
       airflowOn: !!options.airflow, rgbOn: options.rgb !== false,
+      rgbCfg: normalizeRgb(options.rgb && typeof options.rgb === 'object' ? options.rgb : (build && build.rgb)),
       capturing: false, busy: false, cameraFramed: false, toast: null,
     };
     var prevPosition = container.style.position;
@@ -1679,11 +1960,7 @@
       var dt = Math.min(0.05, clock.getDelta());
       elapsed += dt;
       S.fans.forEach(function (f) { f.rotor.rotation.z -= f.speed * dt; });
-      if (S.rgbOn) {
-        S.rgbMats.forEach(function (m) {
-          m.emissive.setHSL((elapsed * 0.045 + m.userData.rgbOffset) % 1, 0.92, 0.58);
-        });
-      }
+      applyRgbFrame(elapsed);
       if (S.airflowOn && S.airflowObj) S.airflowObj.step(dt, elapsed);
       if (!S.capturing) S.controls.update();
       renderer.render(scene, S.camera);
@@ -1846,10 +2123,16 @@
       S.controls.autoRotate = !!on;
       status(on ? 'rotazione automatica attiva' : 'rotazione automatica spenta');
     },
-    setRGB: function (on) {
+    setRGB: function (cfg) {
       requireMounted();
-      S.rgbOn = !!on;
-      if (!S.rgbOn) S.rgbMats.forEach(function (m) { m.emissive.set(0x22d3ee); });
+      if (typeof cfg === 'boolean') { S.rgbOn = cfg; S.rgbCfg.on = cfg; }
+      else if (cfg && typeof cfg === 'object') {
+        S.rgbCfg = normalizeRgb(Object.assign({}, S.rgbCfg, cfg,
+          { zones: Object.assign({}, S.rgbCfg.zones, cfg.zones || {}) }));
+        S.rgbOn = S.rgbCfg.on;
+      }
+      applyRgbFrame(0);
+      return S.rgbCfg;
     },
     toggleFullscreen: async function () {
       requireMounted();
