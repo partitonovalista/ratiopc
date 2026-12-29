@@ -11,6 +11,10 @@
  *   update(build)                     -> Promise<void>  (ricostruisce la scena)
  *   dispose()
  *   setAirflow(on), setExploded(pct 0..100), setAutoRotate(on), setRGB(on)
+ *   setWorkshop(on), toggleGlass(), resetWorkshop(), getWorkshopState()
+ *     officina: click preleva, trascina sul tavolo, destro tenuto ruota il
+ *     pezzo, rotella+destro avvicina, snap vicino al case rimonta.
+ *     options.onWorkshopChange(state,msg): state.removed[] per ricalcoli.
  *   toggleFullscreen()                -> Promise<void>
  *   exportGLB()                       -> Promise<{name,size}>  (scarica .glb)
  *   exportUSDZ()                      -> Promise<{name,size}>  (scarica .usdz)
@@ -915,8 +919,17 @@
       g.add(box(2.4, 20, 15, bracketMat, -len / 2 - 2.6, py, pz));
       placeRearPort(g, pt, py, pz, { x: -len / 2 - 3.4 });
     });
-    // connettore PCIe dorato (bordo -Y, verso scheda madre)
-    g.add(box(84, 12, 3, MAT.gold, -len / 2 + 62, -height / 2 - 5, -thick / 2 + 8));
+    // connettore PCIe dorato reale (bordo -Y): dita segmentate, tacca di
+    // separazione, gancio di ritenzione in fondo — visibile da smontata
+    var pcbEdge = box(92, 14, 2.6, MAT.pcb, -len / 2 + 66, -height / 2 - 5, -thick / 2 + 8);
+    pcbEdge.name = 'pcie-edge'; g.add(pcbEdge);
+    for (var pf = 0; pf < 34; pf++) {
+      if (pf === 7) continue; // tacca x16
+      var finger = box(1.9, 10.5, 3.1, MAT.gold, -len / 2 + 24 + pf * 2.55, -height / 2 - 6.5, -thick / 2 + 8);
+      finger.name = 'pcie-finger'; g.add(finger);
+    }
+    var hook = box(12, 9, 2.6, MAT.pcb, -len / 2 + 116, -height / 2 - 8, -thick / 2 + 8, true);
+    hook.name = 'pcie-retention-hook'; g.add(hook);
     g.userData.dims = { len: len, height: height, thick: thick };
     return g;
   }
@@ -949,8 +962,18 @@
     // diffusore RGB superiore (bordo +Z)
     if (CUSTOM.ramRgb !== false) g.add(box(9, H - 6, 7, rgbMat(idx * 0.06, 2.4, 'ram'), 0, 0, W / 2 - 2, true));
     else g.add(box(9, H - 6, 7, hsMat, 0, 0, W / 2 - 2, true));
-    // contatti dorati (bordo -Z verso slot)
-    g.add(box(5, H - 14, 5, MAT.gold, 0, 0, -W / 2 + 1));
+    // contatti dorati reali (bordo -Z): dita su entrambe le facce + tacca
+    // di riferimento DDR4/DDR5 sfalsata dal centro, come sul banco vero
+    g.add(box(4.6, H - 12, 4.5, MAT.pcb, 0, 0, -W / 2 + 1.5));
+    var notchY = (kit.gen === 'DDR5' ? 6 : -12);
+    for (var rc = 0; rc < 44; rc++) {
+      var ry = -H / 2 + 10 + rc * ((H - 20) / 43);
+      if (Math.abs(ry - notchY) < 4.5) continue; // tacca
+      [-2.6, 2.6].forEach(function (rx) {
+        var contact = box(0.9, 2.1, 4.6, MAT.gold, rx, ry, -W / 2 + 1.2);
+        contact.name = 'ram-contact'; g.add(contact);
+      });
+    }
     return g;
   }
 
@@ -1005,7 +1028,26 @@
     // socket CPU + ritenzione
     var sx = layout.socket.x, sy = layout.socket.y;
     g.add(box(52, 52, 5, MAT.plastic, sx, sy, F + 2, true));
-    g.add(box(40, 40, 3, MAT.alu, sx, sy, F + 5, true));
+    // campo pin LGA / contatti socket: visibile quando la CPU e' tolta (officina)
+    var pinTex = canvasTex(256, 256, function (x, w, h) {
+      x.fillStyle = '#20262f'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#d8b45a';
+      for (var py = 14; py < h - 10; py += 9) for (var px = 14; px < w - 10; px += 9) {
+        if (px > w * 0.42 && px < w * 0.58 && py > h * 0.42 && py < h * 0.58) continue;
+        x.fillRect(px, py, 4.4, 4.4);
+      }
+      x.strokeStyle = 'rgba(232,237,242,.8)'; x.lineWidth = 5; x.strokeRect(8, 8, w - 16, h - 16);
+      x.fillStyle = '#e8edf2'; x.beginPath();
+      x.moveTo(18, 18); x.lineTo(44, 18); x.lineTo(18, 44); x.closePath(); x.fill();
+    });
+    var pinField = plane(40, 40, new T.THREE.MeshStandardMaterial({ map: pinTex, roughness: 0.45, metalness: 0.75 }), sx, sy, F + 5.2);
+    pinField.name = 'cpu-socket-pins';
+    g.add(pinField);
+    // telaio ritenzione socket con leva (ILM)
+    [[0, 27, 56, 5], [0, -27, 56, 5]].forEach(function (b) { g.add(box(b[2], b[3], 3.4, MAT.alu, sx + b[0], sy + b[1], F + 6, true)); });
+    [[-27, 0], [27, 0]].forEach(function (b) { g.add(box(5, 56, 3.4, MAT.alu, sx + b[0], sy + b[1], F + 6, true)); });
+    var ilmLever = cyl(1.7, 1.7, 46, MAT.alu, sx + 31, sy - 4, F + 8, 12);
+    ilmLever.rotation.z = 0.22; ilmLever.name = 'cpu-socket-lever'; g.add(ilmLever);
     // VRM heatsink a L attorno al socket (entro i bordi scheda, prima degli slot RAM,
     // profondita' ridotta: non deve toccare le lamelle del dissipatore a torre)
     var vrm1H = Math.min(150, bh - 70);
@@ -1028,13 +1070,22 @@
     var slots = layout.slots || Math.min(8, mobo.ramSlots || 4);
     for (var r = 0; r < slots; r++) {
       g.add(box(9, 140, 12, MAT.darkPlastic, layout.ramX + r * 15, layout.ramY, F + 6));
-      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, layout.ramY + 74, F + 6));
-      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, layout.ramY - 74, F + 6));
+      // clip di ritenzione RAM ai due estremi (si aprono in officina)
+      [74, -74].forEach(function (dy, ci) {
+        var clip = box(11, 13, 14, MAT.plastic, layout.ramX + r * 15, layout.ramY + dy, F + 7, true);
+        clip.name = 'ram-clip-' + r + '-' + ci;
+        clip.userData.clipDy = dy;
+        g.add(clip);
+      });
     }
     // slot PCIe x16 rinforzato + secondo slot solo se sta sulla scheda
     [layout.gpuSlotY, layout.gpuSlotY - 42].forEach(function (yy, i2) {
       if (yy < -bh / 2 + 10) return;
       g.add(box(112, 11, 13, i2 ? MAT.darkPlastic : MAT.aluDark, -bw / 2 + 78, yy, F + 6));
+      if (!i2) { // latch di ritenzione PCIe x16 in fondo allo slot
+        var latch = box(16, 9, 10, MAT.plastic, -bw / 2 + 140, yy, F + 8, true);
+        latch.name = 'pcie-latch'; latch.rotation.z = -0.18; g.add(latch);
+      }
     });
     // chipset heatsink con logo (basso: sotto il blocco AIO senza toccarlo)
     var accentMat = CUSTOM.moboAccent ? mat(new T.THREE.Color(CUSTOM.moboAccent).getHex(), 0.35, 0.8) : null;
@@ -1217,6 +1268,15 @@
     g.add(box(W - 8, 8, coverD, coolerCol ? mat(coolerCol,0.4,0.85) : MAT.blackMetal, 0, -H / 2 - 7, coverZ, true));
     // base + coldplate
     g.add(box(56, 56, 12, MAT.copper, 0, 0, -protrude / 2 + 4, true));
+    // staffa + 4 viti di montaggio visibili (si svitano in officina)
+    g.add(box(84, 10, 5, MAT.aluDark, 0, 38, -protrude / 2 + 12, true));
+    g.add(box(84, 10, 5, MAT.aluDark, 0, -38, -protrude / 2 + 12, true));
+    [[-38, -38], [38, -38], [-38, 38], [38, 38]].forEach(function (c) {
+      var ms = screw(c[0], c[1], -protrude / 2 + 16, 4.6);
+      ms.name = 'cooler-screw'; g.add(ms);
+      g.add(cyl(2.2, 2.2, 12, MAT.alu, c[0], c[1], -protrude / 2 + 8, 10)).children;
+      var post = g.children[g.children.length - 1]; post.rotation.x = Math.PI / 2;
+    });
     // ventole: frontale (+X) e, sul dual tower, posteriore (-X); scarico verso il retro.
     // Alzate su Z finche' il bordo inferiore sta sopra la cima delle RAM
     // (ramClearZ = cima RAM in mm dalla faccia scheda): niente overlap fan/RAM alte.
@@ -1248,6 +1308,12 @@
       roughness: 0.5, transparent: true,
     }), 0, 0, 20.5);
     g.add(logo);
+    // anello ritenzione + 4 viti blocco AIO
+    var retRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(37, 3.4, 10, 48), MAT.aluDark);
+    retRing.position.z = -8; g.add(retRing);
+    [[-30, -30], [30, -30], [-30, 30], [30, 30]].forEach(function (c) {
+      var ms2 = screw(c[0], c[1], -4, 4.2); ms2.name = 'cooler-screw'; g.add(ms2);
+    });
     // raccordi tubi
     [-14, 14].forEach(function (xx) {
       var fit = cyl(7, 7, 20, MAT.aluDark, xx, 32, 2, 18);
@@ -1683,6 +1749,7 @@
     g.add(regExplode(bottom, 0, -110, 0));
     // --- pannello vetro temperato ---
     var glass = new T.THREE.Group();
+    glass.name = 'case-glass';
     var pane = new T.THREE.Mesh(
       new T.RoundedBoxGeometry(D.L - 22, D.H - 22, 4, 2, 3),
       new T.THREE.MeshPhysicalMaterial({
@@ -1724,6 +1791,64 @@
     shroud.add(shLogo);
     shroud.add(box(150, 3.2, 3.2, rgbMat(0.45, 2, 'logo'), (winX1 + D.L / 2 - 14) / 2, faceCy - 26, faceZ + 3));
     g.add(regExplode(shroud, 0, 0, 95));
+    return g;
+  }
+
+  // ---------- CPU rimovibile (officina): substrato, IHS inciso, contatti veri ----------
+  function makeCPU(cpu, mobo) {
+    var g = new T.THREE.Group();
+    g.name = 'cpu';
+    var socket = String((cpu && cpu.socket) || (mobo && mobo.socket) || '');
+    var amd = /AM[45]|sTR/i.test(socket);
+    var size = /AM5/i.test(socket) ? 40 : amd ? 40 : 37.5; // mm reali package
+    var pcbCol = amd ? 0x14532d : 0x14532d;
+    g.add(box(size, size, 2.2, mat(pcbCol, 0.55, 0.2), 0, 0, 0, true)); // substrato
+    // IHS nichelato con incisione modello/socket
+    var ihsTex = canvasTex(512, 512, function (x, w, h) {
+      var gr = x.createLinearGradient(0, 0, w, h);
+      gr.addColorStop(0, '#c9d1d9'); gr.addColorStop(0.5, '#9aa5b1'); gr.addColorStop(1, '#b7c0c9');
+      x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(70,80,92,.65)'; x.lineWidth = 6; x.strokeRect(26, 26, w - 52, h - 52);
+      x.fillStyle = 'rgba(52,60,70,.92)'; x.textAlign = 'center';
+      x.font = '800 54px system-ui, sans-serif';
+      var nm = String((cpu && cpu.name) || 'CPU').replace(/^(Intel|AMD)\s+/i, '');
+      x.fillText(nm, w / 2, h / 2 - 28, w - 90);
+      x.font = '600 40px system-ui, sans-serif'; x.fillStyle = 'rgba(70,80,92,.9)';
+      x.fillText(socket + ((cpu && cpu.cores) ? ' · ' + cpu.cores + 'C/' + (cpu.threads || cpu.cores) + 'T' : ''), w / 2, h / 2 + 34);
+      x.fillText((amd ? 'AMD' : 'intel'), w / 2, 96);
+      x.beginPath(); x.moveTo(40, 40); x.lineTo(86, 40); x.lineTo(40, 86); x.closePath();
+      x.fillStyle = 'rgba(52,60,70,.95)'; x.fill(); // triangolo pin-1
+    });
+    var ihs = box(size - 9, size - 9, 3.4, mat(0xffffff, 0.32, 0.92, { map: ihsTex }), 0, 0, 2.6, true);
+    ihs.name = 'cpu-ihs'; g.add(ihs);
+    // retro: LGA = pad dorati piatti; AM4 PGA = pin veri; AM5 = pad
+    var pga = /AM4/i.test(socket);
+    var padTex = canvasTex(512, 512, function (x, w, h) {
+      x.fillStyle = '#123d24'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#d8b45a';
+      var step = pga ? 17 : 13;
+      for (var py = 26; py < h - 20; py += step) for (var px = 26; px < w - 20; px += step) {
+        if (px > w * 0.4 && px < w * 0.6 && py > h * 0.4 && py < h * 0.6) continue;
+        if (pga) { x.beginPath(); x.arc(px, py, 3.4, 0, Math.PI * 2); x.fill(); }
+        else x.fillRect(px - 4, py - 4, 8, 8);
+      }
+      x.strokeStyle = 'rgba(232,237,242,.75)'; x.lineWidth = 5; x.strokeRect(12, 12, w - 24, h - 24);
+    });
+    var back = plane(size - 3, size - 3, new T.THREE.MeshStandardMaterial({ map: padTex, roughness: 0.5, metalness: 0.6 }), 0, 0, -1.25);
+    back.rotation.y = Math.PI; back.name = pga ? 'cpu-pins-pga' : 'cpu-pads-lga'; g.add(back);
+    if (pga) { // pin AM4 in rilievo (griglia ridotta ma reale)
+      for (var gy = -6; gy <= 6; gy++) for (var gx = -6; gx <= 6; gx++) {
+        if (Math.abs(gx) < 2 && Math.abs(gy) < 2) continue;
+        var pin = cyl(0.32, 0.32, 3.4, MAT.gold, gx * 2.7, gy * 2.7, -2.8, 6);
+        pin.rotation.x = Math.PI / 2; pin.name = 'cpu-pin'; g.add(pin);
+      }
+    }
+    // condensatori SMD attorno all'IHS
+    for (var ci = 0; ci < 12; ci++) {
+      var a = ci / 12 * Math.PI * 2;
+      g.add(box(2.6, 1.8, 1.4, MAT.aluDark, Math.cos(a) * (size / 2 - 4.5), Math.sin(a) * (size / 2 - 4.5), 1.6));
+    }
+    g.userData.cpuSize = size;
     return g;
   }
 
@@ -1798,6 +1923,11 @@
     moboG.position.set(boardCx, boardCy, boardZ);
     pc.add(regExplode(moboG, 0, 0, -55));
 
+    // CPU nel socket (sotto il dissipatore; si toglie dopo il cooler)
+    var cpuG = makeCPU(b.cpu, mobo);
+    cpuG.position.set(socketW.x, socketW.y, boardZ + 13);
+    pc.add(regExplode(cpuG, 0, 0, 190));
+
     // RAM: somma banchi dai kit, cap slot scheda
     var sticks = [];
     (b.ramKits || []).forEach(function (kit) {
@@ -1808,19 +1938,22 @@
     sticks.forEach(function (kit, i) {
       var stick = makeRAMStick(kit, i);
       stick.name = 'ram-' + i;
+      stick.userData.gb = kit.capacity ? Math.round(kit.capacity / (kit.sticks || 1)) : 8;
+      stick.userData.kitName = kit.name || ((kit.brand || 'ram') + ' ' + (kit.gen || ''));
       stick.position.set(boardCx + ramXLocal + i * 15, boardCy + ramYLocal, boardZ + 30);
       pc.add(regExplode(stick, 0, 30, 140 + i * 18));
     });
 
     // dissipatore CPU
     var cooler = b.cooler || { name: 'air cooler', brand: '', type: 'air', height: 155, fans: 1 };
+    var coolerObjs = [];
     var radiatorTopY = null;
     var topGrp = (b.fanGroups || []).filter(function (g) { return g.position === 'top'; })[0];
     if (cooler.type === 'aio') {
       var block = makeAIOBlock(cooler);
       block.name = 'aio-block';
       block.position.set(socketW.x, socketW.y, boardZ + 36);
-      pc.add(regExplode(block, 0, 0, 230));
+      pc.add(regExplode(block, 0, 0, 230)); coolerObjs.push(block);
       // radiatore top a filo pannello: ventole sopra la cima RAM anche in mATX/ITX.
       // Direzione dal gruppo ventole top se l'utente l'ha scelto, altrimenti exhaust.
       var radDir = topGrp ? topGrp.direction : 'exhaust';
@@ -1828,11 +1961,11 @@
       var radLen = rad.userData.len;
       rad.position.set(-D.L / 2 + radLen / 2 + 18, D.H / 2 - 20, 0);
       radiatorTopY = rad.position.y;
-      pc.add(regExplode(rad, 0, 120, 0));
+      pc.add(regExplode(rad, 0, 120, 0)); coolerObjs.push(rad);
       S.emitters.push({
         pos: new T.THREE.Vector3(rad.position.x, rad.position.y - 40, 0),
         dir: new T.THREE.Vector3(0, radDir === 'intake' ? -1 : 1, 0),
-        type: radDir, size: rad.userData.fanSize, cfm: 65,
+        type: radDir, size: rad.userData.fanSize, cfm: 65, wsId: 'cooler',
       });
       // tubi AIO blocco -> radiatore
       [-14, 14].forEach(function (dx, i) {
@@ -1842,14 +1975,14 @@
           [rad.position.x + radLen / 2 - 30, rad.position.y - 34, i ? 26 : -26],
           [rad.position.x + radLen / 2 - 14, rad.position.y - 6, i ? 30 : -30],
         ], 8.5, sleevedMat(0x2a2f36));
-        pc.add(tubeM);
+        tubeM.name = 'aio-tube'; pc.add(tubeM); coolerObjs.push(tubeM);
       });
     } else {
       // cima RAM a boardZ+51: la ventola del dissipatore viene alzata sopra quel piano
       var tower = makeAirCooler(cooler, D.W, 51);
       var protrude = tower.userData.protrude;
       tower.position.set(socketW.x, socketW.y, boardZ + 12 + protrude / 2);
-      pc.add(regExplode(tower, 0, 0, 230));
+      pc.add(regExplode(tower, 0, 0, 230)); coolerObjs.push(tower);
     }
 
     // GPU (principale + eventuale secondaria orizzontale)
@@ -1915,6 +2048,8 @@
       var idx = counters[kind] = (counters[kind] || 0) + 1;
       var st = makeStorage(dev, kind);
       st.name = 'storage-' + kind;
+      st.userData.storageKind = kind;
+      st.userData.devName = dev.name || kind;
       if (kind === 'nvme') {
         st.position.set(boardLeft + 128, slotWY + (idx === 1 ? 48 : -64), boardZ + 9);
         pc.add(regExplode(st, 0, 20, 110));
@@ -1992,6 +2127,8 @@
           name: 'case-fan-' + grp.position,
         });
         var p = fixed(c);
+        fan.userData.wsFan = { position: grp.position, direction: grp.direction,
+          cfm: grp.fan.cfm || 55, size: size, rpm: grp.fan.rpm || 1500, name: grp.fan.name || 'ventola' };
         fan.position.set(p[0], p[1], p[2]);
         fan.quaternion.setFromUnitVectors(
           new T.THREE.Vector3(0, 0, 1), new T.THREE.Vector3(dir[0], dir[1], dir[2]));
@@ -2089,6 +2226,7 @@
 
     S.dims = D;
     S.shroudTop = shroudTop;
+    registerWorkshopParts(pc, b, D, { coolerObjs: coolerObjs, socketW: socketW, boardZ: boardZ });
     return pc;
   }
 
@@ -2117,9 +2255,10 @@
     var parts = [];
     var cyan = new T.THREE.Color(0x22d3ee), amber = new T.THREE.Color(0xf59e0b), tmpC = new T.THREE.Color();
     // peso emitter proporzionale ai CFM reali
-    var weights = S.emitters.map(function(e){return Math.max(12, e.cfm||55);});
+    var EMIT = (S.activeEmitters && S.activeEmitters.length) ? S.activeEmitters : S.emitters;
+    var weights = EMIT.map(function(e){return Math.max(12, e.cfm||55);});
     var wTot = weights.reduce(function(a,b){return a+b;},0);
-    function pickEmitter(){ var r=Math.random()*wTot; for(var i=0;i<weights.length;i++){ r-=weights[i]; if(r<=0) return S.emitters[i]; } return S.emitters[0]; }
+    function pickEmitter(){ var r=Math.random()*wTot; for(var i=0;i<weights.length;i++){ r-=weights[i]; if(r<=0) return EMIT[i]; } return EMIT[0]; }
     function spawn(p, randomAge) {
       var e = pickEmitter(); p.emitter = e;
       p.type = e.type;
@@ -2146,7 +2285,7 @@
     }
     var exhaustCentroid = new T.THREE.Vector3();
     var nEx = 0;
-    S.emitters.forEach(function (e) {
+    EMIT.forEach(function (e) {
       if (e.type === 'exhaust') { exhaustCentroid.add(e.pos); nEx++; }
     });
     if (nEx) exhaustCentroid.divideScalar(nEx);
@@ -2187,6 +2326,672 @@
     return { points: points, step: step };
   }
 
+
+  // ---------- modalità officina: smonta, tavolo, ispezione, rimonta ----------
+  // Click sinistro su un componente lo preleva (viti/clip/cavi animati),
+  // trascina sul tavolo accanto al case, tasto destro tenuto ruota il pezzo,
+  // rotella col destro tenuto lo avvicina/allontana. Avvicinando al case
+  // (snap) si rimonta. Ordine fisico obbligatorio. I pezzi restano sul
+  // tavolo finche' non vengono rimessi; airflow/FPS si aggiornano via
+  // onWorkshopChange (app.js ricalcola da removed[]).
+  function wsState() {
+    if (!S.workshop) S.workshop = { on: false, glassOff: false, removed: {}, selected: null };
+    return S.workshop;
+  }
+  function wsPublicState() {
+    var w = wsState();
+    return {
+      on: !!w.on, glassOff: !!w.glassOff,
+      removed: Object.keys(w.removed).map(function (id) {
+        var p = S.wsById && S.wsById[id];
+        return p ? Object.assign({ id: p.id, kind: p.kind, label: p.label }, p.detail || {})
+          : Object.assign({ id: id }, w.removed[id] || {});
+      }),
+    };
+  }
+  function wsNotify(msg) {
+    if (msg) status(msg);
+    if (S.opts && typeof S.opts.onWorkshopChange === 'function') {
+      try { S.opts.onWorkshopChange(wsPublicState(), msg || null); } catch (e) { /* app */ }
+    }
+  }
+  var WS_EXTRACT = {
+    glass: [0, 0, 240], gpu: [0, 26, 230], gpu2: [0, 26, 230], ram: [0, 10, 150],
+    cpu: [0, 60, 170], cooler: [0, 30, 260], mobo: [0, 20, 280], psu: [-190, 40, 120],
+    storage: [30, 60, 150],
+  };
+  var WS_REST_EULER = {
+    glass: [-0.16, 0, 0], gpu: [-Math.PI / 2, 0, 0], gpu2: [-Math.PI / 2, 0, 0],
+    ram: [Math.PI / 2, 0, 0], cpu: [-Math.PI / 2, 0, 0], cooler: [0, 0, Math.PI / 2],
+    mobo: [-Math.PI / 2, 0, 0], psu: [0, 0, 0], storage: [-Math.PI / 2, 0, 0],
+    fan: [-Math.PI / 2, 0, 0],
+  };
+  function wsTableY() { return -S.dims.H / 2 - 19; }
+  function wsSlots() {
+    var D = S.dims, x0 = D.L / 2;
+    return [
+      [x0 + 300, 170], [x0 + 300, -180], [x0 + 640, 170], [x0 + 640, -180],
+      [x0 + 300, 430], [x0 + 640, 430], [x0 + 470, -430], [x0 + 470, 0],
+      [x0 + 820, 0], [x0 + 820, 330], [x0 + 820, -330], [x0 + 170, 430],
+    ];
+  }
+  function buildWorkbench(pc, D) {
+    var g = new T.THREE.Group();
+    g.name = 'workbench';
+    var topY = wsTableY();
+    var top = box(900, 16, 980, mat(0x2a2118, 0.72, 0.08), D.L / 2 + 480, topY - 8, 30, true);
+    top.receiveShadow = true; g.add(top);
+    var matTop = box(840, 3, 900, mat(0x14342e, 0.85, 0.05), D.L / 2 + 480, topY + 1.5, 30, true);
+    matTop.name = 'antistatic-mat'; matTop.receiveShadow = true; g.add(matTop);
+    // griglia tappetino antistatico
+    for (var i = 0; i < 9; i++) {
+      g.add(box(840, 0.8, 1.6, mat(0x1d4a40, 0.9, 0), D.L / 2 + 480, topY + 3.2, -390 + i * 105));
+      g.add(box(1.6, 0.8, 900, mat(0x1d4a40, 0.9, 0), D.L / 2 + 90 + i * 98, topY + 3.2, 30));
+    }
+    [[70, -420], [70, 480], [890, -420], [890, 480]].forEach(function (c) {
+      g.add(box(34, 300, 34, MAT.blackMetal, D.L / 2 + c[0], topY - 166, c[1]));
+    });
+    // vaschetta viti magnetica
+    var tray = cyl(52, 44, 12, MAT.aluDark, D.L / 2 + 130, topY + 9, -390, 36);
+    tray.name = 'screw-tray'; g.add(tray);
+    var trayIn = cyl(44, 44, 4, mat(0x39424e, 0.4, 0.8), D.L / 2 + 130, topY + 14, -390, 36);
+    g.add(trayIn);
+    var label = plane(330, 54, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: 'officina ratio. · tavolo di lavoro', size: 44, bold: true, color: '#9fe8d8' }],
+        { w: 1024, h: 160, bg: '#10251f', align: 'center', y: 100 }),
+      roughness: 0.8,
+    }), D.L / 2 + 480, topY + 4, 452);
+    label.rotation.x = -Math.PI / 2;
+    g.add(label);
+    g.visible = !!wsState().on;
+    pc.add(g);
+    S.workbench = g;
+    return g;
+  }
+  function wsRestY(part, quat) {
+    var holder = part.holder;
+    var savedQ = holder.quaternion.clone(), savedP = holder.position.clone();
+    holder.quaternion.copy(quat);
+    holder.position.set(0, 0, 0);
+    holder.updateMatrixWorld(true);
+    var bb = new T.THREE.Box3().setFromObject(holder);
+    holder.quaternion.copy(savedQ);
+    holder.position.copy(savedP);
+    holder.updateMatrixWorld(true);
+    return wsTableY() + 4 - bb.min.y;
+  }
+  function registerWorkshopParts(pc, b, D, ctx) {
+    var w = wsState();
+    S.wsParts = []; S.wsById = {};
+    buildWorkbench(pc, D);
+    var byName = function (name) {
+      var found = null;
+      pc.traverse(function (o) { if (!found && o.name === name) found = o; });
+      return found;
+    };
+    var allByPrefix = function (prefix) {
+      var out = [];
+      pc.traverse(function (o) { if (o.name && o.name.indexOf(prefix) === 0) out.push(o); });
+      return out;
+    };
+    var cables = {};
+    pc.children.forEach(function (o) {
+      if (o.name && o.name.indexOf('cable-') === 0) cables[o.name] = o;
+      if (o.name === 'riser-pcie') cables['riser-pcie'] = o;
+    });
+    S.wsCables = cables;
+    var defs = [];
+    var glass = byName('case-glass');
+    if (glass) defs.push({ id: 'glass', kind: 'glass', label: 'vetro temperato', objs: [glass] });
+    var gpu = byName('gpu');
+    if (gpu) defs.push({ id: 'gpu', kind: 'gpu', label: (b.gpu && b.gpu.name) || 'scheda video', objs: [gpu],
+      cables: Object.keys(cables).filter(function (k) { return k.indexOf('cable-pcie') === 0 || k === 'riser-pcie'; }) });
+    var gpu2 = byName('gpu-2');
+    if (gpu2) defs.push({ id: 'gpu2', kind: 'gpu2', label: (b.gpus[1] && b.gpus[1].name) || 'seconda scheda video', objs: [gpu2] });
+    allByPrefix('ram-').filter(function (o) { return /^ram-\d+$/.test(o.name); }).forEach(function (o, i) {
+      defs.push({ id: 'ram-' + i, kind: 'ram', label: 'RAM ' + (i + 1) + ' · ' + (o.userData.kitName || ''),
+        objs: [o], detail: { gb: o.userData.gb || 8 } });
+    });
+    if (ctx.coolerObjs && ctx.coolerObjs.length) {
+      defs.push({ id: 'cooler', kind: 'cooler', label: (b.cooler && b.cooler.name) || 'dissipatore',
+        objs: ctx.coolerObjs, cables: [] });
+    }
+    var cpu = byName('cpu');
+    if (cpu) defs.push({ id: 'cpu', kind: 'cpu', label: (b.cpu && b.cpu.name) || 'CPU', objs: [cpu] });
+    allByPrefix('storage-').forEach(function (o, i) {
+      defs.push({ id: 'storage-' + i, kind: 'storage', label: o.userData.devName || o.name,
+        objs: [o], detail: { storageKind: o.userData.storageKind },
+        cables: o.userData.storageKind === 'nvme' ? [] : ['cable-sata'] });
+    });
+    var fanCounters = {};
+    pc.children.filter(function (o) { return o.userData && o.userData.wsFan; }).forEach(function (o) {
+      var f = o.userData.wsFan;
+      var n = fanCounters[f.position] = (fanCounters[f.position] || 0) + 1;
+      var id = 'fan-' + f.position + '-' + (n - 1);
+      defs.push({ id: id, kind: 'fan',
+        label: 'ventola ' + f.position + ' ' + n + ' · ' + f.name, objs: [o],
+        detail: { position: f.position, direction: f.direction, cfm: f.cfm, size: f.size, rpm: f.rpm } });
+      // emitter collegato a questa ventola (posizione coincidente)
+      S.emitters.forEach(function (e) {
+        if (!e.wsId && e.pos.distanceTo(o.position) < 2) e.wsId = id;
+      });
+    });
+    var psu = byName('psu');
+    if (psu) defs.push({ id: 'psu', kind: 'psu', label: (b.psu && b.psu.name) || 'alimentatore', objs: [psu],
+      cables: Object.keys(cables).filter(function (k) { return /24pin|eps|pcie|sata/.test(k); }) });
+    var mobo = byName('motherboard');
+    if (mobo) defs.push({ id: 'mobo', kind: 'mobo', label: (b.mobo && b.mobo.name) || 'scheda madre', objs: [mobo],
+      cables: ['cable-24pin', 'cable-eps', 'cable-frontpanel', 'cable-sata'] });
+
+    defs.forEach(function (def) {
+      var main = def.objs[0];
+      var holder = new T.THREE.Group();
+      holder.name = 'ws-' + def.id;
+      holder.position.copy(main.position);
+      pc.add(holder);
+      def.objs.forEach(function (o) {
+        o.userData.wsManaged = true;
+        holder.attach(o);
+        o.traverse(function (m) { m.userData.wsId = def.id; });
+      });
+      var part = {
+        id: def.id, kind: def.kind, label: def.label, holder: holder, objs: def.objs,
+        detail: def.detail || {}, cableNames: def.cables || [],
+        homePos: holder.position.clone(), homeQuat: holder.quaternion.clone(),
+        state: 'installed', slot: -1,
+      };
+      part.restQuat = new T.THREE.Quaternion().setFromEuler(
+        new T.THREE.Euler().fromArray(WS_REST_EULER[def.kind] || [0, 0, 0]));
+      // materiali RGB e rotori di questo pezzo: spenti da smontato (niente corrente)
+      part.rgbMats = [];
+      holder.traverse(function (m) {
+        var mats = Array.isArray(m.material) ? m.material : (m.material ? [m.material] : []);
+        mats.forEach(function (mt) { if (S.rgbMats.indexOf(mt) >= 0) { mt.userData.wsId = def.id; part.rgbMats.push(mt); } });
+      });
+      S.fans.forEach(function (f) {
+        var inside = false;
+        holder.traverse(function (m) { if (m === f.rotor) inside = true; });
+        if (inside) f.wsId = def.id;
+      });
+      S.wsParts.push(part);
+      S.wsById[def.id] = part;
+    });
+    // riapplica stato officina dopo rebuild (cambio componenti a pezzi sul tavolo)
+    Object.keys(w.removed).forEach(function (id) {
+      var part = S.wsById[id];
+      if (!part) { delete w.removed[id]; return; }
+      part.state = 'removed';
+      wsPlaceOnTable(part, true);
+      wsSetCables(part, false);
+    });
+    if (w.glassOff && S.wsById.glass && !w.removed.glass) {
+      w.removed.glass = { kind: 'glass' };
+      S.wsById.glass.state = 'removed';
+      wsPlaceOnTable(S.wsById.glass, true);
+    }
+    wsRefreshAirflow();
+  }
+  function wsSetCables(part, visible) {
+    (part.cableNames || []).forEach(function (name) {
+      var c = S.wsCables && S.wsCables[name];
+      if (!c) return;
+      // il cavo torna solo se anche l'altro capo e' montato
+      if (visible) {
+        var w = wsState();
+        if (/pcie|riser/.test(name) && (w.removed.gpu || w.removed.psu)) return;
+        if (/24pin|eps|frontpanel/.test(name) && (w.removed.mobo || w.removed.psu)) return;
+        if (/sata/.test(name) && w.removed.psu) return;
+      }
+      c.visible = visible;
+    });
+  }
+  function wsRefreshAirflow() {
+    var w = wsState();
+    S.activeEmitters = (S.emitters || []).filter(function (e) {
+      return !e.wsId || !w.removed[e.wsId];
+    });
+    if (S.airflowObj && S.scene && S.dims) {
+      var wasVisible = S.airflowOn;
+      S.scene.remove(S.airflowObj.points);
+      disposeObject(S.airflowObj.points);
+      S.airflowObj = makeAirflow(S.dims);
+      S.airflowObj.points.visible = wasVisible;
+      S.scene.add(S.airflowObj.points);
+    }
+  }
+  function wsFreeSlot(part) {
+    var used = {};
+    S.wsParts.forEach(function (p) { if (p !== part && p.slot >= 0 && p.state === 'removed') used[p.slot] = true; });
+    var slots = wsSlots();
+    for (var i = 0; i < slots.length; i++) if (!used[i]) return i;
+    return slots.length - 1;
+  }
+  function wsTablePos(part) {
+    if (part.kind === 'glass') {
+      return new T.THREE.Vector3(S.dims.L / 2 + 330, wsRestY(part, part.restQuat), -430);
+    }
+    if (part.slot < 0) part.slot = wsFreeSlot(part);
+    var s = wsSlots()[part.slot];
+    return new T.THREE.Vector3(s[0], wsRestY(part, part.restQuat), s[1]);
+  }
+  function wsPlaceOnTable(part, instant) {
+    var target = wsTablePos(part);
+    if (instant) {
+      part.holder.position.copy(target);
+      part.holder.quaternion.copy(part.restQuat);
+    }
+    return target;
+  }
+  // --- tween semplici guidati dal render loop ---
+  function wsTween(dur, update, done) {
+    if (!S.tweens) S.tweens = [];
+    var tw = { t: 0, dur: Math.max(0.05, dur), update: update, done: done };
+    S.tweens.push(tw);
+    return tw;
+  }
+  function wsEase(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+  function wsStepTweens(dt) {
+    if (!S.tweens || !S.tweens.length) return;
+    var list = S.tweens.slice();
+    list.forEach(function (tw) {
+      tw.t += dt;
+      var k = Math.min(1, tw.t / tw.dur);
+      try { tw.update(wsEase(k), k); } catch (e) { /* tween */ }
+      if (k >= 1) {
+        S.tweens.splice(S.tweens.indexOf(tw), 1);
+        if (tw.done) try { tw.done(); } catch (e) { /* done */ }
+      }
+    });
+  }
+  function wsArcTo(part, targetPos, targetQuat, dur, done, lift) {
+    var p0 = part.holder.position.clone(), q0 = part.holder.quaternion.clone();
+    var mid = p0.clone().add(targetPos).multiplyScalar(0.5);
+    mid.y = Math.max(p0.y, targetPos.y) + (lift == null ? 150 : lift);
+    wsTween(dur, function (e) {
+      var a = p0.clone().lerp(mid, e), b = mid.clone().lerp(targetPos, e);
+      part.holder.position.copy(a.lerp(b, e));
+      part.holder.quaternion.copy(q0).slerp(targetQuat, e);
+    }, done);
+  }
+  // viti che si svitano, cadono sul tavolo e restano nella vaschetta
+  function wsAnimateScrews(part, installing, done) {
+    var screws = [];
+    part.holder.traverse(function (m) {
+      if (m.name === 'cooler-screw' || (part.kind === 'fan' && m.geometry && m.geometry.type === 'CylinderGeometry' && m.position.length() > 30)) {
+        screws.push(m);
+      }
+    });
+    if (!screws.length && (part.kind === 'gpu' || part.kind === 'gpu2' || part.kind === 'psu' || part.kind === 'storage' || part.kind === 'glass')) {
+      // vite bracket/retro generica animata a parte
+      screws = [null, null];
+    }
+    if (!screws.length) { done(); return; }
+    var D = S.dims;
+    var trayPos = new T.THREE.Vector3(D.L / 2 + 130, wsTableY() + 18, -390);
+    var clones = screws.map(function (m, i) {
+      var c;
+      if (m) {
+        c = m.clone();
+        var wp = new T.THREE.Vector3();
+        m.getWorldPosition(wp);
+        // coordinate pc (il gruppo pc e' all'origine)
+        c.position.copy(wp);
+        c.quaternion.setFromEuler(new T.THREE.Euler(Math.PI / 2, 0, 0));
+        m.visible = installing ? m.visible : false;
+      } else {
+        c = screw(part.homePos.x - 40 + i * 80, part.homePos.y + 60, part.homePos.z + 70, 4.4);
+      }
+      c.name = 'ws-falling-screw';
+      S.pc.add(c);
+      return { mesh: c, from: c.position.clone(), orig: m,
+        to: trayPos.clone().add(new T.THREE.Vector3((Math.random() - 0.5) * 44, 4 + i * 1.6, (Math.random() - 0.5) * 44)) };
+    });
+    var phase = installing ? clones.map(function (c) { return { mesh: c.mesh, from: c.to, to: c.from, orig: c.orig }; }) : clones;
+    phase.forEach(function (c) { c.mesh.position.copy(c.from); });
+    wsTween(0.85, function (e, raw) {
+      phase.forEach(function (c, i) {
+        var local = Math.max(0, Math.min(1, raw * 1.25 - i * 0.06));
+        var ee = wsEase(local);
+        c.mesh.position.lerpVectors(c.from, c.to, ee);
+        c.mesh.position.y += Math.sin(ee * Math.PI) * 46 - ee * ee * 18; // svita, sale, cade
+        c.mesh.rotation.y += 0.55; // rotazione svitamento
+        c.mesh.rotation.x = Math.PI / 2 + Math.sin(ee * Math.PI) * 0.7;
+      });
+    }, function () {
+      phase.forEach(function (c) {
+        S.pc.remove(c.mesh);
+        if (c.orig) c.orig.visible = true;
+      });
+      done();
+    });
+  }
+  function wsAnimateClips(part, opening, done) {
+    if (part.kind === 'ram') {
+      var idx = Number(part.id.split('-')[1] || 0);
+      var clips = [];
+      if (S.wsById.mobo) S.wsById.mobo.holder.traverse(function (m) {
+        if (m.name === 'ram-clip-' + idx + '-0' || m.name === 'ram-clip-' + idx + '-1') clips.push(m);
+      });
+      clips.forEach(function (c) { if (c.userData.homeRotX == null) c.userData.homeRotX = c.rotation.x; });
+      wsTween(0.45, function (e) {
+        clips.forEach(function (c) {
+          var sgn = c.userData.clipDy > 0 ? 1 : -1;
+          c.rotation.x = c.userData.homeRotX + (opening ? e : 1 - e) * sgn * 0.85;
+        });
+      }, done);
+      return;
+    }
+    if (part.kind === 'gpu' || part.kind === 'gpu2') {
+      var latch = null;
+      if (S.wsById.mobo) S.wsById.mobo.holder.traverse(function (m) { if (m.name === 'pcie-latch') latch = m; });
+      if (latch) {
+        wsTween(0.4, function (e) { latch.rotation.z = -0.18 + (opening ? e : 1 - e) * -0.75; }, done);
+        return;
+      }
+    }
+    if (part.kind === 'cpu') {
+      var lever = null;
+      if (S.wsById.mobo) S.wsById.mobo.holder.traverse(function (m) { if (m.name === 'cpu-socket-lever') lever = m; });
+      if (lever) {
+        wsTween(0.5, function (e) { lever.rotation.z = 0.22 + (opening ? e : 1 - e) * 1.15; }, done);
+        return;
+      }
+    }
+    done();
+  }
+  function wsCanRemove(part) {
+    var w = wsState();
+    if (part.state !== 'installed') return 'già sul tavolo';
+    if (part.kind !== 'glass' && !w.glassOff) return 'prima togli il vetro';
+    if (part.kind === 'cpu' && !w.removed.cooler) return 'prima smonta il dissipatore, poi la CPU';
+    if (part.kind === 'mobo') {
+      var blockers = S.wsParts.filter(function (p) {
+        return (['gpu', 'gpu2', 'ram', 'cooler', 'cpu'].indexOf(p.kind) >= 0
+          || (p.kind === 'storage' && p.detail.storageKind === 'nvme')) && p.state === 'installed';
+      });
+      if (blockers.length) return 'prima togli: ' + blockers.map(function (p) { return p.label; }).join(', ');
+    }
+    return null;
+  }
+  function wsCanInstall(part) {
+    var w = wsState();
+    if (part.kind === 'cpu' && w.removed.cooler !== undefined && !w.removed.cooler) return 'la CPU va messa prima del dissipatore';
+    if (part.kind === 'cooler' && w.removed.cpu) return 'prima rimetti la CPU, poi il dissipatore';
+    if (['gpu', 'gpu2', 'ram', 'cpu'].indexOf(part.kind) >= 0 && w.removed.mobo) return 'prima rimetti la scheda madre';
+    if (part.kind === 'storage' && part.detail.storageKind === 'nvme' && w.removed.mobo) return 'prima rimetti la scheda madre';
+    return null;
+  }
+  function wsExtractPos(part) {
+    var off = WS_EXTRACT[part.kind] || [0, 40, 200];
+    if (part.kind === 'fan') {
+      var pos = part.detail.position;
+      off = { front: [-190, 30, 60], rear: [190, 30, 60], top: [40, -190, 60],
+        bottom: [40, 190, 60], side: [40, 30, 210] }[pos] || [0, 40, 200];
+    }
+    return part.homePos.clone().add(new T.THREE.Vector3(off[0], off[1], off[2]));
+  }
+  function wsRemovePart(part, opts) {
+    opts = opts || {};
+    var w = wsState();
+    var err = wsCanRemove(part);
+    if (err) { wsNotify(err); return false; }
+    part.state = 'animating';
+    wsAnimateScrews(part, false, function () {
+      wsAnimateClips(part, true, function () {
+        wsSetCables(part, false);
+        var extract = wsExtractPos(part);
+        wsArcTo(part, extract, part.holder.quaternion.clone(), 0.65, function () {
+          var finish = function () {
+            part.state = 'removed';
+            w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
+            if (part.kind === 'glass') w.glassOff = true;
+            wsRefreshAirflow();
+            wsNotify(part.label + ' sul tavolo' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
+            if (opts.done) opts.done(part);
+          };
+          if (opts.hold && S.wsPointerDown) { part.state = 'held'; w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {}); if (part.kind === 'glass') w.glassOff = true; wsRefreshAirflow(); wsNotify(part.label + ' in mano · trascina sul tavolo o rimettilo avvicinandolo al case'); if (opts.done) opts.done(part); }
+          else if (opts.hold) wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
+          else wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
+        }, 60);
+      });
+    });
+    return true;
+  }
+  function wsInstallPart(part, opts) {
+    opts = opts || {};
+    var w = wsState();
+    var err = wsCanInstall(part);
+    if (err) { wsNotify(err); return false; }
+    part.state = 'animating';
+    var extract = wsExtractPos(part);
+    wsArcTo(part, extract, part.homeQuat, 0.9, function () {
+      wsArcTo(part, part.homePos.clone(), part.homeQuat, 0.6, function () {
+        wsAnimateClips(part, false, function () {
+          wsAnimateScrews(part, true, function () {
+            part.state = 'installed';
+            part.slot = -1;
+            delete w.removed[part.id];
+            if (part.kind === 'glass') w.glassOff = false;
+            wsSetCables(part, true);
+            wsRefreshAirflow();
+            wsNotify(part.label + ' rimontato' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
+            if (opts.done) opts.done(part);
+          });
+        });
+      }, 30);
+    }, 190);
+    return true;
+  }
+  function wsResetAll(done) {
+    var w = wsState();
+    var order = { mobo: 0, cpu: 1, ram: 2, storage: 3, psu: 4, fan: 5, gpu: 6, gpu2: 6, cooler: 7, glass: 8 };
+    var queue = S.wsParts.filter(function (p) { return p.state === 'removed' || p.state === 'held'; })
+      .sort(function (a, b) { return (order[a.kind] || 5) - (order[b.kind] || 5); });
+    var next = function () {
+      var part = queue.shift();
+      if (!part) { if (done) done(); return; }
+      if (!wsInstallPart(part, { done: next })) next();
+    };
+    next();
+  }
+  function wsFrameCamera() {
+    var D = S.dims;
+    var w = wsState();
+    if (w.on) {
+      S.controls.target.set(D.L / 2 + 190, -40, 0);
+      S.camera.position.set(D.L / 2 + 330, D.H * 0.95, 1250);
+      S.controls.minDistance = 90;
+    } else {
+      S.controls.target.set(0, -6, 0);
+      var dist = Math.max(D.L, D.H) * 1.62;
+      S.camera.position.set(dist * 0.72, dist * 0.42, dist * 0.95);
+      S.controls.minDistance = 320;
+    }
+    S.controls.update();
+  }
+  function wsSetWorkshop(on) {
+    var w = wsState();
+    on = !!on;
+    if (on === w.on) return wsPublicState();
+    if (on) {
+      w.on = true;
+      S.exploded = 0; applyExploded();
+      if (S.workbench) S.workbench.visible = true;
+      wsFrameCamera();
+      wsNotify('officina attiva · togli il vetro, click su un componente per prelevarlo');
+    } else {
+      wsResetAll(function () {
+        w.on = false;
+        if (S.workbench) S.workbench.visible = false;
+        wsFrameCamera();
+        wsNotify('officina chiusa · tutto rimontato');
+      });
+      // stato immediato per la UI; la chiusura completa arriva a rimontaggio finito
+      w.on = false;
+      if (S.workbench) setTimeout(function () { if (!wsState().on && S.workbench) S.workbench.visible = false; }, 2600);
+    }
+    return wsPublicState();
+  }
+  function wsToggleGlass() {
+    var w = wsState();
+    if (!w.on) wsSetWorkshop(true);
+    var glass = S.wsById && S.wsById.glass;
+    if (!glass) return wsPublicState();
+    if (glass.state === 'installed') wsRemovePart(glass);
+    else if (glass.state === 'removed' || glass.state === 'held') wsInstallPart(glass);
+    return wsPublicState();
+  }
+  // --- interazione puntatore officina ---
+  function wsPick(ev) {
+    if (!S.renderer || !S.wsParts) return null;
+    var rect = S.renderer.domElement.getBoundingClientRect();
+    var ndc = new T.THREE.Vector2(
+      ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+      -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    var ray = new T.THREE.Raycaster();
+    ray.setFromCamera(ndc, S.camera);
+    var holders = S.wsParts.map(function (p) { return p.holder; });
+    var hits = ray.intersectObjects(holders, true);
+    for (var i = 0; i < hits.length; i++) {
+      var id = hits[i].object.userData.wsId;
+      if (id && S.wsById[id]) return { part: S.wsById[id], point: hits[i].point };
+    }
+    return null;
+  }
+  function wsPointerPlane(ev, planeY) {
+    var rect = S.renderer.domElement.getBoundingClientRect();
+    var ndc = new T.THREE.Vector2(
+      ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+      -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+    var ray = new T.THREE.Raycaster();
+    ray.setFromCamera(ndc, S.camera);
+    var plane = new T.THREE.Plane(new T.THREE.Vector3(0, 1, 0), -planeY);
+    var out = new T.THREE.Vector3();
+    return ray.ray.intersectPlane(plane, out) ? out : null;
+  }
+  function installWorkshopPointer() {
+    var el = S.renderer.domElement;
+    var drag = null, rightDrag = null;
+    el.addEventListener('contextmenu', function (e) { if (wsState().on) e.preventDefault(); });
+    el.addEventListener('wheel', function (e) {
+      // tasto destro tenuto + rotella: avvicina/allontana il pezzo in mano
+      if (wsState().on && rightDrag && rightDrag.part) {
+        e.preventDefault(); e.stopPropagation();
+        var dir = new T.THREE.Vector3();
+        S.camera.getWorldDirection(dir);
+        rightDrag.part.holder.position.addScaledVector(dir, e.deltaY > 0 ? 26 : -26);
+      }
+    }, { passive: false, capture: true });
+    el.addEventListener('pointerdown', function (ev) {
+      if (!wsState().on) return;
+      var hit = wsPick(ev);
+      if (ev.button === 2) {
+        if (hit) {
+          rightDrag = { part: hit.part, x: ev.clientX, y: ev.clientY };
+          wsState().selected = hit.part.id;
+          S.controls.enabled = false;
+          el.setPointerCapture && el.setPointerCapture(ev.pointerId);
+        }
+        return;
+      }
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      if (!hit) return;
+      var part = hit.part;
+      wsState().selected = part.id;
+      S.wsPointerDown = true;
+      drag = { part: part, x0: ev.clientX, y0: ev.clientY, moved: false,
+        startPos: part.holder.position.clone(), wasInstalled: part.state === 'installed',
+        planeY: Math.max(wsTableY() + 90, part.holder.position.y), extracting: false };
+      S.controls.enabled = false;
+      el.setPointerCapture && el.setPointerCapture(ev.pointerId);
+    });
+    el.addEventListener('pointermove', function (ev) {
+      if (!wsState().on) return;
+      if (rightDrag) {
+        // rotazione libera del pezzo: assi camera
+        var dx = ev.clientX - rightDrag.x, dy = ev.clientY - rightDrag.y;
+        rightDrag.x = ev.clientX; rightDrag.y = ev.clientY;
+        var up = new T.THREE.Vector3(0, 1, 0).applyQuaternion(S.camera.quaternion);
+        var right = new T.THREE.Vector3(1, 0, 0).applyQuaternion(S.camera.quaternion);
+        var q = new T.THREE.Quaternion().setFromAxisAngle(up, dx * 0.012)
+          .multiply(new T.THREE.Quaternion().setFromAxisAngle(right, dy * 0.012));
+        rightDrag.part.holder.quaternion.premultiply(q);
+        return;
+      }
+      if (!drag) return;
+      var dist = Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0);
+      if (dist > 7) drag.moved = true;
+      if (!drag.moved) return;
+      var part = drag.part;
+      if (drag.wasInstalled && part.state === 'installed' && !drag.extracting) {
+        drag.extracting = true;
+        wsRemovePart(part, { hold: true });
+        return;
+      }
+      if (part.state === 'held' || part.state === 'removed') {
+        var pt = wsPointerPlane(ev, drag.planeY);
+        if (pt) {
+          pt.x = Math.max(-S.dims.L / 2 - 120, Math.min(S.dims.L / 2 + 900, pt.x));
+          pt.z = Math.max(-470, Math.min(500, pt.z));
+          part.holder.position.set(pt.x, drag.planeY, pt.z);
+        }
+      }
+    });
+    var finish = function (ev) {
+      S.wsPointerDown = false;
+      if (rightDrag) { rightDrag = null; S.controls.enabled = true; return; }
+      if (!drag) return;
+      var part = drag.part, wasInstalled = drag.wasInstalled, moved = drag.moved;
+      drag = null;
+      S.controls.enabled = true;
+      if (!moved) {
+        // click secco: preleva sul tavolo / rimonta dal tavolo
+        if (part.state === 'installed') wsRemovePart(part);
+        else if (part.state === 'removed' || part.state === 'held') wsInstallPart(part);
+        return;
+      }
+      if (part.state === 'animating') return; // estrazione in corso: finira' in mano/sul tavolo
+      if (part.state === 'held' || part.state === 'removed') {
+        // snap: avvicinato al case (vicino alla sede) -> rimonta
+        var nearHome = part.holder.position.distanceTo(part.homePos) < 300
+          || part.holder.position.x < S.dims.L / 2 + 60;
+        if (nearHome && !wasInstalled || nearHome && part.state === 'held' && part.holder.position.x < S.dims.L / 2 - 40) {
+          wsInstallPart(part);
+        } else {
+          part.state = 'removed';
+          var w = wsState();
+          w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
+          if (part.kind === 'glass') w.glassOff = true;
+          // appoggia sul tavolo dove l'hai lasciato (clamp area tavolo)
+          var p = part.holder.position;
+          p.x = Math.max(S.dims.L / 2 + 90, Math.min(S.dims.L / 2 + 880, p.x));
+          p.z = Math.max(-430, Math.min(460, p.z));
+          var target = new T.THREE.Vector3(p.x, wsRestY(part, part.holder.quaternion), p.z);
+          part.slot = wsFreeSlot(part);
+          wsArcTo(part, target, part.holder.quaternion.clone(), 0.45, function () {
+            wsRefreshAirflow();
+            wsNotify(part.label + ' sul tavolo');
+          }, 40);
+        }
+      }
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+    el.addEventListener('dblclick', function (ev) {
+      if (!wsState().on) return;
+      var hit = wsPick(ev);
+      if (!hit) return;
+      // ispezione ravvicinata: camera sul pezzo, pin/contatti leggibili
+      var target = hit.part.holder.position.clone();
+      S.controls.target.copy(target);
+      var dir = S.camera.position.clone().sub(target).normalize();
+      S.camera.position.copy(target).addScaledVector(dir, 340);
+      S.controls.minDistance = 70;
+      S.controls.update();
+      status('ispezione ' + hit.part.label + ' · tasto destro tenuto ruota il pezzo, rotella avvicina');
+    });
+  }
+
   // ---------- mount / update / dispose ----------
   function disposeObject(root) {
     root.traverse(function (o) {
@@ -2204,6 +3009,7 @@
   function applyExploded() {
     var k = S.exploded / 100;
     S.parts.forEach(function (p) {
+      if (p.obj.userData.wsManaged) return; // officina: posizione gestita dagli holder
       p.obj.position.copy(p.base).addScaledVector(p.dir, k);
     });
     if (S.explodedSlider) S.explodedSlider.value = String(S.exploded);
@@ -2225,7 +3031,8 @@
     var cfg = S.rgbCfg || normalizeRgb(null);
     S.rgbMats.forEach(function (m) {
       var zone = m.userData.rgbZone || 'fans';
-      var active = cfg.on && S.rgbOn && cfg.zones[zone] !== false;
+      var unplugged = m.userData.wsId && wsState().removed[m.userData.wsId];
+      var active = cfg.on && S.rgbOn && cfg.zones[zone] !== false && !unplugged;
       if (!active) { m.emissiveIntensity = 0; return; }
       var t = elapsed * cfg.speed, off = m.userData.rgbOffset || 0;
       var bright = cfg.brightness;
@@ -2333,8 +3140,14 @@
       exploded: Math.max(0, Math.min(100, options.exploded || 0)),
       airflowOn: !!options.airflow, rgbOn: options.rgb !== false,
       rgbCfg: normalizeRgb(options.rgb && typeof options.rgb === 'object' ? options.rgb : (build && build.rgb)),
-      capturing: false, busy: false, cameraFramed: false, toast: null,
+      capturing: false, busy: false, cameraFramed: false, toast: null, tweens: [],
+      workshop: { on: !!(options.workshop && options.workshop.on),
+        glassOff: !!(options.workshop && options.workshop.glassOff),
+        removed: {}, selected: null },
     };
+    if (options.workshop && Array.isArray(options.workshop.removed)) {
+      options.workshop.removed.forEach(function (id) { S.workshop.removed[id] = {}; });
+    }
     var prevPosition = container.style.position;
     if (!prevPosition || prevPosition === 'static') container.style.position = 'relative';
     var loading = document.createElement('div');
@@ -2386,6 +3199,8 @@
     S.controls.maxDistance = 2200;
     S.controls.maxPolarAngle = Math.PI * 0.56;
     S.controls.autoRotate = !!options.autoRotate;
+    S.controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+    installWorkshopPointer();
     S.controls.autoRotateSpeed = 1.1;
 
     // luci studio
@@ -2452,12 +3267,17 @@
     renderer.setAnimationLoop(function () {
       var dt = Math.min(0.05, clock.getDelta());
       elapsed += dt;
-      S.fans.forEach(function (f) { f.rotor.rotation.z -= f.speed * dt; });
+      wsStepTweens(dt);
+      S.fans.forEach(function (f) {
+        if (f.wsId && wsState().removed[f.wsId]) return; // smontata: niente corrente
+        f.rotor.rotation.z -= f.speed * dt;
+      });
       applyRgbFrame(elapsed);
       if (S.airflowOn && S.airflowObj) S.airflowObj.step(dt, elapsed);
       if (!S.capturing) S.controls.update();
       renderer.render(scene, S.camera);
     });
+    if (wsState().on) wsFrameCamera();
     status('pc 3d pronto · trascina per ruotare, rotella/pinch per zoom');
     return api;
   }
@@ -2479,6 +3299,9 @@
     // fondi le geometrie per materiale: file molto piu' leggeri (specie .usdz)
     try {
       var byMat = new Map();
+      var skipRoots = [];
+      clone.traverse(function (o) { if (o.name === 'workbench' || o.name === 'ws-falling-screw') skipRoots.push(o); });
+      skipRoots.forEach(function (o) { if (o.parent) o.parent.remove(o); });
       clone.traverse(function (o) {
         if (!o.isMesh || Array.isArray(o.material)) return;
         var geo = o.geometry.clone();
@@ -2508,7 +3331,7 @@
       return merged;
     } catch (e) {
       var toRemove = [];
-      clone.traverse(function (o) { if (o.isPoints) toRemove.push(o); });
+      clone.traverse(function (o) { if (o.isPoints || o.name === 'workbench' || o.name === 'ws-falling-screw') toRemove.push(o); });
       toRemove.forEach(function (o) { o.parent && o.parent.remove(o); });
       clone.scale.setScalar(0.001);
       return clone;
@@ -2608,9 +3431,29 @@
     },
     setExploded: function (pct) {
       requireMounted();
+      if (wsState().on && Number(pct) > 0) { status('vista esplosa disattivata in officina: smonta i pezzi a mano'); return; }
       S.exploded = Math.max(0, Math.min(100, Number(pct) || 0));
       applyExploded();
     },
+    setWorkshop: function (on) { requireMounted(); return wsSetWorkshop(on); },
+    toggleGlass: function () { requireMounted(); return wsToggleGlass(); },
+    resetWorkshop: function () {
+      requireMounted();
+      wsResetAll(function () { wsNotify('tutto rimontato'); });
+      return wsPublicState();
+    },
+    getWorkshopState: function () { requireMounted(); return wsPublicState(); },
+    removePart: function (id) {
+      requireMounted();
+      var part = S.wsById && S.wsById[id];
+      return part ? wsRemovePart(part) : false;
+    },
+    installPart: function (id) {
+      requireMounted();
+      var part = S.wsById && S.wsById[id];
+      return part ? wsInstallPart(part) : false;
+    },
+    resize: function () { if (S && S.renderer) resize(); },
     setAutoRotate: function (on) {
       requireMounted();
       S.controls.autoRotate = !!on;
@@ -2753,6 +3596,8 @@
         setState: function (v) { S = v; },
         getState: function () { return S; },
         initMats: initMats, buildPC: buildPC, makeAirflow: makeAirflow, exportClone: exportClone,
+        wsRemovePart: wsRemovePart, wsInstallPart: wsInstallPart, wsStepTweens: wsStepTweens,
+        wsPublicState: wsPublicState, wsCanRemove: wsCanRemove, wsCanInstall: wsCanInstall,
       } },
   };
 
