@@ -4200,3 +4200,27 @@ input[type="range"]::-moz-range-thumb,
    toast() in app.js e' un no-op e pc3d.js non crea piu' il toast;
    questa regola copre eventuali elementi residui da cache vecchia. */
 .inline-notice{display:none!important}
+
+/* ===== v44: layout Mac/Safari, niente colonne CSS =====
+   Foto Andrea su MacBook Air/Safari: in avanzata le card componenti
+   si sovrapponevano e uscivano in larghezza. Causa: columns:2
+   (v30) + contenuti larghi (select, riga frequenza RAM) — Safari
+   calcola male le colonne e fa traboccare le card una sull'altra.
+   Ora griglia vera a due colonne minmax(0,1fr): ogni card resta
+   nella sua colonna a qualsiasi larghezza, Mac incluso. */
+@media(min-width:900px){
+  body[data-mode="advanced"] .pickers{
+    display:grid;columns:auto;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    column-gap:1.35rem;row-gap:1.1rem;align-items:start;
+  }
+  body[data-mode="advanced"] .picker{
+    margin:0;width:auto;min-width:0;max-width:100%;
+  }
+}
+.picker,.picker *{min-width:0}
+.picker select,.picker input{max-width:100%}
+.picker-row select{text-overflow:ellipsis}
+.ram-freq-field{min-width:min(200px,100%)}
+.ram-freq-meta{min-width:min(160px,100%)}
+main,.panel{max-width:100%}
