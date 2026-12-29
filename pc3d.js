@@ -1522,17 +1522,12 @@
     var rearX = -w / 2;
     g.add(box(3, h - 6, d - 6, mat(0x141920, 0.62, 0.55), rearX - 0.5, 0, 0, true));
     g.add(box(2, 68, 86, MAT.rubber, rearX - 1.8, 0, -22)); // cavita' scura dietro honeycomb
-    var psuFan = new T.THREE.Group(); psuFan.name = 'psu-rear-fan';
-    var psuHub = cyl(13, 13, 4, MAT.darkPlastic, 0, 0, 0, 28);
-    psuHub.rotation.z = Math.PI / 2; psuFan.add(psuHub);
-    for (var pb = 0; pb < 7; pb++) {
-      var blade = box(2.4, 30, 13, mat(0x39434f, 0.5, 0.25), 0, 24, 0, true);
-      var pivot = new T.THREE.Group();
-      blade.rotation.x = 0.5;
-      pivot.add(blade); pivot.rotation.x = pb * Math.PI * 2 / 7;
-      psuFan.add(pivot);
-    }
-    psuFan.position.set(rearX - 3.2, 0, -22);
+    // ventola PSU vera dietro l'honeycomb: pale a falce, mozzo, gira (S.fans)
+    var psuFan = makeFan(66, { style: 'gpu', thick: 15, blades: 7, rpm: 1250, rgb: false,
+      hubLabel: ((psu && psu.brand) || 'PSU').slice(0, 10) });
+    psuFan.name = 'psu-rear-fan';
+    psuFan.rotation.y = -Math.PI / 2; // faccia verso il retro (-X), scarico fuori
+    psuFan.position.set(rearX + 2.5, 0, -22);
     g.add(psuFan);
     var honey = hexGrillePanel(86, 68, 'psu-honeycomb');
     honey.rotation.y = -Math.PI / 2;
@@ -1972,7 +1967,7 @@
       glass.add(screw(c[0] * (D.L / 2 - 30), c[1] * (D.H / 2 - 30), 5, 5));
     });
     glass.position.set(0, 0, D.W / 2 - 2);
-    g.add(regExplode(glass, 0, 0, 300));
+    g.add(regExplode(glass, 0, 0, 380));
     // --- shroud PSU con finestra etichetta ---
     var shroud = new T.THREE.Group();
     var shTopY = shroudTop;
@@ -1993,7 +1988,7 @@
     }), (winX1 + D.L / 2 - 14) / 2, faceCy + 8, faceZ + 3);
     shroud.add(shLogo);
     shroud.add(box(150, 3.2, 3.2, rgbMat(0.45, 2, 'logo'), (winX1 + D.L / 2 - 14) / 2, faceCy - 26, faceZ + 3));
-    g.add(regExplode(shroud, 0, 0, 95));
+    g.add(regExplode(shroud, 0, 0, 300)); // avanti col vetro, in armonia
     return g;
   }
 
@@ -2939,7 +2934,8 @@
     if (w.glassOff && S.wsById.glass && !w.removed.glass) {
       w.removed.glass = { kind: 'glass' };
       S.wsById.glass.state = 'removed';
-      wsPlaceOnTable(S.wsById.glass, true);
+      if (w.on) wsPlaceOnTable(S.wsById.glass, true);
+      else wsLeanGlass(S.wsById.glass, true); // fuori officina: appoggiato di fianco
     }
     wsRefreshAirflow();
   }
@@ -3230,7 +3226,7 @@
             part.animKind = null;
             part.slot = -1;
             delete w.removed[part.id];
-            if (part.kind === 'glass') w.glassOff = false;
+            if (part.kind === 'glass') { w.glassOff = false; w.glassOutside = false; }
             wsSetCables(part, true);
             wsRefreshAirflow();
             wsNotify(part.label + ' rimontato' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
@@ -3241,12 +3237,31 @@
     }, 190);
     return true;
   }
-  function wsResetAll(done) {
+  // Vetro tolto fuori officina: appoggiato in piedi di fianco al case,
+  // sul piano, leggermente inclinato (niente tappetino, niente galleggiamento).
+  function wsGlassLeanPose() {
+    var D = S.dims;
+    return {
+      pos: new T.THREE.Vector3(D.L / 2 + 235, wsFloorY() + D.H / 2 - 4, 150),
+      quat: new T.THREE.Quaternion().setFromEuler(new T.THREE.Euler(-0.07, -0.42, 0)),
+    };
+  }
+  function wsLeanGlass(part, instant) {
+    var pose = wsGlassLeanPose();
+    if (instant) {
+      part.holder.position.copy(pose.pos);
+      part.holder.quaternion.copy(pose.quat);
+    }
+    return pose;
+  }
+  function wsResetAll(done, keepGlass) {
     var w = wsState();
     S.wsDrag = null; S.wsPendingDrop = null; S.wsPointerDown = false;
     if (S.controls) S.controls.enabled = true;
     var order = { mobo: 0, cpu: 1, ram: 2, storage: 3, psu: 4, fan: 5, gpu: 6, gpu2: 6, cooler: 7, glass: 8 };
-    var queue = S.wsParts.filter(function (p) { return p.state === 'removed' || p.state === 'held'; })
+    var queue = S.wsParts.filter(function (p) {
+        return (p.state === 'removed' || p.state === 'held') && !(keepGlass && p.kind === 'glass');
+      })
       .sort(function (a, b) { return (order[a.kind] || 5) - (order[b.kind] || 5); });
     var next = function () {
       var part = queue.shift();
@@ -3278,15 +3293,25 @@
       w.on = true;
       S.exploded = 0; applyExploded();
       if (S.workbench) S.workbench.visible = true;
+      var glassIn = S.wsById && S.wsById.glass;
+      if (glassIn && glassIn.state === 'removed') {
+        wsArcTo(glassIn, wsTablePos(glassIn), glassIn.restQuat, 0.8, null, 160);
+      }
       wsFrameCamera();
       wsNotify('officina attiva · togli il vetro, click su un componente per prelevarlo');
     } else {
+      var keepGlass = !!w.glassOutside && !!w.glassOff;
       wsResetAll(function () {
         w.on = false;
         if (S.workbench) S.workbench.visible = false;
+        var glassOut = S.wsById && S.wsById.glass;
+        if (keepGlass && glassOut && glassOut.state === 'removed') {
+          var pose = wsGlassLeanPose();
+          wsArcTo(glassOut, pose.pos, pose.quat, 0.8, null, 160);
+        }
         wsFrameCamera();
-        wsNotify('officina chiusa · tutto rimontato');
-      });
+        wsNotify(keepGlass ? 'officina chiusa · vetro resta tolto' : 'officina chiusa · tutto rimontato');
+      }, keepGlass);
       // stato immediato per la UI; la chiusura completa arriva a rimontaggio finito
       w.on = false;
       if (S.workbench) setTimeout(function () { if (!wsState().on && S.workbench) S.workbench.visible = false; }, 2600);
@@ -3295,11 +3320,50 @@
   }
   function wsToggleGlass() {
     var w = wsState();
-    if (!w.on) wsSetWorkshop(true);
     var glass = S.wsById && S.wsById.glass;
     if (!glass) return wsPublicState();
-    if (glass.state === 'installed') wsRemovePart(glass);
-    else if (glass.state === 'removed' || glass.state === 'held') wsInstallPart(glass);
+    if (w.on) { // in officina: smonta/rimonta sul tappetino come prima
+      if (glass.state === 'installed') { w.glassOutside = false; wsRemovePart(glass); }
+      else if (glass.state === 'removed' || glass.state === 'held') wsInstallPart(glass);
+      return wsPublicState();
+    }
+    // fuori officina: il vetro si toglie lo stesso, senza aprire l'officina.
+    // Scivola in avanti e si appoggia in piedi di fianco al case.
+    if (glass.state === 'installed') {
+      wsCancelTweens(glass);
+      glass.state = 'animating'; glass.animKind = 'removing';
+      var pose = wsGlassLeanPose();
+      var out = glass.homePos.clone(); out.z += 240; // prima dritto in avanti
+      wsArcTo(glass, out, glass.homeQuat, 0.55, function () {
+        wsArcTo(glass, pose.pos, pose.quat, 0.85, function () {
+          glass.state = 'removed'; glass.animKind = null;
+          w.glassOff = true; w.glassOutside = true;
+          w.removed.glass = { kind: 'glass', label: glass.label };
+          wsRefreshAirflow();
+          wsNotify('vetro tolto · case aperto');
+        }, 120);
+      }, 10);
+      // stato immediato per la UI (etichetta rimetti vetro, airflow +)
+      w.glassOff = true; w.glassOutside = true;
+      w.removed.glass = { kind: 'glass', label: glass.label };
+    } else if (glass.state === 'removed' || glass.state === 'held') {
+      wsCancelTweens(glass);
+      glass.state = 'animating'; glass.animKind = 'installing';
+      var k = S.exploded / 100;
+      var target = glass.homePos.clone(); target.z += 380 * k; // rientra anche in esplosa
+      var front = target.clone(); front.z += 240;
+      wsArcTo(glass, front, glass.homeQuat, 0.85, function () {
+        wsArcTo(glass, target, glass.homeQuat, 0.55, function () {
+          glass.state = 'installed'; glass.animKind = null; glass.slot = -1;
+          w.glassOff = false; w.glassOutside = false;
+          delete w.removed.glass;
+          wsRefreshAirflow();
+          wsNotify('vetro rimontato');
+        }, 10);
+      }, 140);
+      w.glassOff = false; w.glassOutside = false;
+      delete w.removed.glass;
+    }
     return wsPublicState();
   }
   // --- interazione puntatore officina ---
@@ -3517,8 +3581,18 @@
   }
   function applyExploded() {
     var k = S.exploded / 100;
+    var movedHolders = {};
     S.parts.forEach(function (p) {
-      if (p.obj.userData.wsManaged) return; // officina: posizione gestita dagli holder
+      if (p.obj.userData.wsManaged) {
+        // pezzi officina montati: si muove l'holder (vetro compreso, prima
+        // restava bloccato mentre shroud/pannelli si spostavano)
+        var part = S.wsById && S.wsById[p.obj.userData.wsId];
+        if (!part || part.state !== 'installed' || wsState().on) return;
+        if (movedHolders[part.id]) return;
+        movedHolders[part.id] = true;
+        part.holder.position.copy(part.homePos).addScaledVector(p.dir, k);
+        return;
+      }
       p.obj.position.copy(p.base).addScaledVector(p.dir, k);
     });
     if (S.explodedSlider) S.explodedSlider.value = String(S.exploded);

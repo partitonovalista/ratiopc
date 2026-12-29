@@ -211,7 +211,7 @@ function hashStr(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = 
   #viewerWrap .viewer-lock{pointer-events:none}
   #viewerWrap .viewer-lock button{pointer-events:auto}
   #viewerWrap .viewer-tools,#viewerWrap .airflow-legend{z-index:6}
-  #airflowBtn.active{border-color:var(--accent,#b6f09c);color:var(--accent,#b6f09c)}
+  #airflowBtn.active{border-color:transparent;color:#04141a}
   .extra{align-items:center}
   #compPreviewOverlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
     padding:1rem;background:rgba(3,5,8,.82);backdrop-filter:blur(8px)}
@@ -2459,7 +2459,11 @@ function applyWorkshopState(ws) {
   if (typeof ws.on === 'boolean') state.workshopOn = ws.on;
   if (typeof ws.glassOff === 'boolean') state.glassOff = ws.glassOff;
   if (Array.isArray(ws.removed)) state.removedParts = ws.removed.filter(Boolean);
-  if (!state.workshopOn) { state.glassOff = false; state.removedParts = []; }
+  if (!state.workshopOn) {
+    // il vetro si toglie anche fuori officina: resta tolto, gli altri pezzi no
+    state.removedParts = state.glassOff
+      ? state.removedParts.filter((d) => d && d.kind === 'glass') : [];
+  }
   syncWorkshopUi();
   return workshopSig() !== before;
 }
@@ -2472,7 +2476,7 @@ function syncWorkshopUi() {
   const removedEl = document.getElementById('workshopRemoved');
   if (btn) { btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', String(on)); }
   if (glass) {
-    glass.disabled = !on;
+    glass.disabled = false; // togli/rimetti vetro anche fuori officina
     glass.classList.toggle('active', !!state.glassOff);
     glass.setAttribute('aria-pressed', String(!!state.glassOff));
     const lbl = glass.querySelector('[data-i18n]') || glass;
@@ -2517,7 +2521,10 @@ async function toggleWorkshop() {
   try {
     const ws = RatioPC3D.setWorkshop(turnOn);
     if (applyWorkshopState(ws)) update(true); else syncWorkshopUi();
-    if (!turnOn) { state.workshopOn = false; state.glassOff = false; state.removedParts = []; syncWorkshopUi(); update(true); }
+    if (!turnOn) { state.workshopOn = false;
+      state.removedParts = state.glassOff
+        ? state.removedParts.filter((d) => d && d.kind === 'glass') : [];
+      syncWorkshopUi(); update(true); }
   } catch (e) {
     toast(t('workshop') + ': ' + t('errorGeneric'), 'bad');
   }
@@ -3651,8 +3658,17 @@ function init() {
   const workshopBtn = document.getElementById('workshopBtn');
   if (workshopBtn) workshopBtn.addEventListener('click', () => toggleWorkshop());
   const glassBtn = document.getElementById('glassBtn');
-  if (glassBtn) glassBtn.addEventListener('click', () => {
-    if (!state.workshopOn || !pc3dMounted || !pc3dAvailable() || !RatioPC3D.toggleGlass) return;
+  if (glassBtn) glassBtn.addEventListener('click', async () => {
+    if (!workshopGate()) return; // advanced + Pro, ma officina non richiesta
+    if (!pc3dMounted) {
+      pc3dFailedAt = 0;
+      const mounted = await sync3d();
+      if (!mounted || !pc3dAvailable() || !RatioPC3D.toggleGlass) {
+        toast(t('removeGlass') + ': 3D non disponibile in questa anteprima', 'warn');
+        return;
+      }
+    }
+    if (!pc3dAvailable() || !RatioPC3D.toggleGlass) return;
     try {
       if (applyWorkshopState(RatioPC3D.toggleGlass())) update(true);
       else syncWorkshopUi();

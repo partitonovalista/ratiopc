@@ -4042,3 +4042,40 @@ input[type="range"]:focus-visible{outline:2px solid #2ee6ff;outline-offset:3px;b
 .viewer-wrap:hover::before{opacity:0!important}
 .viewer-wrap:fullscreen,
 #viewerWrap.fs-overlay{background:#05070a;border:0;box-shadow:none}
+
+
+/* ===== v38: comandi 3D attivi leggibili (testo nero sul ciano) =====
+   Airflow attivo diventava tutto blu/ciano con scritta invisibile:
+   fondo ciano ok, nome nero come officina/vetro attivi. */
+#viewerWrap .viewer-tools .pill.small.active,
+#airflowBtn.active,#airflowBtn[aria-pressed="true"],
+#workshopBtn.active,#glassBtn.active{
+  background:linear-gradient(180deg,#2ee6ff,#17c8e6)!important;
+  color:#04141a!important;
+  border-color:transparent!important;
+  font-weight:800;
+  text-shadow:none!important;
+}
+#viewerWrap .viewer-tools .pill.small.active span,
+#airflowBtn.active span,#workshopBtn.active span,#glassBtn.active span{
+  color:#04141a!important;
+}
+#viewerWrap .viewer-tools .pill.small.active:hover,
+#airflowBtn.active:hover{color:#04141a!important;filter:brightness(1.05)}
+
+/* luminosita'/velocita': nome e valore (160%, 3.0x) interamente
+   dentro la bolla, mai sul bordo curvo dell'ovale */
+.custom-field{min-width:0}
+.custom-field .range-head{
+  box-sizing:border-box;width:100%;max-width:100%;
+  padding-inline:1.05rem;gap:.45rem;overflow:hidden;
+}
+.custom-field .range-head>span{
+  flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.custom-field .range-head .range-val{
+  flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+@media(max-width:560px){
+  .custom-field .range-head{padding-inline:.9rem;font-size:.76rem}
+}
