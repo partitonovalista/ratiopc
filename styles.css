@@ -2105,3 +2105,155 @@ img,canvas,svg,video{max-width:100%}
   .mode-btn{flex:1;padding:.62rem .4rem;font-size:.92rem}
   .hero h1{font-size:clamp(2rem,10vw,3rem)}
 }
+
+/* ===== feedback Andrea 2026-12-29: slide fluida, onda, cookie/toast compatti ===== */
+/* 1) pill basic/advanced: cursore CSS puro, stessa forma, elastico.
+   Niente left/width JS: translateX su metà identiche = 60fps iPhone. */
+.mode-toggle{display:grid!important;grid-template-columns:1fr 1fr;width:min(30rem,100%);isolation:isolate}
+.mode-cursor{
+  display:block!important;position:absolute;z-index:0;top:5px;bottom:5px;left:5px;
+  width:calc(50% - 5px);border-radius:999px;pointer-events:none;
+  background:linear-gradient(115deg,var(--lime),#7ee8c7 55%,var(--cyan));
+  background-size:220% 100%;background-position:0% 0;
+  box-shadow:0 8px 26px -8px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.55);
+  transform:translate3d(0,0,0);
+  transition:transform .58s cubic-bezier(.34,1.38,.32,1),
+             background-position .58s cubic-bezier(.22,.9,.28,1),
+             box-shadow .5s var(--ease);
+  will-change:transform;
+}
+body[data-mode="advanced"] .mode-cursor{transform:translate3d(100%,0,0);background-position:100% 0}
+[dir="rtl"] body[data-mode="advanced"] .mode-cursor,[dir="rtl"] .mode-cursor{left:auto;right:5px}
+[dir="rtl"] body[data-mode="advanced"] .mode-cursor{transform:translate3d(-100%,0,0)}
+.mode-btn{position:relative;z-index:1;background:transparent!important;box-shadow:none!important;
+  transition:color .38s var(--ease) .12s,transform .15s var(--ease)}
+.mode-btn.active{background:transparent!important;color:var(--accent-ink)!important}
+.mode-btn:not(.active){color:var(--muted)}
+/* transizione colori morbida ovunque al cambio modalità */
+body{transition:--accent .6s var(--ease),background-color .6s var(--ease)}
+.panel,.picker,.plan,.diag,.pill,.seg button,.bar i,.section-num,.dash-chip b{
+  transition-property:background-color,border-color,color,box-shadow,transform,opacity,filter;
+  transition-duration:.45s;transition-timing-function:var(--ease)}
+body.mode-switching main section.hero,body.mode-switching main section.panel{animation:none}
+body.mode-switching #advancedBox{animation:premium-mode-in .55s var(--ease)}
+
+/* 2) onda luminosa del vecchio sito: fissa dietro hero/pagina, leggera */
+.wave-bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:.85}
+.wave-bg svg{width:100%;height:100%;display:block}
+.wave-layer path:first-child{fill:url(#waveGrad);opacity:.07}
+.wave-layer .wave-line{fill:none;stroke:url(#waveGrad);stroke-width:2.2;opacity:.5;
+  filter:drop-shadow(0 0 10px rgba(34,211,238,.45))}
+.wave-a{animation:wave-drift 16s ease-in-out infinite alternate}
+.wave-b{animation:wave-drift 22s ease-in-out infinite alternate-reverse}
+.wave-c{animation:wave-drift 28s ease-in-out infinite alternate}
+.wave-c path:first-child{opacity:.045}.wave-c .wave-line{opacity:.32}
+@keyframes wave-drift{from{transform:translate3d(-46px,10px,0)}to{transform:translate3d(46px,-16px,0)}}
+body[data-mode="advanced"] .wave-bg{opacity:1}
+main{position:relative;z-index:1}
+#topbar{z-index:60}
+
+/* 6) cookie compatto: una riga, mai metà schermo */
+.cookie{
+  inset-inline:max(.7rem,env(safe-area-inset-left)) max(.7rem,env(safe-area-inset-right));
+  bottom:calc(.7rem + env(safe-area-inset-bottom));
+  max-width:640px;padding:.6rem .7rem .6rem .95rem;border-radius:18px;gap:.7rem;flex-wrap:nowrap;
+}
+.cookie p{flex:1 1 auto;font-size:.84rem;line-height:1.4}
+.cookie .pill{flex:none;width:auto!important;min-height:40px;padding:.45rem 1.1rem}
+
+/* 7) toast piccolo in alto sotto header, non copre i contenuti */
+#ratioToasts{bottom:auto!important;top:calc(4.6rem + env(safe-area-inset-top));padding:0 .7rem}
+.ratio-toast{max-width:min(420px,92vw)!important;font-size:.86rem!important;
+  padding:.48rem .55rem .48rem .9rem!important;border-radius:16px!important;pointer-events:none}
+.ratio-toast button{pointer-events:auto;width:1.55rem!important;height:1.55rem!important}
+
+/* 4) componenti e ventole ordinati su mobile */
+@media (max-width:640px){
+  .pickers{grid-template-columns:1fr;gap:.8rem}
+  .picker{padding:.9rem}
+  .picker-head{margin-bottom:.5rem}
+  div.picker-preview{min-height:92px;aspect-ratio:16/7.4}
+  .picker .add-extra,.picker .manual-add{flex:1 1 44%}
+  .control-deck .row{gap:.8rem}
+  .control-deck .field{flex:1 1 100%}
+  #fanConfig h3{margin:.4rem 0 .6rem}
+  .fan-group{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;padding:.85rem;align-items:end}
+  .fan-group .comp-preview{grid-column:1/-1;min-height:84px}
+  .fan-group .field{flex:none;min-width:0}
+  .fan-group .field:first-of-type{grid-column:1/-1}
+  .fan-group .fg-qty{width:100%!important}
+  .fan-group .remove-fan-group{grid-column:1/-1;justify-self:start}
+  .viewer-tools{flex-wrap:wrap;gap:.5rem}
+  .exploded{flex:1 1 100%}
+  .cookie p{font-size:.8rem}
+  #ratioToasts{top:calc(4.2rem + env(safe-area-inset-top))}
+}
+@media (prefers-reduced-motion:reduce){
+  .wave-layer{animation:none!important}
+  .mode-cursor{transition:none!important}
+}
+@media print{.wave-bg{display:none!important}}
+
+/* ===== WOW colori accesi 2026-12-29 (feedback Andrea) ===== */
+:root{
+  --lime:#c8ff6b; --lime-deep:#8dff2e; --cyan:#2ee6ff; --cyan-deep:#00b7ff;
+  --accent-soft:rgba(200,255,107,.18); --accent-glow:rgba(160,255,60,.55);
+}
+body[data-mode="advanced"]{--accent-soft:rgba(46,230,255,.18);--accent-glow:rgba(0,210,255,.55)}
+body{background:
+  radial-gradient(1100px 620px at 88% -14%,rgba(0,210,255,.24),transparent 62%),
+  radial-gradient(950px 580px at -12% -8%,rgba(170,255,60,.22),transparent 60%),
+  radial-gradient(900px 700px at 50% 115%,rgba(0,120,255,.20),transparent 65%),
+  linear-gradient(180deg,#070b12 0,#04060a 460px);background-color:#04060a}
+/* onda spettacolare: più luminosa, glow, ma solo transform (GPU) */
+.wave-bg{opacity:1}
+.wave-layer path:first-child{opacity:.14}
+.wave-b path:first-child{opacity:.11}
+.wave-c path:first-child{opacity:.08}
+.wave-layer .wave-line{stroke-width:3;opacity:.85;
+  filter:drop-shadow(0 0 14px rgba(120,255,120,.65)) drop-shadow(0 0 30px rgba(0,210,255,.45))}
+.wave-c .wave-line{opacity:.55}
+/* orb più accesi */
+.orb-lime{background:radial-gradient(circle at 38% 38%,rgba(200,255,107,.55),rgba(140,255,50,.18) 46%,transparent 70%)}
+.orb-cyan{background:radial-gradient(circle at 60% 40%,rgba(46,230,255,.55),rgba(0,183,255,.16) 48%,transparent 72%)}
+/* titolo hero: gradiente vivo che scorre */
+body .hero h1{
+  background:linear-gradient(102deg,#ffffff 4%,#eaffd8 26%,var(--lime) 52%,#5ff2c8 74%,var(--cyan) 98%);
+  background-size:260% 100%;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 0 34px rgba(160,255,60,.28)) drop-shadow(0 22px 48px rgba(0,0,0,.6));
+  animation:h1-pan 7s ease-in-out infinite alternate}
+.hero-copy h1::after{height:6px;
+  background:linear-gradient(90deg,var(--lime),#5ff2c8,var(--cyan));background-size:220% 100%;
+  box-shadow:0 0 30px rgba(160,255,60,.65),0 0 54px rgba(0,210,255,.4)}
+/* accenti vivi ovunque */
+.pill.accent,.mode-cursor{filter:saturate(1.25)}
+.pill.accent{box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 16px 40px -12px var(--accent-glow),0 0 42px -8px var(--accent-glow)}
+.panel::before{opacity:1;height:2px;box-shadow:0 0 18px var(--accent-glow)}
+.picker:hover,.plan:hover,.diag:hover{box-shadow:0 28px 50px -24px rgba(0,0,0,.95),0 0 38px -10px var(--accent-glow)}
+.picker label::before{box-shadow:0 0 16px var(--accent-glow),0 0 30px var(--accent-glow)}
+.bar i,.dash-bar i{filter:saturate(1.3) brightness(1.12)}
+.gauge-ring{box-shadow:0 0 70px -10px var(--accent-glow),inset 0 0 0 1px rgba(255,255,255,.12)}
+.low-tile b{background:linear-gradient(90deg,var(--lime),var(--cyan));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(120,255,160,.4))}
+.dash{box-shadow:0 40px 90px -34px rgba(0,0,0,.95),0 0 84px -22px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.12)}
+.section-num{-webkit-text-stroke:1.8px var(--accent);filter:drop-shadow(0 0 24px var(--accent-glow))}
+.tagline{color:var(--accent);text-shadow:0 0 22px var(--accent-glow)}
+.hero-badge{border-color:var(--accent-glow);box-shadow:0 0 30px -10px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.1)}
+.steps li:first-child a,.steps a:hover{border-color:var(--accent);box-shadow:0 0 26px -8px var(--accent-glow)}
+.viewer-wrap{box-shadow:var(--shadow),0 0 96px -26px var(--accent-glow),inset 0 1px 0 rgba(255,255,255,.12)}
+@media (max-width:640px){
+  .wave-layer .wave-line{stroke-width:2.4}
+  .orb{filter:blur(20px)}
+}
+.faq-item{border:1px solid var(--line);border-radius:16px;padding:.9rem 1.05rem;margin:.6rem 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),var(--panel2);
+  transition:border-color .35s var(--ease),box-shadow .35s var(--ease)}
+.faq-item:hover,.faq-item[open]{border-color:var(--accent-glow);box-shadow:0 0 30px -14px var(--accent-glow)}
+.faq-item summary{font-weight:720;color:var(--text);cursor:pointer;list-style:none}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";float:right;color:var(--accent);font-weight:800;text-shadow:0 0 14px var(--accent-glow)}
+.faq-item[open] summary::after{content:"−"}
+.faq-item p{color:var(--muted);margin:.65rem 0 0;line-height:1.6}

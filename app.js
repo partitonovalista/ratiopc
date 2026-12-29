@@ -117,7 +117,6 @@ const FALLBACK_IT = {
   saveBuild: 'salva build', noBuilds: 'nessuna build salvata', wear: 'usura', health: 'salute',
   privacy: 'privacy', cookies: 'cookie', terms: 'termini', withdrawal: 'recesso e rimborsi', accept: 'accetta',
   cookieBanner: 'usiamo solo cookie tecnici necessari (sessione e preferenze).',
-  noRefunds: 'nessun rimborso volontario: restano fermi i diritti inderogabili di legge e le regole Gumroad.',
   footerNote: 'ratio. — analisi tecnica indipendente.',
 };
 I18N.it = { ...FALLBACK_IT, ...(I18N.it || {}) };
@@ -590,7 +589,7 @@ function toast(msg, kind) {
     box.id = 'ratioToasts'; box.setAttribute('aria-live', 'polite');
     document.body.appendChild(box);
   }
-  while (box.children.length >= 3) box.firstChild.remove();
+  while (box.children.length >= 1) box.firstChild.remove();
   const el = document.createElement('div');
   el.className = 'ratio-toast' + (kind ? ' ' + kind : '');
   const span = document.createElement('span'); span.textContent = msg;
@@ -599,7 +598,7 @@ function toast(msg, kind) {
   const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), FX_REDUCED ? 0 : 320); };
   close.addEventListener('click', dismiss);
   el.append(span, close); box.appendChild(el);
-  setTimeout(dismiss, 4200);
+  setTimeout(dismiss, 2600);
 }
 function notice(el, msg, kind) {
   if (el) { el.textContent = msg; popNotice(el); }
@@ -1950,8 +1949,7 @@ function legalHtml(key){
     <p>testo legale completo non caricato in questa anteprima file singolo.</p>
     <p>in sintesi: ratio. usa solo cookie tecnici (sessione e preferenze), le build e
     l’account demo restano in questo browser, Pro è un contenuto digitale fruibile subito
-    dopo l’attivazione (nessun rimborso volontario, fermi i diritti inderogabili di legge
-    e le regole Gumroad). versione ufficiale su <b>ratiopc.it</b>.</p>`;
+    dopo l’attivazione. versione ufficiale su <b>ratiopc.it</b>.</p>`;
 }
 
 // ---------- avvio ----------
@@ -1997,8 +1995,8 @@ function init() {
       : `traduzioni non caricate in anteprima: resto in italiano (selezionato: ${label})`, window.RATIO_I18N || state.lang === 'it' ? '' : 'warn');
   });
   const modeToast = (mode) => toast(mode === 'basic'
-    ? 'modalità basic (lime): verdetto pulito'
-    : 'modalità advanced (ciano): laboratorio tecnico + log CSV sotto il verdetto');
+    ? 'modalità basic'
+    : 'modalità advanced');
   $('#modeBasicBtn').addEventListener('click', () => { setMode('basic'); modeToast('basic'); });
   $('#modeAdvancedBtn').addEventListener('click', () => { setMode('advanced'); modeToast('advanced'); });
   window.addEventListener('resize', () => setMode(state.mode));

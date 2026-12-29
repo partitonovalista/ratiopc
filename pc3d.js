@@ -308,7 +308,7 @@
     _meshTex.wrapS = _meshTex.wrapT = T.THREE.RepeatWrapping;
     return _meshTex;
   }
-  function meshPanel(w, h, thick) {
+  function meshPanel(w, h, thick, name) {
     var t = meshTex().clone();
     t.needsUpdate = true;
     t.repeat.set(Math.max(2, w / 90), Math.max(2, h / 90));
@@ -316,6 +316,7 @@
       new T.THREE.BoxGeometry(w, h, thick),
       mat(0xffffff, 0.5, 0.7, { map: t }));
     m.castShadow = m.receiveShadow = true;
+    if (name) m.name = name;
     return m;
   }
   function box(w, h, d, material, x, y, z, rounded) {
@@ -366,6 +367,7 @@
   function makeFan(size, opts) {
     opts = opts || {};
     var g = new T.THREE.Group();
+    if (opts.name) g.name = opts.name;
     var s = size || 120, half = s / 2, thick = 25;
     var frameMat = opts.frameMat || MAT.darkPlastic;
     // telaio: 4 montanti + anello
@@ -407,14 +409,14 @@
     for (var i = 0; i < pos.count; i++) {
       var bx = pos.getX(i);
       pos.setY(i, pos.getY(i) + bx * 0.55);
-      pos.setZ(i, pos.getZ(i) + bx * 0.18);
+      pos.setZ(i, pos.getZ(i) + bx * 0.10);
     }
     bladeGeo.computeVertexNormals();
     for (var b2 = 0; b2 < 9; b2++) {
       var pivot = new T.THREE.Group();
       var blade = new T.THREE.Mesh(bladeGeo, opts.bladeMat || mat(0x2b333f, 0.45, 0.2));
       blade.position.x = s * 0.30;
-      blade.rotation.x = 0.62; // passo pala
+      blade.rotation.x = 0.42; // passo pala (pale entro il telaio)
       blade.castShadow = true;
       pivot.add(blade);
       pivot.rotation.z = b2 * Math.PI * 2 / 9;
@@ -435,9 +437,11 @@
     if (/Radeon|AMD/i.test(name)) return '#ed1c24';
     return '#76b900'; // NVIDIA-ish
   }
-  function makeGPU(gpu) {
+  function makeGPU(gpu, maxLen) {
     // locale: lunghezza X (bracket a -X), altezza Y, spessore Z; ventole su faccia +Z
-    var len = Math.max(170, Math.min(360, gpu.length || 270));
+    // len reale del modello, clampata solo se nel case scelto non ci sta
+    // (niente clipping attraverso pannello frontale / ventole frontali)
+    var len = Math.max(150, Math.min(400, gpu.length || 270, maxLen || 400));
     var height = 118, thick = Math.round((gpu.slots || 2.5) * 20.3);
     var g = new T.THREE.Group();
     var accent = gpuBrandColor(gpu.name || '');
@@ -466,7 +470,7 @@
     var nf = Math.max(1, Math.min(3, gpu.fans || 2));
     var fanSize = Math.min(100, (len - 30) / nf - 8);
     for (var f = 0; f < nf; f++) {
-      var fan = makeFan(fanSize, { rpm: 1800, rgbOffset: f * 0.08 });
+      var fan = makeFan(fanSize, { rpm: 1800, rgbOffset: f * 0.08, name: 'gpu-fan' });
       fan.position.set(-len / 2 + (f + 0.5) * (len / nf), 0, thick / 2 - 6);
       fan.scale.z = 0.72;
       g.add(fan);
@@ -502,8 +506,10 @@
     for (var cn = 0; cn < nConn; cn++) {
       g.add(box(30, 13, 16, MAT.white, len / 2 - 70 - cn * 38, height / 2 + 4, -6, true));
     }
-    // bracket IO posteriore (-X) con porte
-    var bracket = box(3, height + 26, thick + 22, MAT.alu, -len / 2 - 2, 6, 0);
+    // bracket IO posteriore (-X) con porte: alto quanto gli slot occupati (max 3),
+    // bordo superiore a filo backplate
+    var bracketH = Math.min(62, thick + 10);
+    var bracket = box(3, height + 4, bracketH, MAT.alu, -len / 2 - 2, 0, -thick / 2 + bracketH / 2);
     g.add(bracket);
     for (var p = 0; p < 4; p++) {
       g.add(box(5, 13, 20, MAT.rubber, -len / 2 - 4, height / 2 - 18 - p * 26, 8));
@@ -526,7 +532,7 @@
       g.add(plate);
       // scanalature heatspreader
       for (var i = 0; i < 5; i++) {
-        g.add(box(1.6, H - 26, 3, MAT.aluDark, sgn * 7, 0, -12 + i * 7));
+        g.add(box(1.6, H - 26, 3, MAT.aluDark, sgn * 6.4, 0, -12 + i * 7));
       }
     });
     var label = plane(H - 30, 20, new T.THREE.MeshStandardMaterial({
@@ -593,35 +599,44 @@
     var sx = layout.socket.x, sy = layout.socket.y;
     g.add(box(52, 52, 5, MAT.plastic, sx, sy, F + 2, true));
     g.add(box(40, 40, 3, MAT.alu, sx, sy, F + 5, true));
-    // VRM heatsink a L attorno al socket
-    var vrm1 = finnedHeatsink(34, 150, 30); vrm1.position.set(sx - 62, sy + 6, F + 12); g.add(vrm1);
-    var vrm2 = finnedHeatsink(150, 32, 30); vrm2.position.set(sx - 6, sy + 74, F + 12); g.add(vrm2);
-    // condensatori
+    // VRM heatsink a L attorno al socket (entro i bordi scheda, prima degli slot RAM,
+    // profondita' ridotta: non deve toccare le lamelle del dissipatore a torre)
+    var vrm1H = Math.min(150, bh - 70);
+    var vrm1 = finnedHeatsink(28, vrm1H, 24);
+    vrm1.position.set(Math.max(sx - 62, -bw / 2 + 24),
+      Math.max(-bh / 2 + vrm1H / 2 + 6, Math.min(sy + 6, bh / 2 - vrm1H / 2 - 6)), F + 10); g.add(vrm1);
+    var vrm2End = layout.ramX - 14, vrm2Start = Math.max(sx - 81, -bw / 2 + 8);
+    var vrm2 = finnedHeatsink(Math.max(60, vrm2End - vrm2Start), 32, 24);
+    vrm2.position.set((vrm2Start + vrm2End) / 2, Math.min(sy + 74, bh / 2 - 18), F + 10); g.add(vrm2);
+    // condensatori (colonna fuori dal footprint del blocco AIO, riga prima degli slot RAM)
     for (var i = 0; i < 9; i++) {
-      var cap = cyl(5, 5, 14, i % 3 ? MAT.aluDark : MAT.blackMetal, sx - 42, sy - 58 + i * 15, F + 7, 16);
+      var cap = cyl(5, 5, 14, i % 3 ? MAT.aluDark : MAT.blackMetal, sx - 48, sy - 58 + i * 15, F + 7, 16);
       cap.rotation.x = Math.PI / 2; g.add(cap);
-      var cap2 = cyl(5, 5, 14, MAT.aluDark, sx - 58 + i * 15, sy + 46, F + 7, 16);
-      cap2.rotation.x = Math.PI / 2; g.add(cap2);
+      if (sx - 58 + i * 15 < layout.ramX - 14) {
+        var cap2 = cyl(5, 5, 14, MAT.aluDark, sx - 58 + i * 15, sy + 46, F + 7, 16);
+        cap2.rotation.x = Math.PI / 2; g.add(cap2);
+      }
     }
-    // slot RAM
-    var slots = Math.min(8, mobo.ramSlots || 4);
+    // slot RAM (stesso centro Y dei banchi: layout.ramY)
+    var slots = layout.slots || Math.min(8, mobo.ramSlots || 4);
     for (var r = 0; r < slots; r++) {
-      g.add(box(9, 140, 12, MAT.darkPlastic, layout.ramX + r * 15, sy - 4, F + 6));
-      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, sy + 70, F + 6));
-      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, sy - 78, F + 6));
+      g.add(box(9, 140, 12, MAT.darkPlastic, layout.ramX + r * 15, layout.ramY, F + 6));
+      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, layout.ramY + 74, F + 6));
+      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, layout.ramY - 74, F + 6));
     }
-    // slot PCIe x16 rinforzato + x1
+    // slot PCIe x16 rinforzato + secondo slot solo se sta sulla scheda
     [layout.gpuSlotY, layout.gpuSlotY - 42].forEach(function (yy, i2) {
+      if (yy < -bh / 2 + 10) return;
       g.add(box(112, 11, 13, i2 ? MAT.darkPlastic : MAT.aluDark, -bw / 2 + 78, yy, F + 6));
     });
-    // chipset heatsink con logo
-    var chip = finnedHeatsink(64, 64, 22);
-    chip.position.set(bw / 2 - 62, -bh / 2 + 74, F + 9); g.add(chip);
+    // chipset heatsink con logo (basso: sotto il blocco AIO senza toccarlo)
+    var chip = finnedHeatsink(64, 64, 14);
+    chip.position.set(bw / 2 - 62, -bh / 2 + 74, F + 6); g.add(chip);
     var chipLabel = plane(52, 52, new T.THREE.MeshStandardMaterial({
       map: textTex([{ text: (mobo.chipset || '').toLowerCase(), size: 52, bold: true, color: '#b6f09c' }],
         { w: 256, h: 256, bg: '#1a2029', align: 'center', y: 146 }),
       roughness: 0.5, metalness: 0.6,
-    }), bw / 2 - 62, -bh / 2 + 74, F + 21);
+    }), bw / 2 - 62, -bh / 2 + 74, F + 15);
     g.add(chipLabel);
     // IO shield + porte (bordo posteriore -X, in alto)
     var io = box(16, 118, 46, MAT.alu, -bw / 2 + 2, bh / 2 - 70, F + 20, true);
@@ -654,95 +669,126 @@
   }
 
   // ---------- dissipatore CPU ----------
-  function makeAirCooler(cooler, caseW) {
+  function makeAirCooler(cooler, caseW, ramClearZ) {
     var g = new T.THREE.Group();
-    var protrude = Math.min(cooler.height || 155, caseW - 62);
-    var W = 118, H = 138; // X / Y della torre, Z = protrude
-    // torre lamelle: piastre XY impilate su Z? no: stack lungo X, aria front->rear
-    var fins = 26;
-    for (var i = 0; i < fins; i++) {
-      g.add(box(1.8, H, protrude - 26, MAT.alu, -W / 2 + 14 + i * (W - 28) / (fins - 1), 0, 6));
+    g.name = 'cooler';
+    // protrude = altezza reale sopra la scheda (asse Z), clampata al vetro
+    var protrude = Math.max(34, Math.min(cooler.height || 155, caseW - 58));
+    g.userData.protrude = protrude;
+    if ((cooler.height || 155) < 85) {
+      // low-profile: pacco lamelle piatto sul socket, ventola sopra che soffia in giu'
+      var fs = protrude < 50 ? 92 : 120;
+      for (var li = 0; li < 9; li++) {
+        g.add(box(104, 104, 1.8, MAT.alu, 0, 0,
+          -protrude / 2 + 10 + li * Math.max(2, (protrude - 38)) / 8));
+      }
+      [-30, 0, 30].forEach(function (yy) {
+        var lp = cyl(3, 3, 100, MAT.copper, 0, yy, -protrude / 2 + 8, 12);
+        lp.rotation.z = Math.PI / 2; g.add(lp);
+      });
+      g.add(box(52, 52, 10, MAT.copper, 0, 0, -protrude / 2 + 3, true));
+      var lfan = makeFan(fs, { rpm: 1800, rgbOffset: 0.15, name: 'cooler-fan' });
+      lfan.position.set(0, 0, protrude / 2 - 13); // faccia +Z verso il vetro, scarico sul socket
+      g.add(lfan);
+      return g;
     }
-    // heatpipe rame a U visibili in alto/basso
+    var dual = (cooler.fans || 1) >= 2;
+    var W = dual ? 132 : 104, H = 128; // profondita' X (dual tower piu' profondo) / larghezza Y
+    // lamelle: piastre XY perpendicolari agli heatpipe (asse Z), impilate su Z;
+    // l'aria le attraversa front->rear lungo X
+    var finZ0 = -protrude / 2 + 22, finZ1 = protrude / 2 - 10;
+    var fins = Math.max(10, Math.floor((finZ1 - finZ0) / 6));
+    for (var i = 0; i < fins; i++) {
+      g.add(box(W - 28, H, 1.8, MAT.alu, 0, 0, finZ0 + i * (finZ1 - finZ0) / (fins - 1)));
+    }
+    // heatpipe rame visibili sui bordi superiore/inferiore
     for (var hp = 0; hp < 5; hp++) {
-      var zz = -protrude / 2 + 26 + hp * (protrude - 52) / 4;
+      var zz = finZ0 + 8 + hp * (finZ1 - finZ0 - 16) / 4;
       var pipe = cyl(3.2, 3.2, W - 16, MAT.copper, 0, H / 2 + 3, zz, 14);
       pipe.rotation.z = Math.PI / 2; g.add(pipe);
       var pipe2 = cyl(3.2, 3.2, W - 16, MAT.copper, 0, -H / 2 - 3, zz, 14);
       pipe2.rotation.z = Math.PI / 2; g.add(pipe2);
     }
-    // top cover con logo
-    var cover = box(W - 8, 8, protrude - 18, MAT.blackMetal, 0, H / 2 + 8, 4, true);
-    g.add(cover);
+    // top cover con logo (stessa profondita' delle lamelle: non scende sui VRM)
+    var coverD = protrude - 32, coverZ = (finZ0 + finZ1) / 2;
+    g.add(box(W - 8, 8, coverD, MAT.blackMetal, 0, H / 2 + 7, coverZ, true));
     var logo = plane(W - 40, 44, new T.THREE.MeshStandardMaterial({
       map: textTex([{ text: (cooler.brand || 'cooler').toLowerCase(), size: 52, bold: true, color: '#e8edf2' }],
         { w: 512, h: 160, bg: '#141920', align: 'center', y: 100 }),
       roughness: 0.5,
-    }), 0, H / 2 + 12.4, 4);
+    }), 0, H / 2 + 11.4, coverZ);
     logo.rotation.x = -Math.PI / 2;
     g.add(logo);
-    g.add(box(W - 8, 8, protrude - 18, MAT.blackMetal, 0, -H / 2 - 8, 4, true));
+    g.add(box(W - 8, 8, coverD, MAT.blackMetal, 0, -H / 2 - 7, coverZ, true));
     // base + coldplate
     g.add(box(56, 56, 12, MAT.copper, 0, 0, -protrude / 2 + 4, true));
-    // ventola frontale (+X) che soffia verso il posteriore
-    var nf = Math.max(1, Math.min(2, cooler.fans || 1));
+    // ventole: frontale (+X) e, sul dual tower, posteriore (-X); scarico verso il retro.
+    // Alzate su Z finche' il bordo inferiore sta sopra la cima delle RAM
+    // (ramClearZ = cima RAM in mm dalla faccia scheda): niente overlap fan/RAM alte.
+    var fanZ = Math.max(4, (ramClearZ || 51) + 51 - protrude / 2);
+    var nf = dual ? 2 : 1;
     for (var f = 0; f < nf; f++) {
-      var fan = makeFan(120, { rpm: 1600, rgbOffset: 0.15 + f * 0.07 });
-      fan.rotation.y = -Math.PI / 2; // scarico verso il posteriore, aspirazione dal fronte
-      fan.position.set(W / 2 - 2 - f * (W - 6), 0, 4);
+      var fan = makeFan(120, { rpm: 1600, rgbOffset: 0.15 + f * 0.07, name: 'cooler-fan' });
+      fan.rotation.y = -Math.PI / 2; // faccia/sticker verso il posteriore, aspirazione dal fronte
+      fan.position.set(W / 2 - 2 - f * (W - 6), 0, fanZ);
       g.add(fan);
     }
-    // clip metalliche
+    // clip metalliche ai lati della ventola frontale, sopra il piano RAM
     [-1, 1].forEach(function (sgn) {
-      g.add(box(3, H + 16, 3, MAT.alu, W / 2 + 12, 0, sgn * (protrude / 2 - 16)));
+      g.add(box(3, H, 3, MAT.alu, W / 2 - 2, 0, fanZ + sgn * 62));
     });
-    g.userData.protrude = protrude;
     return g;
   }
   function makeAIOBlock(cooler) {
     var g = new T.THREE.Group();
-    var block = cyl(42, 46, 34, MAT.blackMetal, 0, 0, 0, 40);
+    var block = cyl(30, 33, 34, MAT.blackMetal, 0, 0, 0, 40);
     block.rotation.x = Math.PI / 2; g.add(block);
-    var ringM = new T.THREE.Mesh(new T.THREE.TorusGeometry(34, 3.4, 12, 56), rgbMat(0.2, 2.8));
+    var ringM = new T.THREE.Mesh(new T.THREE.TorusGeometry(25, 3.2, 12, 56), rgbMat(0.2, 2.8));
     ringM.position.z = 18; g.add(ringM);
-    var cap = cyl(30, 30, 4, mat(0x1c2129, 0.3, 0.7), 0, 0, 18, 40);
+    var cap = cyl(22, 22, 4, mat(0x1c2129, 0.3, 0.7), 0, 0, 18, 40);
     cap.rotation.x = Math.PI / 2; g.add(cap);
-    var logo = plane(48, 48, new T.THREE.MeshStandardMaterial({
+    var logo = plane(38, 38, new T.THREE.MeshStandardMaterial({
       map: textTex([{ text: (cooler.brand || 'aio').toLowerCase(), size: 40, bold: true }],
         { w: 256, h: 256, bg: '#141920', align: 'center', y: 146 }),
       roughness: 0.5, transparent: true,
     }), 0, 0, 20.5);
     g.add(logo);
     // raccordi tubi
-    [-16, 16].forEach(function (xx) {
-      var fit = cyl(7, 7, 20, MAT.aluDark, xx, 40, 2, 18);
+    [-14, 14].forEach(function (xx) {
+      var fit = cyl(7, 7, 20, MAT.aluDark, xx, 32, 2, 18);
       g.add(fit);
     });
     return g;
   }
-  function makeRadiator(cooler) {
-    var len = Math.max(140, Math.min(420, (cooler.radiator || 240) + 30));
+  function makeRadiator(cooler, maxLen, direction) {
+    var len = Math.max(140, Math.min(450, (cooler.radiator || 240) + 30, maxLen || 450));
     var g = new T.THREE.Group();
-    // corpo radiatore con texture lamelle
+    g.name = 'radiator';
+    // n. ventole dalla taglia radiatore (il campo fans del catalogo e' inaffidabile:
+    // es. 360 con fans=2); 280/420 = ventole da 140
+    var nf = Math.max(1, Math.min(3, Math.round((cooler.radiator || 240) / 120)));
+    var fs = Math.min(140, (len - 40) / nf - 4);
+    var depth = Math.max(122, fs + 6);
     var finTex = canvasTex(512, 128, function (x, w, h) {
       x.fillStyle = '#161b23'; x.fillRect(0, 0, w, h);
       x.strokeStyle = 'rgba(160,175,190,.55)'; x.lineWidth = 1.4;
       for (var i = 0; i < w; i += 5) { x.beginPath(); x.moveTo(i, 4); x.lineTo(i + 8, h - 4); x.stroke(); }
     });
     finTex.wrapS = T.THREE.RepeatWrapping; finTex.repeat.x = len / 130;
-    g.add(box(len, 28, 122, mat(0xffffff, 0.45, 0.8, { map: finTex }), 0, 0, 0, true));
+    g.add(box(len, 28, depth, mat(0xffffff, 0.45, 0.8, { map: finTex }), 0, 0, 0, true));
     [-1, 1].forEach(function (sgn) {
-      g.add(box(16, 32, 126, MAT.blackMetal, sgn * (len / 2 - 6), 0, 0, true));
+      g.add(box(16, 28, depth + 4, MAT.blackMetal, sgn * (len / 2 - 6), 0, 0, true));
     });
-    var nf = Math.max(1, Math.min(3, cooler.fans || 2));
-    var fs = Math.min(140, (len - 36) / nf - 6);
     for (var f = 0; f < nf; f++) {
-      var fan = makeFan(fs, { rpm: 1900, rgbOffset: 0.22 + f * 0.07 });
-      fan.rotation.x = Math.PI / 2; // faccia verso il basso (interno case)
+      var fan = makeFan(fs, { rpm: 1900, rgbOffset: 0.22 + f * 0.07, name: 'radiator-fan' });
+      // exhaust (default top): faccia/sticker in alto contro il radiatore, pale visibili da sotto;
+      // intake: faccia in giu', soffia dentro il case
+      fan.rotation.x = direction === 'intake' ? Math.PI / 2 : -Math.PI / 2;
       fan.position.set(-len / 2 + 20 + (f + 0.5) * ((len - 40) / nf), -27, 0);
       g.add(fan);
     }
     g.userData.len = len;
+    g.userData.fanSize = fs;
     return g;
   }
 
@@ -828,20 +874,49 @@
     return g;
   }
 
-  function makeCase(kase, D, shroudTop, boardRight) {
+  function makeCase(kase, D, shroudTop, boardRight, anchors) {
+    anchors = anchors || {};
     var g = new T.THREE.Group();
     var grilles = (kase && kase.grilles) || {};
     var frame = MAT.blackMetal;
-    // vassoio scheda madre + pannello opaco lato cavi
-    var tray = box(D.L - 24, D.H - 24, 4, mat(0x181e27, 0.6, 0.5), 0, 0, -D.W / 2 + 20);
-    g.add(tray);
-    var sidePanel = box(D.L - 10, D.H - 10, 4, frame, 0, 0, -D.W / 2 + 2, true);
-    g.add(regExplode(sidePanel, 0, 0, -150));
-    // passacavi gomma sul tray
-    for (var i = 0; i < 3; i++) {
-      g.add(box(26, 74, 6, MAT.rubber, boardRight + 34, D.H / 2 - 110 - i * 110, -D.W / 2 + 24, true));
+    // vassoio scheda madre + pannello lato cavi: un unico gruppo che in exploded
+    // arretra piu' della scheda madre (mai attraversamenti tray/mobo).
+    // Griglia SIDE solo se kase.grilles.side: colonna mesh sul tray + pannello esterno
+    // in corrispondenza delle ventole side; altrimenti tray e pannello pieni.
+    var sideAsm = new T.THREE.Group();
+    sideAsm.name = 'case-side';
+    var trayMat = mat(0x181e27, 0.6, 0.5);
+    var colX = D.L / 2 - 104, colW = 132, colH = D.H - 90;
+    if (grilles.side) {
+      var trayW = (colX - colW / 2) - (-D.L / 2 + 12);
+      sideAsm.add(box(trayW, D.H - 24, 4, trayMat, -D.L / 2 + 12 + trayW / 2, 0, -D.W / 2 + 20));
+      var panelW = (colX - colW / 2) - (-D.L / 2 + 5);
+      sideAsm.add(box(panelW, D.H - 10, 4, frame, -D.L / 2 + 5 + panelW / 2, 0, -D.W / 2 + 2, true));
+      [1, -1].forEach(function (sgn) {
+        sideAsm.add(box(colW, 45, 4, trayMat, colX, sgn * (D.H / 2 - 34), -D.W / 2 + 20));
+        sideAsm.add(box(colW, 45, 4, frame, colX, sgn * (D.H / 2 - 27), -D.W / 2 + 2, true));
+      });
+      var sm1 = meshPanel(colW, colH, 3, 'grille-side');
+      sm1.position.set(colX, 0, -D.W / 2 + 20); sideAsm.add(sm1);
+      var sm2 = meshPanel(colW, colH, 3, 'grille-side');
+      sm2.position.set(colX, 0, -D.W / 2 + 2); sideAsm.add(sm2);
+      // striscia piena oltre la colonna, verso il frontale
+      var tailW = (D.L / 2 - 5) - (colX + colW / 2);
+      if (tailW > 4) {
+        sideAsm.add(box(tailW, D.H - 24, 4, trayMat, colX + colW / 2 + tailW / 2, 0, -D.W / 2 + 20));
+        sideAsm.add(box(tailW, D.H - 10, 4, frame, colX + colW / 2 + tailW / 2, 0, -D.W / 2 + 2, true));
+      }
+    } else {
+      sideAsm.add(box(D.L - 24, D.H - 24, 4, trayMat, 0, 0, -D.W / 2 + 20));
+      sideAsm.add(box(D.L - 10, D.H - 10, 4, frame, 0, 0, -D.W / 2 + 2, true));
     }
-    g.add(box(120, 24, 6, MAT.rubber, boardRight - 40, shroudTop + 16, -D.W / 2 + 24, true));
+    // passacavi gomma sul tray (non sopra la colonna mesh side)
+    for (var i = 0; i < 3; i++) {
+      if (grilles.side && boardRight + 34 > colX - colW / 2 - 20) break;
+      sideAsm.add(box(26, 74, 6, MAT.rubber, boardRight + 34, D.H / 2 - 110 - i * 110, -D.W / 2 + 24, true));
+    }
+    sideAsm.add(box(120, 24, 6, MAT.rubber, boardRight - 40, shroudTop + 16, -D.W / 2 + 24, true));
+    g.add(regExplode(sideAsm, 0, 0, -150));
     // telaio perimetrale (montanti)
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
       g.add(box(14, D.H, 14, frame, c[0] * (D.L / 2 - 7), 0, c[1] * (D.W / 2 - 7)));
@@ -853,7 +928,7 @@
     // --- frontale: mesh SOLO se il case reale ce l'ha ---
     var front = new T.THREE.Group();
     if (grilles.front) {
-      var fm = meshPanel(D.W - 22, D.H - 22, 5);
+      var fm = meshPanel(D.W - 22, D.H - 22, 5, 'grille-front');
       fm.rotation.y = Math.PI / 2;
       front.add(fm);
       var flogo = plane(120, 34, new T.THREE.MeshStandardMaterial({
@@ -864,13 +939,8 @@
       flogo.rotation.y = Math.PI / 2;
       front.add(flogo);
     } else {
+      // frontale pieno: nessuna feritoia/griglia se il case reale non ce l'ha
       front.add(box(6, D.H - 18, D.W - 18, mat(0x1a2029, 0.34, 0.65), 0, 0, 0, true));
-      // feritoie intake laterali + striscia RGB verticale
-      [-1, 1].forEach(function (sgn) {
-        for (var s = 0; s < 9; s++) {
-          front.add(box(3, 30, 5, MAT.rubber, 3, -D.H / 2 + 70 + s * 44, sgn * (D.W / 2 - 20)));
-        }
-      });
       front.add(box(3, D.H - 120, 5, rgbMat(0.05, 2.2), 4, 10, D.W / 2 - 34));
       var flogo2 = plane(150, 40, new T.THREE.MeshStandardMaterial({
         map: textTex([{ text: ((kase && kase.brand) || '').toLowerCase(), size: 50, bold: true }],
@@ -885,8 +955,9 @@
     // --- top: mesh solo se reale ---
     var top = new T.THREE.Group();
     if (grilles.top) {
-      var tm = meshPanel(D.L - 60, D.W - 30, 4);
+      var tm = meshPanel(D.L - 160, D.W - 30, 4, 'grille-top');
       tm.rotation.x = Math.PI / 2;
+      tm.position.x = -50;
       top.add(tm);
     } else {
       top.add(box(D.L - 18, 5, D.W - 18, frame, 0, 0, 0, true));
@@ -908,14 +979,16 @@
       for (var rr = 0; rr < 5; rr++) {
         var ring2 = new T.THREE.Mesh(new T.THREE.TorusGeometry(16 + rr * 13, 1.7, 8, 44), MAT.aluDark);
         ring2.rotation.y = Math.PI / 2;
-        ring2.position.set(-4, D.H / 2 - 105, 0);
+        ring2.name = 'grille-rear';
+        ring2.position.set(-4, anchors.rearFanY != null ? anchors.rearFanY : D.H / 2 - 105, 0);
         rear.add(ring2);
       }
     }
     // copertura IO + slot PCIe + taglio PSU (inserti scuri)
-    rear.add(box(3, 122, 52, MAT.rubber, -3, D.H / 2 - 102, -D.W / 2 + 52));
+    rear.add(box(3, 122, 52, MAT.rubber, -3, anchors.ioY != null ? anchors.ioY : D.H / 2 - 102, -D.W / 2 + 52));
     for (var sl = 0; sl < 7; sl++) {
-      rear.add(box(3, 17, 118, sl % 2 ? MAT.darkPlastic : MAT.aluDark, -3, 28 - sl * 21, -D.W / 2 + 84));
+      rear.add(box(3, 17, 118, sl % 2 ? MAT.darkPlastic : MAT.aluDark, -3,
+        (anchors.slotY != null ? anchors.slotY + 12 : 28) - sl * 21, -D.W / 2 + 84));
     }
     rear.add(box(3, 92, 156, MAT.rubber, -3, -D.H / 2 + 56, -D.W / 2 + 96));
     rear.position.set(-D.L / 2 + 3, 0, 0);
@@ -924,7 +997,7 @@
     var bottom = new T.THREE.Group();
     bottom.add(box(D.L - 18, 5, D.W - 18, frame, 0, 0, 0, true));
     if (grilles.bottom) {
-      var bm = meshPanel(190, 150, 3);
+      var bm = meshPanel(190, 150, 3, 'grille-bottom');
       bm.rotation.x = Math.PI / 2;
       bm.position.set(-D.L / 2 + 120, -3, -10);
       bottom.add(bm);
@@ -955,11 +1028,11 @@
       glass.add(screw(c[0] * (D.L / 2 - 30), c[1] * (D.H / 2 - 30), 5, 5));
     });
     glass.position.set(0, 0, D.W / 2 - 2);
-    g.add(regExplode(glass, 0, 0, 210));
+    g.add(regExplode(glass, 0, 0, 300));
     // --- shroud PSU con finestra etichetta ---
     var shroud = new T.THREE.Group();
     var shTopY = shroudTop;
-    shroud.add(box(D.L - 30, 5, D.W - 52, mat(0x1a2029, 0.45, 0.6), 0, shTopY, 14, true));
+    shroud.add(box(D.L - 66, 5, D.W - 52, mat(0x1a2029, 0.45, 0.6), -18, shTopY, 14, true));
     var faceZ = D.W / 2 - 16;
     var winX0 = -D.L / 2 + 26, winX1 = -D.L / 2 + 196;
     var faceH = shTopY - (-D.H / 2 + 10);
@@ -989,12 +1062,20 @@
     var md = formDims(mobo.form || kase.form || 'ATX');
     var bw = Math.min(md.bw, D.L - 150), bh = Math.min(md.bh, D.H - 150);
     var shroudTop = -D.H / 2 + 102;
-    var boardLeft = -D.L / 2 + 22, boardTop = D.H / 2 - 32;
+    var boardLeft = -D.L / 2 + 22;
+    // scheda ancorata in alto, ma mai cosi' in alto da far toccare RAM/radiatore
+    // o dissipatore/ventole top nei case compatti (ITX/mATX)
+    var boardTop = Math.min(D.H / 2 - (D.H < 440 ? 64 : D.H < 470 ? 38 : 32), shroudTop + bh + 110);
     var boardCx = boardLeft + bw / 2, boardCy = boardTop - bh / 2;
     var boardZ = -D.W / 2 + 26;
-    var socketLocal = { x: -bw / 2 + Math.min(112, bw * 0.46), y: bh / 2 - 98 };
-    var ramXLocal = socketLocal.x + 70;
-    var gpuSlotLocalY = -bh / 2 + 122;
+    // Layout ancorato al socket (vale per ATX/mATX/ITX/E-ATX):
+    // slot GPU 92mm sotto il socket => backplate GPU sempre sotto il bordo
+    // inferiore delle RAM (socket-74) con ~9mm di luce, anche GPU 3.5 slot.
+    var socketLocal = { x: -bw / 2 + Math.min(112, bw * 0.46), y: bh / 2 - Math.min(98, bh * 0.36) };
+    var slotsCount = Math.min(8, mobo.ramSlots || 4);
+    var ramXLocal = Math.min(socketLocal.x + 70, bw / 2 - 8 - (slotsCount - 1) * 15);
+    var ramYLocal = socketLocal.y - 8;
+    var gpuSlotLocalY = Math.max(socketLocal.y - 92, -bh / 2 + 20);
     var socketW = { x: boardCx + socketLocal.x, y: boardCy + socketLocal.y };
     var slotWY = boardCy + gpuSlotLocalY;
 
@@ -1005,10 +1086,15 @@
       motherboard: mobo.name, mount: b.mount,
     };
 
-    pc.add(makeCase(kase, D, shroudTop, boardLeft + bw));
+    pc.add(makeCase(kase, D, shroudTop, boardLeft + bw, {
+      rearFanY: socketW.y, ioY: boardTop - 70, slotY: slotWY,
+    }));
 
     // scheda madre
-    var moboG = makeMotherboard(mobo, bw, bh, { socket: socketLocal, ramX: ramXLocal, gpuSlotY: gpuSlotLocalY });
+    var moboG = makeMotherboard(mobo, bw, bh, {
+      socket: socketLocal, ramX: ramXLocal, ramY: ramYLocal, gpuSlotY: gpuSlotLocalY, slots: slotsCount,
+    });
+    moboG.name = 'motherboard';
     moboG.position.set(boardCx, boardCy, boardZ);
     pc.add(regExplode(moboG, 0, 0, -55));
 
@@ -1018,52 +1104,73 @@
       for (var i = 0; i < (kit.sticks || 1); i++) sticks.push(kit);
     });
     if (!sticks.length) sticks = [{ brand: 'ram', gen: mobo.ramGen, speed: 3200, cl: 16 }, { brand: 'ram', gen: mobo.ramGen, speed: 3200, cl: 16 }];
-    sticks = sticks.slice(0, Math.min(8, mobo.ramSlots || 4));
+    sticks = sticks.slice(0, slotsCount);
     sticks.forEach(function (kit, i) {
       var stick = makeRAMStick(kit, i);
-      stick.position.set(boardCx + ramXLocal + i * 15, socketW.y - 4, boardZ + 30);
-      pc.add(regExplode(stick, 0, 26 + i * 8, 120 + i * 22));
+      stick.name = 'ram-' + i;
+      stick.position.set(boardCx + ramXLocal + i * 15, boardCy + ramYLocal, boardZ + 30);
+      pc.add(regExplode(stick, 0, 30, 140 + i * 18));
     });
 
     // dissipatore CPU
     var cooler = b.cooler || { name: 'air cooler', brand: '', type: 'air', height: 155, fans: 1 };
     var radiatorTopY = null;
+    var topGrp = (b.fanGroups || []).filter(function (g) { return g.position === 'top'; })[0];
     if (cooler.type === 'aio') {
       var block = makeAIOBlock(cooler);
-      block.position.set(socketW.x, socketW.y, boardZ + 30);
-      pc.add(regExplode(block, 0, 0, 130));
-      var rad = makeRadiator(cooler);
+      block.name = 'aio-block';
+      block.position.set(socketW.x, socketW.y, boardZ + 36);
+      pc.add(regExplode(block, 0, 0, 230));
+      // radiatore top a filo pannello: ventole sopra la cima RAM anche in mATX/ITX.
+      // Direzione dal gruppo ventole top se l'utente l'ha scelto, altrimenti exhaust.
+      var radDir = topGrp ? topGrp.direction : 'exhaust';
+      var rad = makeRadiator(cooler, D.L - 64, radDir);
       var radLen = rad.userData.len;
-      rad.position.set(Math.max(-D.L / 2 + radLen / 2 + 26, socketW.x - 10), D.H / 2 - 34, -18);
+      rad.position.set(-D.L / 2 + radLen / 2 + 18, D.H / 2 - 20, 0);
       radiatorTopY = rad.position.y;
       pc.add(regExplode(rad, 0, 120, 0));
+      S.emitters.push({
+        pos: new T.THREE.Vector3(rad.position.x, rad.position.y - 40, 0),
+        dir: new T.THREE.Vector3(0, radDir === 'intake' ? -1 : 1, 0),
+        type: radDir, size: rad.userData.fanSize,
+      });
       // tubi AIO blocco -> radiatore
-      [-16, 16].forEach(function (dx, i) {
+      [-14, 14].forEach(function (dx, i) {
         var tubeM = tube([
-          [socketW.x + dx, socketW.y + 46, boardZ + 32],
-          [socketW.x + dx + 56, socketW.y + 108, boardZ + 66],
-          [rad.position.x + radLen / 2 - 30, rad.position.y - 34, -18 + (i ? 26 : -26)],
-          [rad.position.x + radLen / 2 - 14, rad.position.y - 6, -18 + (i ? 30 : -30)],
+          [socketW.x + dx, socketW.y + 40, boardZ + 38],
+          [socketW.x + dx + 56, socketW.y + 100, boardZ + 70],
+          [rad.position.x + radLen / 2 - 30, rad.position.y - 34, i ? 26 : -26],
+          [rad.position.x + radLen / 2 - 14, rad.position.y - 6, i ? 30 : -30],
         ], 8.5, MAT.rubber);
         pc.add(tubeM);
       });
     } else {
-      var tower = makeAirCooler(cooler, D.W);
+      // cima RAM a boardZ+51: la ventola del dissipatore viene alzata sopra quel piano
+      var tower = makeAirCooler(cooler, D.W, 51);
       var protrude = tower.userData.protrude;
       tower.position.set(socketW.x, socketW.y, boardZ + 12 + protrude / 2);
-      pc.add(regExplode(tower, 0, 0, 150));
+      pc.add(regExplode(tower, 0, 0, 230));
     }
 
     // GPU (principale + eventuale secondaria orizzontale)
     var gpu = b.gpu || { name: 'gpu', length: 270, fans: 2, slots: 2.5, vram: 8, tdp: 200, connectors: '1x8pin' };
-    var gpuG = makeGPU(gpu);
+    var gpuG = makeGPU(gpu, D.L - 70);
+    gpuG.name = 'gpu';
     var gd = gpuG.userData.dims;
     var gpuConnWorld = null;
+    var gpuBottomY = slotWY + 8 - gd.thick - 3;
     if (b.mount === 'vertical') {
       var gap = kase.panelGap > 0 ? kase.panelGap : 18;
       var gz = Math.max(boardZ + gd.thick / 2 + 44, D.W / 2 - gap - gd.thick / 2);
-      gpuG.position.set(-D.L / 2 + 34 + gd.len / 2, shroudTop + gd.height / 2 + 30, gz);
-      pc.add(regExplode(gpuG, 0, 40, 170));
+      // alzata sopra le ventole bottom (connettore PCIe incluso), ma mai contro
+      // il dissipatore a torre nei case compatti
+      var coolerBottomY = (cooler.type !== 'aio' && (cooler.height || 155) >= 85)
+        ? socketW.y - 75 : socketW.y - 40;
+      var gpuY = Math.min(shroudTop + gd.height / 2 + 42, coolerBottomY - 4 - gd.height / 2);
+      gpuY = Math.max(gpuY, shroudTop + gd.height / 2 + 14);
+      gpuBottomY = gpuY - gd.height / 2 - 11;
+      gpuG.position.set(-D.L / 2 + 12 + gd.len / 2, gpuY, gz);
+      pc.add(regExplode(gpuG, 0, 10, 300));
       // riser PCIe flessibile: slot scheda -> retro GPU
       var riser = tube([
         [boardLeft + 80, slotWY, boardZ + 16],
@@ -1075,26 +1182,31 @@
         gpuG.position.x - gd.len / 2 + 74, gpuG.position.y - gd.height / 2 - 2, gz - gd.thick / 2 + 6, true);
       pc.add(riserFlat);
       // staffa supporto verticale + piede sullo shroud
-      pc.add(box(6, gd.height + 44, 6, MAT.aluDark, gpuG.position.x + gd.len / 2 - 26,
-        (gpuG.position.y + shroudTop) / 2 + 8, gz + gd.thick / 2 - 8));
+      var supH = Math.max(20, gpuG.position.y - gd.height / 2 - shroudTop + 16);
+      pc.add(box(6, supH, 6, MAT.aluDark, gpuG.position.x + gd.len / 2 - 26,
+        shroudTop + supH / 2, gz + gd.thick / 2 - 8));
       pc.add(box(64, 6, 44, MAT.blackMetal, gpuG.position.x + gd.len / 2 - 26, shroudTop + 6, gz));
       gpuConnWorld = [gpuG.position.x + gd.len / 2 - 70, gpuG.position.y + gd.height / 2 + 8, gz - 6];
     } else {
       gpuG.rotation.x = Math.PI / 2; // ventole in basso, backplate in alto, lato RGB verso vetro
-      gpuG.position.set(-D.L / 2 + 20 + gd.len / 2, slotWY - gd.thick / 2 + 8, boardZ + 16 + gd.height / 2);
-      pc.add(regExplode(gpuG, 0, 70, 90));
+      // bracket a filo pannello posteriore: massima luce verso ventole frontali
+      gpuG.position.set(-D.L / 2 + 10 + gd.len / 2, slotWY - gd.thick / 2 + 8, boardZ + 16 + gd.height / 2);
+      pc.add(regExplode(gpuG, 0, 10, 60));
       gpuConnWorld = [gpuG.position.x + gd.len / 2 - 70, gpuG.position.y + gd.thick / 2 + 6, gpuG.position.z + gd.height / 2 - 16];
-      if (b.gpus && b.gpus[1]) {
-        var gpu2 = makeGPU(b.gpus[1]);
+      if (b.gpus && b.gpus[1] && gpuG.position.y - Math.max(42, gd.thick + 18) - gd.thick / 2 > shroudTop + 4) {
+        var gpu2 = makeGPU(b.gpus[1], D.L - 70);
+        gpu2.name = 'gpu-2';
         gpu2.rotation.x = Math.PI / 2;
-        gpu2.position.set(gpuG.position.x, gpuG.position.y - 86, gpuG.position.z);
-        pc.add(regExplode(gpu2, 0, 30, 130));
+        // passo slot reale, allargato se le schede sono spesse: mai sovrapposte
+        gpu2.position.set(gpuG.position.x, gpuG.position.y - Math.max(42, gd.thick + 18), gpuG.position.z);
+        pc.add(regExplode(gpu2, 0, 10, 130));
       }
     }
 
     // PSU + storage
     if (b.psu) {
       var psuG = makePSU(b.psu, D, shroudTop);
+      psuG.name = 'psu';
       pc.add(regExplode(psuG, -120, -30, 0));
     }
     var counters = {};
@@ -1102,57 +1214,101 @@
       var kind = dev.type === 'nvme' ? 'nvme' : dev.type === 'hdd' ? 'hdd' : 'sata-ssd';
       var idx = counters[kind] = (counters[kind] || 0) + 1;
       var st = makeStorage(dev, kind);
+      st.name = 'storage-' + kind;
       if (kind === 'nvme') {
-        st.position.set(boardLeft + 128, slotWY + (idx === 1 ? 56 : -64), boardZ + 12);
+        st.position.set(boardLeft + 128, slotWY + (idx === 1 ? 48 : -64), boardZ + 9);
         pc.add(regExplode(st, 0, 20, 110));
       } else if (kind === 'hdd') {
-        st.position.set(D.L / 2 - 128, shroudTop + 18 + (idx - 1) * 30, -6);
-        pc.add(regExplode(st, 60, 70, 40));
+        if (shroudTop + 31 + (idx - 1) * 30 > gpuBottomY - 4) {
+          st.position.set(D.L / 2 - 128, shroudTop - 24 - (idx - 1) * 30, -6);
+          pc.add(regExplode(st, 60, -20, 40));
+        } else {
+          st.position.set(D.L / 2 - 128, shroudTop + 18 + (idx - 1) * 30, -6);
+          pc.add(regExplode(st, 60, 70, 40));
+        }
+      } else if (shroudTop + 13 + (idx - 1) * 12 > gpuBottomY - 4) {
+        st.position.set(D.L / 2 - 118, shroudTop - 6 - (idx - 1) * 12, 44);
+        pc.add(regExplode(st, 40, -20, 60));
       } else {
         st.position.set(D.L / 2 - 118, shroudTop + 9 + (idx - 1) * 12, 44);
         pc.add(regExplode(st, 40, 90, 60));
       }
     });
 
-    // ventole case per gruppi (quantità/posizione/direzione)
+    // ventole case per gruppi (quantita'/posizione/direzione).
+    // Passo fisso size+4 centrato sull'ancora: le ventole non si sovrappongono mai;
+    // se la quantita' scelta non sta fisicamente nella posizione, ne vengono
+    // piazzate solo quante ce ne stanno (emitter coerenti con quelle piazzate).
+    var layoutAxis = function (qty, size, lo, hi, anchor) {
+      var pitch = size + 4;
+      var fit = Math.max(1, Math.floor((hi - lo + 4) / pitch));
+      var n = Math.min(qty, fit);
+      var span = n * size + (n - 1) * 4;
+      var start = Math.max(lo, Math.min(anchor - span / 2, hi - span));
+      var centers = [];
+      for (var i = 0; i < n; i++) centers.push(start + size / 2 + i * pitch);
+      return centers;
+    };
+    var hasFrontStorage = (b.storages || []).some(function (d) { return d.type === 'hdd' || d.type === 'sata-ssd'; });
     (b.fanGroups || []).forEach(function (grp, gi) {
+      // il radiatore AIO occupa gia' il top: niente doppie ventole top sovrapposte
+      // (la direzione del gruppo top e' stata applicata al radiatore + emitter)
+      if (grp.position === 'top' && radiatorTopY) return;
       var size = Math.max(80, Math.min(200, grp.fan.size || 120));
       var inward = { front: [-1, 0, 0], rear: [1, 0, 0], top: [0, -1, 0], bottom: [0, 1, 0], side: [0, 0, 1] }[grp.position];
       var outward = inward.map(function (v) { return -v; });
       var dir = grp.direction === 'intake' ? inward : outward;
-      for (var i = 0; i < grp.qty; i++) {
+      var centers, fixed;
+      if (grp.position === 'front') {
+        centers = layoutAxis(grp.qty, size, -D.H / 2 + 22, D.H / 2 - 22, 0);
+        fixed = function (c) { return [D.L / 2 - 20, c, 0]; };
+      } else if (grp.position === 'rear') {
+        // allineata al socket/dissipatore, sotto il radiatore top se presente
+        centers = layoutAxis(grp.qty, size, Math.max(shroudTop + 4, slotWY + 14),
+          radiatorTopY ? radiatorTopY - 46 : D.H / 2 - 58, socketW.y);
+        fixed = function (c) { return [-D.L / 2 + 20, c, 0]; };
+      } else if (grp.position === 'top') {
+        centers = layoutAxis(grp.qty, size, -D.L / 2 + 22, D.L / 2 - 82, -30);
+        fixed = function (c) { return [c, D.H / 2 - 20, 0]; };
+      } else if (grp.position === 'bottom') {
+        // appoggiate sullo shroud; se la GPU (spessa, case compatto) non lascia
+        // luce sopra lo shroud, li' fisicamente non ci stanno: non piazzarle
+        if (gpuBottomY < shroudTop + 29) return;
+        // se davanti c'e' il cage dischi, restano dietro di esso
+        centers = layoutAxis(grp.qty, size, -D.L / 2 + 14,
+          hasFrontStorage ? Math.min(24, D.L / 2 - 207) : D.L / 2 - 70, -24);
+        fixed = function (c) { return [c, shroudTop + 13, 6]; };
+      } else { // side: colonna sul tray, arretrata dietro il bordo GPU e le frontali
+        centers = layoutAxis(grp.qty, size, -D.H / 2 + 22, D.H / 2 - 22, 0);
+        fixed = function (c) { return [D.L / 2 - 104, c, -D.W / 2 + 28]; };
+      }
+      centers.forEach(function (c, i) {
+        // spin sempre uguale nel frame locale: intake/exhaust si ottiene girando
+        // la ventola (quaternion su dir), invertire anche lo spin la farebbe
+        // ruotare contro il passo delle pale
         var fan = makeFan(size, {
           rpm: grp.fan.rpm || 1500, rgbOffset: gi * 0.13 + i * 0.05,
-          spin: grp.direction === 'intake' ? 1 : -1,
+          name: 'case-fan-' + grp.position,
         });
-        var t = grp.qty === 1 ? 0.5 : i / (grp.qty - 1);
-        var p;
-        if (grp.position === 'front') {
-          p = [D.L / 2 - 34, shroudTop + size / 2 + 14 + t * (D.H / 2 - size / 2 - 26 - (shroudTop + size / 2 + 14)), -6];
-        } else if (grp.position === 'rear') {
-          p = [-D.L / 2 + 34, D.H / 2 - size / 2 - 34 - i * (size + 8), 0];
-        } else if (grp.position === 'top') {
-          p = [-D.L / 2 + size / 2 + 44 + t * (D.L - size - 110), D.H / 2 - 34, radiatorTopY ? 52 : 0];
-        } else if (grp.position === 'bottom') {
-          p = [-D.L / 2 + size / 2 + 60 + t * (D.L - size - 140), shroudTop + 20, 6];
-        } else { // side: colonna sul tray lato frontale
-          p = [D.L / 2 - 96, shroudTop + size / 2 + 20 + t * (D.H / 2 - size / 2 - 40 - (shroudTop + size / 2 + 20)), -D.W / 2 + 40];
-        }
+        var p = fixed(c);
         fan.position.set(p[0], p[1], p[2]);
         fan.quaternion.setFromUnitVectors(
           new T.THREE.Vector3(0, 0, 1), new T.THREE.Vector3(dir[0], dir[1], dir[2]));
-        pc.add(regExplode(fan, outward[0] * 110, outward[1] * 110, outward[2] * 110));
+        // exploded: fuori dal pannello di montaggio; le bottom (sullo shroud)
+        // escono verso il vetro, non attraverso shroud/fondo
+        if (grp.position === 'bottom') pc.add(regExplode(fan, 0, 0, 140));
+        else pc.add(regExplode(fan, outward[0] * 110, outward[1] * 110, outward[2] * 110));
         S.emitters.push({
           pos: new T.THREE.Vector3(p[0], p[1], p[2]),
           dir: new T.THREE.Vector3(dir[0], dir[1], dir[2]),
           type: grp.direction, size: size,
         });
-      }
+      });
     });
     if (!S.emitters.length) {
       S.emitters.push(
-        { pos: new T.THREE.Vector3(D.L / 2 - 34, 40, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'intake', size: 140 },
-        { pos: new T.THREE.Vector3(-D.L / 2 + 34, D.H / 2 - 110, 0), dir: new T.THREE.Vector3(1, 0, 0), type: 'exhaust', size: 120 });
+        { pos: new T.THREE.Vector3(D.L / 2 - 20, 40, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'intake', size: 140 },
+        { pos: new T.THREE.Vector3(-D.L / 2 + 20, socketW.y, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'exhaust', size: 120 });
     }
 
     // cavi principali
@@ -1275,8 +1431,9 @@
         // contenimento morbido nel volume case (escluse le uscite)
         var m = 26;
         p.pos.x = Math.max(-D.L / 2 - m, Math.min(D.L / 2 + m, p.pos.x));
-        p.pos.y = Math.max(-D.H / 2 + 8, Math.min(D.H / 2 + m, p.pos.y));
-        p.pos.z = Math.max(-D.W / 2 + 8, Math.min(D.W / 2 - 6, p.pos.z));
+        p.pos.y = Math.max(-D.H / 2 - m, Math.min(D.H / 2 + m, p.pos.y));
+        // +Z e' il vetro: mai oltre; -Z puo' uscire dalla griglia side
+        p.pos.z = Math.max(-D.W / 2 - m, Math.min(D.W / 2 - 6, p.pos.z));
         posArr[i * 3] = p.pos.x; posArr[i * 3 + 1] = p.pos.y; posArr[i * 3 + 2] = p.pos.z;
         var k = Math.min(1, p.age / p.life);
         if (p.type === 'intake') tmpC.copy(cyan).lerp(amber, Math.max(0, k - 0.35) / 0.65);
@@ -1334,7 +1491,9 @@
   }
   function resize() {
     if (!S || S.capturing) return;
-    var w = S.container.clientWidth || 960, h = S.container.clientHeight || 600;
+    var fs = typeof document !== 'undefined' && document.fullscreenElement === S.container;
+    var w = fs ? window.innerWidth : (S.container.clientWidth || 960);
+    var h = fs ? window.innerHeight : (S.container.clientHeight || 600);
     S.renderer.setSize(w, h, false);
     S.camera.aspect = w / h;
     S.camera.updateProjectionMatrix();
@@ -1406,6 +1565,7 @@
       'background:#080b0f;font-family:system-ui,sans-serif;font-size:14px;z-index:4';
     S.loading = loading;
     if (container.clientHeight < 80) container.style.height = 'min(72vh, 640px)';
+    S.prevHeight = container.style.height;
     container.appendChild(loading);
     try {
       T = await loadLibs();
@@ -1493,7 +1653,20 @@
       S.ro = new ResizeObserver(function () { resize(); });
       S.ro.observe(container);
     }
-    S.onFsChange = function () { setTimeout(resize, 60); };
+    S.onFsChange = function () {
+      // in fullscreen il container deve coprire lo schermo anche se l'app gli
+      // ha dato un'altezza inline (es. min(72vh,640px) impostata al mount)
+      if (document.fullscreenElement === S.container) {
+        S.container.style.width = '100%';
+        S.container.style.height = '100%';
+        S.container.style.background = '#080b0f';
+      } else {
+        S.container.style.width = '';
+        S.container.style.height = S.prevHeight || '';
+        S.container.style.background = '';
+      }
+      setTimeout(resize, 60);
+    };
     document.addEventListener('fullscreenchange', S.onFsChange);
 
     var clock = new THREE.Clock();
@@ -1677,8 +1850,9 @@
     toggleFullscreen: async function () {
       requireMounted();
       try {
-        if (document.fullscreenElement) await document.exitFullscreen();
+        if (document.fullscreenElement === S.container) await document.exitFullscreen();
         else if (S.container.requestFullscreen) await S.container.requestFullscreen();
+        else if (S.container.webkitRequestFullscreen) S.container.webkitRequestFullscreen();
         else status('schermo intero non supportato su questo browser (iPhone Safari)', 'error');
       } catch (e) {
         status('schermo intero non riuscito: ' + e.message, 'error');
