@@ -254,10 +254,10 @@
   var MAT = {};
   function initMats() {
     MAT = {
-      blackMetal: mat(0x14181f, 0.42, 0.75),
+      blackMetal: mat(0x11151c, 0.38, 0.82),
       darkPlastic: mat(0x1a1f27, 0.62, 0.15),
       plastic: mat(0x232a34, 0.55, 0.1),
-      alu: mat(0x9aa4ae, 0.32, 0.95),
+      alu: mat(0xb8c0c8, 0.28, 0.96),
       aluDark: mat(0x3a424c, 0.38, 0.9),
       copper: mat(0xb87333, 0.3, 1),
       gold: mat(0xd4af37, 0.28, 1),
@@ -470,7 +470,9 @@
     var nf = Math.max(1, Math.min(3, gpu.fans || 2));
     var fanSize = Math.min(100, (len - 30) / nf - 8);
     for (var f = 0; f < nf; f++) {
-      var fan = makeFan(fanSize, { rpm: 1800, rgbOffset: f * 0.08, name: 'gpu-fan' });
+      var fan = makeFan(fanSize, { rpm: 1800, rgbOffset: f * 0.08, name: 'gpu-fan', bladeMat: mat(0x161b23,0.38,0.35), frameMat: mat(0x11151c,0.4,0.6) });
+      var fring = new T.THREE.Mesh(new T.THREE.TorusGeometry(fanSize/2-3, 2.2, 10, 56), mat(new T.THREE.Color(accent).getHex(),0.3,0.7,{emissive:new T.THREE.Color(accent).getHex(),emissiveIntensity:0.35}));
+      fring.position.set(-len / 2 + (f + 0.5) * (len / nf), 0, thick / 2 + 2); g.add(fring);
       fan.position.set(-len / 2 + (f + 0.5) * (len / nf), 0, thick / 2 - 6);
       fan.scale.z = 0.72;
       g.add(fan);
@@ -699,7 +701,7 @@
     var finZ0 = -protrude / 2 + 22, finZ1 = protrude / 2 - 10;
     var fins = Math.max(10, Math.floor((finZ1 - finZ0) / 6));
     for (var i = 0; i < fins; i++) {
-      g.add(box(W - 28, H, 1.8, MAT.alu, 0, 0, finZ0 + i * (finZ1 - finZ0) / (fins - 1)));
+      g.add(box(W - 28, H, 1.8, mat(0x8f99a3,0.34,0.95), 0, 0, finZ0 + i * (finZ1 - finZ0) / (fins - 1)));
     }
     // heatpipe rame visibili sui bordi superiore/inferiore
     for (var hp = 0; hp < 5; hp++) {
@@ -1012,8 +1014,8 @@
     var pane = new T.THREE.Mesh(
       new T.RoundedBoxGeometry(D.L - 22, D.H - 22, 4, 2, 3),
       new T.THREE.MeshPhysicalMaterial({
-        color: 0xbfd4e2, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.15,
-        clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4, depthWrite: false,
+        color: 0xd7e6ef, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.08,
+        clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.9, depthWrite: false, side: T.THREE.DoubleSide,
       }));
     pane.renderOrder = 20;
     glass.add(pane);
@@ -1132,7 +1134,7 @@
       S.emitters.push({
         pos: new T.THREE.Vector3(rad.position.x, rad.position.y - 40, 0),
         dir: new T.THREE.Vector3(0, radDir === 'intake' ? -1 : 1, 0),
-        type: radDir, size: rad.userData.fanSize,
+        type: radDir, size: rad.userData.fanSize, cfm: 65,
       });
       // tubi AIO blocco -> radiatore
       [-14, 14].forEach(function (dx, i) {
@@ -1301,14 +1303,14 @@
         S.emitters.push({
           pos: new T.THREE.Vector3(p[0], p[1], p[2]),
           dir: new T.THREE.Vector3(dir[0], dir[1], dir[2]),
-          type: grp.direction, size: size,
+          type: grp.direction, size: size, cfm: grp.fan.cfm || 55,
         });
       });
     });
     if (!S.emitters.length) {
       S.emitters.push(
-        { pos: new T.THREE.Vector3(D.L / 2 - 20, 40, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'intake', size: 140 },
-        { pos: new T.THREE.Vector3(-D.L / 2 + 20, socketW.y, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'exhaust', size: 120 });
+        { pos: new T.THREE.Vector3(D.L / 2 - 20, 40, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'intake', size: 140, cfm: 65 },
+        { pos: new T.THREE.Vector3(-D.L / 2 + 20, socketW.y, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'exhaust', size: 120, cfm: 55 });
     }
 
     // cavi principali
@@ -1320,7 +1322,7 @@
       [boardLeft + bw + 30, socketW.y + 6, boardZ + 34],
       [boardLeft + bw + 40, shroudTop + 66, boardZ + 40],
       [boardLeft + bw + 26, shroudTop + 4, 30],
-    ], 10, cableMat));
+    ], 8, cableMat));
     // EPS CPU in alto a sinistra
     pc.add(tube([
       [socketW.x - 66, boardTop - 14, boardZ + 22],
@@ -1334,13 +1336,13 @@
         [gpuConnWorld[0] + 26, gpuConnWorld[1] - 46, gpuConnWorld[2] + 20],
         [gpuConnWorld[0] + 40, shroudTop + 54, 44],
         [gpuConnWorld[0] + 30, shroudTop + 4, 40],
-      ], 7.5, cableMat));
+      ], 5.2, cableMat));
       pc.add(tube([
         [gpuConnWorld[0] - 38, gpuConnWorld[1], gpuConnWorld[2]],
         [gpuConnWorld[0] - 6, gpuConnWorld[1] - 52, gpuConnWorld[2] + 24],
         [gpuConnWorld[0] + 22, shroudTop + 40, 52],
         [gpuConnWorld[0] + 14, shroudTop + 4, 48],
-      ], 7.5, cableMat2));
+      ], 5.2, cableMat2));
     }
     // cavo front panel / usb
     pc.add(tube([
@@ -1356,7 +1358,7 @@
 
   // ---------- airflow particellare ----------
   function makeAirflow(D) {
-    var N = 850;
+    var N = window.innerWidth < 820 ? 520 : 800;
     var geo = new T.THREE.BufferGeometry();
     var posArr = new Float32Array(N * 3);
     var colArr = new Float32Array(N * 3);
@@ -1370,18 +1372,20 @@
       x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     });
     var material = new T.THREE.PointsMaterial({
-      size: 11, map: sprite, vertexColors: true, transparent: true, opacity: 0.85,
+      size: 8.5, map: sprite, vertexColors: true, transparent: true, opacity: 0.8,
       depthWrite: false, blending: T.THREE.AdditiveBlending, sizeAttenuation: true,
     });
     var points = new T.THREE.Points(geo, material);
     points.name = 'ratio-airflow';
     points.frustumCulled = false;
     var parts = [];
-    var cyan = new T.THREE.Color(0x22d3ee), amber = new T.THREE.Color(0xf59e0b),
-      magenta = new T.THREE.Color(0xe879f9), tmpC = new T.THREE.Color();
+    var cyan = new T.THREE.Color(0x22d3ee), amber = new T.THREE.Color(0xf59e0b), tmpC = new T.THREE.Color();
+    // peso emitter proporzionale ai CFM reali
+    var weights = S.emitters.map(function(e){return Math.max(12, e.cfm||55);});
+    var wTot = weights.reduce(function(a,b){return a+b;},0);
+    function pickEmitter(){ var r=Math.random()*wTot; for(var i=0;i<weights.length;i++){ r-=weights[i]; if(r<=0) return S.emitters[i]; } return S.emitters[0]; }
     function spawn(p, randomAge) {
-      var emitters = S.emitters;
-      var e = emitters[Math.floor(Math.random() * emitters.length)];
+      var e = pickEmitter(); p.emitter = e;
       p.type = e.type;
       var r = (Math.random() * 0.42) * e.size, a = Math.random() * Math.PI * 2;
       // offset nel piano della ventola
@@ -1391,15 +1395,15 @@
       p.pos.copy(e.pos)
         .addScaledVector(side, Math.cos(a) * r)
         .addScaledVector(up2, Math.sin(a) * r)
-        .addScaledVector(e.dir, e.type === 'exhaust' ? -26 : 6);
-      p.vel.copy(e.dir).multiplyScalar(95 + Math.random() * 70);
+        .addScaledVector(e.dir, e.type === 'exhaust' ? -30 : -34); // intake nasce fuori, entra; exhaust nasce dentro
+      p.speed = 55 + (e.cfm||55) * 1.55; p.vel.copy(e.dir).multiplyScalar(p.speed * (0.85 + Math.random()*0.3));
       p.age = randomAge ? Math.random() * p.life : 0;
       p.seed = Math.random() * 100;
     }
     for (var i = 0; i < N; i++) {
       var p = {
         pos: new T.THREE.Vector3(), vel: new T.THREE.Vector3(),
-        age: 0, life: 2.4 + Math.random() * 2.2, type: 'intake', seed: 0,
+        age: 0, life: 3.2 + Math.random() * 2.4, type: 'intake', seed: 0, speed: 120, emitter: null,
       };
       spawn(p, true);
       parts.push(p);
@@ -1418,26 +1422,26 @@
         p.age += dt;
         if (p.age > p.life) spawn(p, false);
         if (p.type === 'intake') {
-          // l'aria fresca viene attirata verso le uscite e si scalda
-          tmpV.copy(exhaustCentroid).sub(p.pos).normalize().multiplyScalar(150 * dt);
-          p.vel.add(tmpV);
-          p.vel.y += 14 * dt; // calore sale
+          // traiettoria curva smooth: davanti -> dentro -> verso exhaust, scalda
+          tmpV.copy(exhaustCentroid).sub(p.pos).normalize().multiplyScalar(p.speed);
+          tmpV.y += 18;
+          p.vel.lerp(tmpV, Math.min(1, dt * 0.85));
+        } else if (p.emitter) {
+          tmpV.copy(p.emitter.dir).multiplyScalar(p.speed * 1.15);
+          p.vel.lerp(tmpV, Math.min(1, dt * 2.2));
         }
-        p.vel.x += Math.sin(time * 2.1 + p.seed + p.pos.y * 0.02) * 26 * dt;
-        p.vel.y += Math.cos(time * 1.7 + p.seed + p.pos.x * 0.02) * 20 * dt;
-        p.vel.z += Math.sin(time * 1.9 + p.seed * 2) * 18 * dt;
-        p.vel.multiplyScalar(1 - 0.22 * dt);
+        // turbolenza minima, fluida
+        p.vel.x += Math.sin(time * 1.3 + p.seed + p.pos.y * 0.015) * 7 * dt;
+        p.vel.y += Math.cos(time * 1.1 + p.seed + p.pos.x * 0.015) * 6 * dt;
+        p.vel.z += Math.sin(time * 1.2 + p.seed * 2) * 5 * dt;
         p.pos.addScaledVector(p.vel, dt);
-        // contenimento morbido nel volume case (escluse le uscite)
-        var m = 26;
-        p.pos.x = Math.max(-D.L / 2 - m, Math.min(D.L / 2 + m, p.pos.x));
-        p.pos.y = Math.max(-D.H / 2 - m, Math.min(D.H / 2 + m, p.pos.y));
-        // +Z e' il vetro: mai oltre; -Z puo' uscire dalla griglia side
-        p.pos.z = Math.max(-D.W / 2 - m, Math.min(D.W / 2 - 6, p.pos.z));
+        // vetro +Z mai oltre; fuori dal case solo in linea con intake/exhaust, poi respawn
+        p.pos.z = Math.max(-D.W / 2 - 70, Math.min(D.W / 2 - 8, p.pos.z));
+        if (p.pos.x < -D.L/2 - 85 || p.pos.x > D.L/2 + 85 || p.pos.y < -D.H/2 - 70 || p.pos.y > D.H/2 + 85) spawn(p,false);
         posArr[i * 3] = p.pos.x; posArr[i * 3 + 1] = p.pos.y; posArr[i * 3 + 2] = p.pos.z;
         var k = Math.min(1, p.age / p.life);
         if (p.type === 'intake') tmpC.copy(cyan).lerp(amber, Math.max(0, k - 0.35) / 0.65);
-        else tmpC.copy(amber).lerp(magenta, k);
+        else tmpC.copy(amber);
         var fade = Math.sin(Math.min(1, k) * Math.PI);
         colArr[i * 3] = tmpC.r * fade; colArr[i * 3 + 1] = tmpC.g * fade; colArr[i * 3 + 2] = tmpC.b * fade;
       }
@@ -1585,9 +1589,9 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.14;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 820 ? 1.6 : 2));
     renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
     container.appendChild(renderer.domElement);
 
@@ -1614,7 +1618,7 @@
     var key = new THREE.DirectionalLight(0xffffff, 2.6);
     key.position.set(650, 900, 750);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(window.innerWidth < 820 ? 1024 : 2048, window.innerWidth < 820 ? 1024 : 2048);
     key.shadow.camera.left = -560; key.shadow.camera.right = 560;
     key.shadow.camera.top = 560; key.shadow.camera.bottom = -560;
     key.shadow.camera.far = 3000;
@@ -1830,7 +1834,7 @@
       S.airflowOn = !!on;
       if (S.airflowObj) S.airflowObj.points.visible = S.airflowOn;
       if (S.airflowBtn) S.airflowBtn.style.borderColor = S.airflowOn ? 'rgba(34,211,238,.9)' : 'rgba(255,255,255,.22)';
-      status(S.airflowOn ? 'airflow attivo · ciano intake, ambra/magenta exhaust' : 'airflow spento');
+      status(S.airflowOn ? 'airflow attivo · ciano intake, ambra exhaust' : 'airflow spento');
     },
     setExploded: function (pct) {
       requireMounted();
