@@ -78,8 +78,11 @@ for (const [k, v] of Object.entries(FALLBACK_CATALOG)) {
   if (!Array.isArray(CAT[k]) || !CAT[k].length) { CAT[k] = v; catalogFallbackUsed = true; }
 }
 const FALLBACK_IT = {
-  tagline: 'build pc 3d · fps estimator', heroTitle: 'il tuo pc, misurato in millisecondi.',
-  heroSub: 'scegli i componenti, scopri il bottleneck reale e gli fps stimati.',
+  tagline: 'build pc 3d · fps estimator', heroTitle: 'il tuo PC non è lento. è sbilanciato.',
+  heroSub: "assembla il tuo PC pezzo per pezzo: ratio. calcola chi fa da tappo tra CPU e GPU, la compatibilità reale e gli FPS con intervallo dichiarato.",
+  heroSubBasic: "assembla il tuo PC pezzo per pezzo: ratio. calcola chi fa da tappo tra CPU e GPU, la compatibilità reale e gli FPS con intervallo dichiarato.",
+  heroTitleAdvanced: "ogni millisecondo. ha un colpevole.",
+  heroSubAdvanced: "abbonati o acquista Pro per smontare e montare il modello 3D del tuo computer, qui sul sito.",
   modeBasic: 'base', modeAdvanced: 'avanzata',
   stepComponents: '1 · componenti', stepVerdict: '2 · il verdetto, in millisecondi', step3d: '3 · pc 3d',
   cpu: 'processore (CPU)', gpu: 'scheda video (GPU)', motherboard: 'scheda madre', ram: 'memoria RAM',
@@ -1123,17 +1126,27 @@ function initWave() {
 }
 
 // ---------- i18n / modalità ----------
+function renderHeroCopy() {
+  const advanced = state.mode === 'advanced';
+  const titleEl = document.querySelector('[data-i18n="heroTitle"]');
+  const subEl = document.querySelector('[data-i18n="heroSub"]');
+  if (titleEl) {
+    const title = t(advanced ? 'heroTitleAdvanced' : 'heroTitle');
+    const parts = title.split('. ');
+    titleEl.innerHTML = parts.length > 1
+      ? parts[0] + '. <span class="hero-accent">' + parts.slice(1).join('. ') + '</span>'
+      : title;
+  }
+  if (subEl) subEl.textContent = t(advanced ? 'heroSubAdvanced' : 'heroSubBasic');
+}
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
   $$('[data-i18n]').forEach((el) => {
-    if (el.dataset.i18n === 'heroTitle') {
-      const parts = t('heroTitle').split('. ');
-      el.innerHTML = parts.length > 1
-        ? parts[0] + '. <span class="hero-accent">' + parts.slice(1).join('. ') + '</span>'
-        : t('heroTitle');
-    } else el.textContent = t(el.dataset.i18n);
+    if (el.dataset.i18n === 'heroTitle' || el.dataset.i18n === 'heroSub') return;
+    el.textContent = t(el.dataset.i18n);
   });
+  renderHeroCopy();
   $('#langSelect').value = state.lang;
   store.set('ratio_lang', state.lang);
   buildPickers(); buildFanConfig(); update();
@@ -1143,6 +1156,7 @@ function setMode(mode) {
   const changed = state.mode !== mode;
   state.mode = mode;
   document.body.dataset.mode = mode;
+  renderHeroCopy();
   if (mode === 'basic') { document.body.classList.remove('pc3d-open');
     if (window.__ratioFs && window.__ratioFs.isOpen()) window.__ratioFs.set(false);
     if (state.workshopOn || state.removedParts.length || state.glassOff) {
