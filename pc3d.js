@@ -221,15 +221,9 @@
   var S = null; // istanza attiva
 
   function status(msg, kind) {
+    // v43: nessun toast in alto nel 3D; solo callback dedicata.
     if (!S) return;
     if (S.opts.onStatus) { try { S.opts.onStatus(msg, kind || 'info'); } catch (e) {} }
-    if (S.toast) {
-      S.toast.textContent = msg;
-      S.toast.style.opacity = '1';
-      S.toast.style.borderColor = kind === 'error' ? 'rgba(255,122,122,.7)' : 'rgba(182,240,156,.55)';
-      clearTimeout(S.toastTimer);
-      S.toastTimer = setTimeout(function () { if (S && S.toast) S.toast.style.opacity = '0'; }, 4200);
-    }
   }
 
   async function download(blob, name) {
@@ -3724,13 +3718,6 @@
     var ui = document.createElement('div');
     ui.setAttribute('data-ratio-pc3d-ui', '');
     ui.style.cssText = 'position:absolute;inset:0;pointer-events:none;font-family:system-ui,sans-serif;z-index:5';
-    var toast = document.createElement('div');
-    toast.setAttribute('role', 'status');
-    toast.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:92%;' +
-      'background:rgba(7,9,12,.88);color:#f2f5f7;border:1px solid rgba(182,240,156,.55);border-radius:999px;' +
-      'padding:7px 16px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center';
-    ui.appendChild(toast);
-    S.toast = toast;
     if (S.opts.ui === false) { container.appendChild(ui); return; }
     var bar = document.createElement('div');
     bar.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;' +

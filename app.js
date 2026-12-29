@@ -582,67 +582,14 @@ function popNotice(el) {
   if (!el || FX_REDUCED || !el.textContent.trim()) return;
   el.classList.remove('notice-pop'); void el.offsetWidth; el.classList.add('notice-pop');
 }
-// --- avvisi SOLO inline nella sezione: nessuna notifica a schermo ---
-// Ogni esito (anche GPU verticale, ventole, export) viene scritto in un
-// riquadro inline dentro la card/sezione dell'ultimo controllo usato.
-let lastAnchorInfo = null;
-function rememberAnchor(e) {
-  const el = e.target && e.target.closest
-    ? e.target.closest('button,select,input,a,summary,[role="button"]') : null;
-  if (!el || el.closest('#cookieBanner')) return;
-  const picker = el.closest('.picker');
-  const section = el.closest('section[id],.panel[id],div[id]');
-  lastAnchorInfo = {
-    el,
-    cat: picker ? picker.dataset.cat : null,
-    fan: !!el.closest('.fan-group'),
-    sectionId: section ? section.id : null,
-  };
-}
-['pointerdown', 'click', 'change', 'focusin'].forEach((ev) =>
-  document.addEventListener(ev, rememberAnchor, true));
-function inlineHost() {
-  const info = lastAnchorInfo;
-  if (info) {
-    if (info.el && info.el.isConnected) {
-      return info.el.closest('.picker,.panel,section') || info.el.closest('main') || info.el.parentElement;
-    }
-    if (info.cat) {
-      const p = document.querySelector(`.picker[data-cat="${info.cat}"]`);
-      if (p) return p;
-    }
-    if (info.fan) { // mai dentro il gruppo ventole: avviso a tutta larghezza
-      const f = document.getElementById('compatBox')?.parentElement
-        || document.getElementById('componenti');
-      if (f) return f;
-    }
-    if (info.sectionId) {
-      const s = document.getElementById(info.sectionId);
-      if (s) return s;
-    }
-  }
-  return document.getElementById('actionNotice')?.parentElement
-    || document.querySelector('main section') || document.body;
-}
-function toast(msg, kind) {
-  if (!msg || !document.body) return;
-  const host = inlineHost();
-  if (!host) return;
-  let el = host.querySelector(':scope > .inline-notice');
-  if (!el) {
-    el = document.createElement('p');
-    el.className = 'inline-notice';
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
-    // dentro la card/sezione, dopo il controllo usato se possibile
-    const anchor = lastAnchorInfo && lastAnchorInfo.el && lastAnchorInfo.el.isConnected
-      && host.contains(lastAnchorInfo.el) ? lastAnchorInfo.el : null;
-    host.appendChild(el); // sempre in fondo alla card/sezione, a tutta larghezza
-  }
-  el.className = 'inline-notice' + (kind ? ' ' + kind : '');
-  el.textContent = msg;
-  popNotice(el);
-}
+// --- niente notifiche toast (v43) ---
+// Andrea: i riquadri in alto (utente/carrello/Pro e ogni altro
+// controllo, mobile e desktop, base e avanzata) non devono mai
+// apparire: facevano laggare e spostavano il layout. toast() resta
+// come no-op per tutti i chiamanti; restano solo gli avvisi dedicati
+// gia' presenti nelle sezioni (auth/licenza/export/build), scritti
+// da notice() nei loro spazi riservati.
+function toast() {}
 function notice(el, msg, kind) {
   if (el) { el.textContent = msg; el.classList.toggle('warn', kind === 'warn'); el.classList.toggle('bad', kind === 'bad'); popNotice(el); }
   else toast(msg, kind);

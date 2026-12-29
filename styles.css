@@ -4193,3 +4193,10 @@ input[type="range"]::-moz-range-thumb,
 .footer-about .footer-social:hover{color:var(--text)}
 .ig-logo{width:18px;height:18px;flex:0 0 18px;display:block}
 .genoa-flag{width:22px;height:15px;flex:0 0 22px;display:block;border-radius:3px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+
+/* ===== v43: niente notifiche toast, mai =====
+   Utente/carrello/Pro e ogni altro controllo, mobile/desktop,
+   base/avanzata: nessun riquadro in alto, niente lag/spostamenti.
+   toast() in app.js e' un no-op e pc3d.js non crea piu' il toast;
+   questa regola copre eventuali elementi residui da cache vecchia. */
+.inline-notice{display:none!important}
