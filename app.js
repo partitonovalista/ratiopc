@@ -136,6 +136,7 @@ const state = {
   mount: 'horizontal',
   fanGroups: [],    // {fanId, qty, position, direction}
   wear: {},         // storage id -> 0..100
+  ramConfig: [],    // per kit RAM [principale, ...extra]: {speed: MT/s impostati|null=rated, xmp: bool}
   pro: store.get('ratio_pro') === '1',
   user: null,
   airflow: false,
@@ -802,8 +803,11 @@ function defaults() {
     coolers: pick('coolers', (x) => /Hyper 212/.test(x.name)),
     storage: pick('storage', (x) => x.type === 'nvme'),
   };
-  const extraRam = (CAT.ram || []).find((x) => /Vengeance LPX/.test(x.name) && x.capacity === 8);
+  const extraRam = (CAT.ram || []).find((x) => /Vengeance LPX/.test(x.name) && x.capacity === 8 && x.speed === 2666)
+    || (CAT.ram || []).find((x) => /Vengeance LPX/.test(x.name) && x.capacity === 8);
   state.extras = extraRam ? { ram: [extraRam.id] } : {};
+  // build Andrea: 2x8 + 2x4 Vengeance LPX, tutti a 2666 MT/s con XMP attivo
+  state.ramConfig = [{ speed: 2666, xmp: true }, ...(extraRam ? [{ speed: 2666, xmp: true }] : [])];
   state.fanGroups = [];
   const fan = (CAT.fans || [])[0];
   if (fan) state.fanGroups = [
@@ -816,6 +820,40 @@ function allSelected(cat) {
   return [state.sel[cat], ...(state.extras[cat] || [])].filter(Boolean).map((id) => byId(cat, id)).filter(Boolean);
 }
 const main = (cat) => byId(cat, state.sel[cat]);
+// Frequenza RAM per kit: quella impostata dall'utente (XMP/EXPO) e' quella
+// che entra nei calcoli. XMP spento = profilo JEDEC base della generazione.
+const RAM_SPEED_STEPS = {
+  DDR2: [400,533,667,800,1066,1200],
+  DDR3: [800,1066,1333,1600,1866,2133,2400,2600,2666,2800,2933,3000,3100,3200],
+  DDR4: [1600,1866,2133,2400,2666,2800,2933,3000,3200,3333,3400,3466,3600,3733,3800,3866,4000,4133,4200,4266,4333,4400,4533,4600,4666,4800,5000,5066,5133,5200,5333],
+  DDR5: [3200,3600,4000,4400,4800,5200,5600,5800,6000,6200,6400,6600,6800,7000,7200,7400,7600,7800,8000,8200,8400,8533,8600,8800,9000,9200],
+};
+function ramSpeedSteps(item) {
+  const base = RAM_SPEED_STEPS[item?.gen] || RAM_SPEED_STEPS.DDR4;
+  const rated = item?.speed;
+  return [...new Set([...base, ...(rated ? [rated] : [])])].sort((a,b)=>a-b);
+}
+function jedecSpeed(gen) {
+  return { DDR5: 4800, DDR4: 2133, DDR3: 1600, DDR2: 800 }[gen] || 2133;
+}
+function ramConfigAt(i) {
+  if (!Array.isArray(state.ramConfig)) state.ramConfig = [];
+  if (!state.ramConfig[i]) state.ramConfig[i] = { speed: null, xmp: true };
+  return state.ramConfig[i];
+}
+function effectiveRam(item, i) {
+  if (!item) return item;
+  const cfg = ramConfigAt(i);
+  const rated = item.speed || 2666;
+  const set = Number(cfg.speed) > 0 ? Number(cfg.speed) : rated;
+  const xmp = cfg.xmp !== false;
+  const speed = xmp ? set : Math.min(set, jedecSpeed(item.gen));
+  return { ...item, speed, ratedSpeed: rated, setSpeed: set, xmp, ocRatio: xmp ? set / rated : 1 };
+}
+function allSelectedRam() {
+  return [state.sel.ram, ...(state.extras.ram || [])].filter(Boolean)
+    .map((id, i) => effectiveRam(byId('ram', id), i)).filter(Boolean);
+}
 
 // ---------- onda background interattiva (frame time / 1% low) ----------
 // L'onda È il frame time della build: 1% low vicino agli fps medi = onda
@@ -1219,7 +1257,7 @@ function specLine(cat, x) {
     case 'cpus': return `${x.cores}C/${x.threads}T · ${x.boost} GHz · ${x.tdp}W · ${x.socket}`;
     case 'gpus': return `${x.vram}GB VRAM · ${x.tdp}W · ${x.length}mm · ${x.fans} fan · ${x.connectors}`;
     case 'motherboards': return `${x.chipset} · ${x.socket} · ${x.form} · ${x.ramGen} · PCIe ${x.pcie}`;
-    case 'ram': return `${x.capacity}GB (${x.sticks}×${x.capacity / x.sticks}) · ${x.gen}-${x.speed} CL${x.cl}`;
+    case 'ram': return `${x.capacity}GB (${x.sticks}×${x.capacity / x.sticks}) · ${x.gen}-${x.speed} CL${x.cl}` + (x.setSpeed && x.setSpeed !== x.speed ? ` · impostata ${x.setSpeed}, effettiva ${x.speed} MT/s` : '');
     case 'psus': return `${x.watts}W · ${x.efficiency} · ${x.modular}`;
     case 'cases': return `${x.form} · GPU ≤${x.maxGpu}mm · cooler ≤${x.maxCooler}mm`;
     case 'coolers': return x.type === 'aio' ? `AIO ${x.radiator}mm · ${x.fans} fan` : `${x.height}mm · ${x.fans} fan`;
@@ -1252,7 +1290,7 @@ function buildPickers() {
         <button type="button" class="all-btn" aria-expanded="false" aria-label="${t('allModels') || 'tutti'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>${t('allModels') || 'tutti'}</span></button>
       </div>
       <input class="search" type="search" hidden placeholder="${t('search')}" aria-label="${t('search')}">
-      <div class="spec">${specLine(cat, main(cat))}</div>
+      <div class="spec">${specLine(cat, cat === 'ram' ? effectiveRam(main(cat), 0) : main(cat))}</div>
       <div class="extras"></div>
       <button type="button" class="add-extra">+ ${addLabel}</button>
       <button type="button" class="manual-add">+ manuale</button>`;
@@ -1271,7 +1309,7 @@ function buildPickers() {
       const f = search.value.trim().toLowerCase();
       if (specEl) {
         const n = (CAT[cat] || []).filter((x) => !f || x.name.toLowerCase().includes(f)).length;
-        specEl.textContent = f ? `${n} modelli per “${search.value.trim()}”` : specLine(cat, main(cat));
+        specEl.textContent = f ? `${n} modelli per “${search.value.trim()}”` : specLine(cat, cat === 'ram' ? effectiveRam(main(cat), 0) : main(cat));
       }
       select.innerHTML = optionsHtml(cat, state.sel[cat], f);
       if (![...select.options].some((o) => o.value === state.sel[cat])) {
@@ -1292,6 +1330,7 @@ function buildPickers() {
     });
     div.querySelector('.add-extra').addEventListener('click', () => {
       (state.extras[cat] = state.extras[cat] || []).push(state.sel[cat]);
+      if (cat === 'ram') ramConfigAt(state.extras.ram.length); // nuovo kit: rated + XMP on
       buildPickers(); update();
       toast(`${t(labelKey)}: +1 (${allSelected(cat).length} totali) — cambia il modello nel nuovo selettore`);
     });
@@ -1337,11 +1376,16 @@ function buildPickers() {
         toast(`${byId(cat, e.target.value) ? byId(cat, e.target.value).name : cat} → ${Math.round(a.fps)} fps stimati`);
       });
       row.querySelector('.remove-extra').addEventListener('click', () => {
-        state.extras[cat].splice(i, 1); buildPickers(); update(); toast(t('remove') + ' ✓');
+        state.extras[cat].splice(i, 1); if (cat === 'ram' && Array.isArray(state.ramConfig)) state.ramConfig.splice(i + 1, 1); buildPickers(); update(); toast(t('remove') + ' ✓');
       });
       extrasBox.appendChild(row);
+      if (cat === 'ram') extrasBox.appendChild(ramFreqRow(byId(cat, id), i + 1));
       if (cat === 'storage') extrasBox.appendChild(wearRow(id));
     });
+    if (cat === 'ram') {
+      const freq = ramFreqRow(main(cat), 0);
+      div.insertBefore(freq, extrasBox);
+    }
     if (cat === 'storage') div.appendChild(wearRow(state.sel.storage));
     wrap.appendChild(div);
   }
@@ -1352,6 +1396,46 @@ function buildPickers() {
   else { const wz = (CAT.games || []).find((g) => /Warzone/i.test(g.name)); if (wz) gs.value = wz.id; }
   $$('.picker', wrap).forEach((el, i) => addReveal(el, (i % 4) * 80));
   observeReveals(wrap);
+}
+function ramFreqRow(item, index) {
+  const row = document.createElement('div');
+  row.className = 'ram-freq-row';
+  if (!item) return row;
+  const cfg = ramConfigAt(index);
+  const rated = item.speed || 2666;
+  const set = Number(cfg.speed) > 0 ? Number(cfg.speed) : rated;
+  const steps = ramSpeedSteps(item);
+  if (!steps.includes(set)) steps.push(set);
+  steps.sort((a,b)=>a-b);
+  const profile = item.gen === 'DDR5' ? 'XMP/EXPO' : 'XMP';
+  const opts = steps.map((v) => `<option value="${v}"${v===set?' selected':''}>${v} MT/s${v===rated?' · rated '+profile:''}${v===jedecSpeed(item.gen)?' · JEDEC':''}${v>rated?' · OC':''}</option>`).join('');
+  row.innerHTML = `<label class="ram-freq-field"><span>frequenza kit ${index + 1} · ${esc(item.gen || '')}</span>
+      <select aria-label="frequenza RAM kit ${index + 1} in MT/s">${opts}</select></label>
+    <label class="ram-xmp"><input type="checkbox" ${cfg.xmp !== false ? 'checked' : ''}><span>${profile}</span></label>
+    <span class="ram-freq-meta"></span>`;
+  const select = row.querySelector('select');
+  const xmpBox = row.querySelector('input[type="checkbox"]');
+  const meta = row.querySelector('.ram-freq-meta');
+  const paint = () => {
+    const eff = effectiveRam(item, index);
+    const oc = eff.ocRatio > 1.001 ? ` · OC +${Math.round((eff.ocRatio-1)*100)}% oltre ${profile}` : '';
+    meta.textContent = eff.xmp
+      ? `effettiva ${eff.speed} MT/s · rated ${rated}${oc}`
+      : `${profile} off: effettiva ${eff.speed} MT/s (JEDEC ${jedecSpeed(item.gen)})`;
+    row.classList.toggle('ram-freq-over', eff.ocRatio > 1.001);
+  };
+  paint();
+  select.addEventListener('change', () => {
+    cfg.speed = Number(select.value); paint();
+    const a = update();
+    toast(`RAM kit ${index + 1}: impostata ${cfg.speed} · tutti a ${a.ramSpeed} MT/s (kit più lento)`);
+  });
+  xmpBox.addEventListener('change', () => {
+    cfg.xmp = xmpBox.checked; paint();
+    const a = update();
+    toast(`${profile} ${cfg.xmp ? 'attivo' : 'spento'} · RAM ${a.ramSpeed} MT/s · ${Math.round(a.fps)} fps stimati`);
+  });
+  return row;
 }
 function wearRow(id) {
   const row = document.createElement('div');
@@ -1581,6 +1665,8 @@ function ramFactor(rams, cpu) {
   if (sticks === 1) f *= .88;                                    // single channel: -12% CPU-bound
   else if (sticks === 3) f *= .97;                               // flex mode
   else if (sticks >= 4) f *= .99;                                // command rate
+  const ramOc = Math.max(...rams.map((r) => speed / (r.ratedSpeed || r.speed || speed)));
+  if (ramOc > 1.12) f *= Math.max(.94, 1 - (ramOc - 1.12) * .12); // OC spinto: errori/ritraining, guadagno non lineare
   if (gb < 8) f *= .82; else if (gb < 12) f *= .88;
   else if (gb < 16) f *= .94; else if (gb >= 32) f *= 1.01;
   return Math.max(.72, Math.min(1.12, f));
@@ -1651,6 +1737,9 @@ function estimateFps(o) {
   const ramSticks = (o.rams || []).reduce((s, r) => s + r.sticks, 0);
   if (ramSticks === 1) lowRatio -= .04;
   if (ramGb && ramGb < 16) lowRatio -= .04;
+  const ramRun = (o.rams || []).length ? Math.min(...o.rams.map((r) => r.speed || 2666)) : 0;
+  const ramOc = (o.rams || []).length ? Math.max(...o.rams.map((r) => ramRun / (r.ratedSpeed || r.speed || ramRun))) : 1;
+  if (ramOc > 1.08) lowRatio -= Math.min(.07, (ramOc - 1.08) * .18);
   const low1 = fps * Math.max(.55, lowRatio);
   const low01 = fps * Math.max(.42, lowRatio - .15);
   return { fps, cpuFps, gpuFps, cpuFt: 1000 / cpuFps, gpuFt: 1000 / gpuFps,
@@ -1663,7 +1752,7 @@ if (typeof window !== 'undefined') window.__ratioEstimate = estimateFps;
 function analyze() {
   const cpu = main('cpus'), gpu = main('gpus'), mobo = main('motherboards'),
     psu = main('psus'), kase = main('cases'), cooler = main('coolers');
-  const rams = allSelected('ram'), storages = allSelected('storage'), gpus = allSelected('gpus');
+  const rams = allSelectedRam(), storages = allSelected('storage'), gpus = allSelected('gpus');
   const game = byId('games', $('#gameSelect').value) || (CAT.games || [])[0] || { cpuDemand: 50, gpuDemand: 50, vram: 6, name: '—' };
   const [rw, rh] = $('#resSelect').value.split('x').map(Number);
   const resFactor = (rw * rh) / (1920 * 1080);
@@ -1844,6 +1933,22 @@ function analyze() {
   const { cpuFt, gpuFt, fps, bound, uncertainty, low1, low01 } = est;
   const vramUse = Math.min(100, Math.round(est.vramRatio * 100));
   const bandwidth = ramSpeed ? Math.round(ramSpeed * 8 * Math.min(2, Math.max(1, ramSticks / 2)) / 100) / 10 : 0;
+  // RAM: tutti i kit girano alla frequenza effettiva del piu' lento.
+  // Oltre il rated XMP/EXPO servono tensione/timing: salgono temperatura e
+  // rischio instabilita' (errori, crash, 1% low peggiori nel modello).
+  const ramOcRatio = rams.length ? Math.max(...rams.map((r) => ramSpeed / (r.ratedSpeed || r.speed || ramSpeed))) : 1;
+  const ramBaseV = { DDR2: 1.8, DDR3: 1.5, DDR4: 1.2, DDR5: 1.1 }[ramGen] || 1.2;
+  const ramXmpV = { DDR2: 2.1, DDR3: 1.65, DDR4: 1.35, DDR5: 1.35 }[ramGen] || 1.35;
+  const ramVoltage = rams.length ? +(Math.min(ramXmpV + .25,
+    (rams.some((r) => r.xmp) ? ramXmpV : ramBaseV) + Math.max(0, ramOcRatio - 1) * .45)).toFixed(2) : 0;
+  const ramTemp = rams.length ? Math.round(Math.max(32, Math.min(78,
+    36 + caseHeat * 5 + Math.max(0, ramSpeed / jedecSpeed(ramGen) - 1) * 13
+    + Math.max(0, ramOcRatio - 1) * 34 + Math.max(0, ramSticks - 2) * 1.6
+    + fanlessDelta * .7 - (glassOff ? 2 : 0)))) : 0;
+  const ramStability = rams.length ? Math.round(Math.max(5, Math.min(100,
+    100 - Math.max(0, ramOcRatio - 1) * 190 - Math.max(0, ramTemp - 58) * 1.4
+    - (ramSticks >= 4 && ramOcRatio > 1 ? 8 : 0)
+    - (new Set(rams.map((r) => r.ratedSpeed)).size > 1 && ramOcRatio > 1 ? 5 : 0)))) : 0;
 
   // compatibilità
   const errors = [], warns = [];
@@ -1860,6 +1965,14 @@ function analyze() {
   else if (state.mount === 'vertical' && gap < 30) warns.push(`GPU verticale a ~${gap}mm dal pannello: temperature più alte`);
   if (psuWatts && headroom >= 0 && headroom < 25) warns.push(`margine alimentatore basso (${headroom}%)`);
   if (ramGB && ramGB < 16) warns.push(`${ramGB}GB RAM: sotto i 16GB consigliati`);
+  if (rams.length > 1 && new Set(rams.map((r) => r.speed)).size > 1)
+    warns.push(`kit RAM a frequenze diverse: tutti girano a ${ramSpeed} MT/s (il kit più lento)`);
+  rams.forEach((r, i) => {
+    if (r.setSpeed > r.ratedSpeed && ramSpeed > r.ratedSpeed) warns.push(`RAM kit ${i + 1}: overclock ${ramSpeed}/${r.ratedSpeed} MT/s oltre XMP · ~${ramVoltage}V · ~${ramTemp}°C · stabilità stimata ${ramStability}/100`);
+    if (!r.xmp && r.setSpeed > r.speed) warns.push(`RAM kit ${i + 1}: XMP spento, limitata a ${r.speed} MT/s JEDEC`);
+  });
+  if (ramStability && ramStability < 70) warns.push(`RAM instabile stimata (${ramStability}/100): testa MemTest86, valuta tensione/timing o scendi di frequenza`);
+  else if (ramTemp >= 60) warns.push(`RAM ~${ramTemp}°C: sopra i 60°C l'overclock RAM perde stabilità`);
   if (vramUse > 112) warns.push('VRAM satura a questa risoluzione/dettagli');
   if (wearMax >= 80) warns.push(`archiviazione usurata al ${wearMax}%: velocità effettiva e 1% low ne risentono`);
   if (cpuTemp > 90) warns.push(`CPU ~${cpuTemp}°C: throttling termico, FPS ridotti`);
@@ -1898,7 +2011,7 @@ function analyze() {
       : headroom <= 80 ? 96 : 90) + (psuEff - .85) * 60))) : 30;
   const ramScore = Math.round(Math.max(0, Math.min(100,
     (ramGB >= 32 ? 42 : ramGB >= 16 ? 36 : ramGB >= 8 ? 20 : 8)
-    + (ramSticks >= 2 ? 26 : 6) + Math.min(32, (ramSpeed / 6400) * 32))));
+    + (ramSticks >= 2 ? 26 : 6) + Math.min(32, (ramSpeed / 6400) * 32) - Math.max(0, 85 - ramStability) * .25)));
   const balanceBuild = est.cpuFps && est.gpuFps
     ? Math.round(Math.max(35, Math.min(100, 100 - Math.abs(Math.log2(est.cpuFps / est.gpuFps)) * 30))) : 60;
   const compatScore = errors.length ? Math.max(0, 45 - errors.length * 18) : Math.max(55, 100 - warns.length * 7);
@@ -1928,8 +2041,8 @@ function analyze() {
       note: `efficienza ~${Math.round(psuEff * 100)}%: ~${psuWasteW}W sprecati in calore; margine sano 25–80% (transienti GPU)` },
     { label: 'archiviazione', score: storageScore, value: storages.length ? `${storages.map((d) => d.type).join('+')} · usura max ${wearMax}%` : '—',
       note: wearMax >= 55 ? 'usura alta: 1% low e streaming texture ne risentono nel modello' : 'usura sotto controllo' },
-    { label: 'RAM', score: ramScore, value: `${ramGB}GB · ${ramSticks} banchi · ${ramSpeed} MT/s`,
-      note: 'dual channel e velocità contano su 1% low' },
+    { label: 'RAM', score: ramScore, value: `${ramGB}GB · ${ramSticks} banchi · ${ramSpeed} MT/s · ~${ramTemp}°C · stabilità ${ramStability}/100`,
+      note: ramOcRatio > 1.001 ? `overclock oltre XMP (+${Math.round((ramOcRatio-1)*100)}%, ~${ramVoltage}V): temperatura e instabilità entrano in FPS/1% low` : 'tutti i kit girano alla frequenza del più lento; dual channel e velocità contano su 1% low' },
     { label: 'equilibrio CPU/GPU', score: balanceBuild, value: `${est.bound} · CPU ${Math.round(est.cpuFps)} / GPU ${Math.round(est.gpuFps)} fps potenziali`,
       note: 'rapporto reale in questo gioco/risoluzione: lontano da 1 = soldi sprecati da un lato' },
     { label: 'compatibilità', score: compatScore, value: errors.length ? errors.length + ' errori' : 'ok',
@@ -1941,7 +2054,7 @@ function analyze() {
     buildScore, scoreFactors, requiredCfm, throughput: Math.round(throughput),
     fanPressure: +fanPressure.toFixed(2), noiseDb, noiseParts, psuEff, psuLoad: +psuLoad.toFixed(2), psuWasteW, pressureType, fanDetail,
     thermalScore, noiseScore,
-    ramGB, ramSticks, ramSpeed, intakeCfm: Math.round(intakeCfm), exhaustCfm: Math.round(exhaustCfm),
+    ramGB, ramSticks, ramSpeed, ramTemp, ramVoltage, ramStability, ramOcRatio: +ramOcRatio.toFixed(3), intakeCfm: Math.round(intakeCfm), exhaustCfm: Math.round(exhaustCfm),
     caseFanCount, coolerFans, gpuFans, airflowScore, gap, gpuTempDelta,
     cpuFt, gpuFt, fps, bound, uncertainty, low1, low01,
     totalWatts, psuWatts, headroom, gpuTemp, cpuTemp, vramUse, bandwidth, wearMax,
@@ -2829,7 +2942,7 @@ async function loadBuilds() {
   render(data.builds || []);
 }
 function currentBuildData() {
-  return { sel: state.sel, extras: state.extras, mount: state.mount, fanGroups: state.fanGroups, wear: state.wear, game: $('#gameSelect').value, rgb: state.rgb, custom: state.custom,
+  return { sel: state.sel, extras: state.extras, ramConfig: state.ramConfig, mount: state.mount, fanGroups: state.fanGroups, wear: state.wear, game: $('#gameSelect').value, rgb: state.rgb, custom: state.custom,
     workshop: { on: !!state.workshopOn, glassOff: !!state.glassOff,
       removed: (state.removedParts || []).map((d) => d && d.id).filter(Boolean) } };
 }
@@ -2840,6 +2953,7 @@ function applyBuild(d) {
   state.mount = d.mount || 'horizontal';
   state.fanGroups = d.fanGroups || state.fanGroups;
   state.wear = d.wear || {};
+  state.ramConfig = Array.isArray(d.ramConfig) ? d.ramConfig : [];
   if (d.rgb) state.rgb = { ...state.rgb, ...d.rgb, zones: { ...state.rgb.zones, ...(d.rgb.zones || {}) } };
   if (d.custom) state.custom = { ...state.custom, ...d.custom };
   if (window.__ratioSyncCustomUI) window.__ratioSyncCustomUI();
