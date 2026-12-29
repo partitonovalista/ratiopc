@@ -2709,3 +2709,42 @@ body.fs-open .cookie{display:none!important}
   .cookie-text{font-size:.9rem}
   .cookie-actions .pill{flex:1 1 auto;min-height:46px;padding:.55rem .8rem}
 }
+
+/* ===== v13: advanced non tagliata desktop+mobile, basic invariata ===== */
+body[data-mode="advanced"] main{max-width:1280px;width:100%}
+body[data-mode="advanced"] .hero{max-width:100%;overflow-x:clip}
+body[data-mode="advanced"] .hero-grid{
+  width:100%;max-width:100%;min-width:0;
+  grid-template-columns:minmax(0,1.05fr) minmax(360px,.95fr);
+  gap:clamp(2rem,4vw,3.5rem);align-items:center;
+}
+body[data-mode="advanced"] .hero-copy,
+body[data-mode="advanced"] .hero-visual{min-width:0;max-width:100%}
+body[data-mode="advanced"] .hero h1{font-size:clamp(3rem,5.2vw,5rem);max-width:13ch}
+body[data-mode="advanced"] .hero-sub{max-width:38rem}
+body[data-mode="advanced"] .dash{width:100%;max-width:100%;padding:1.6rem}
+body[data-mode="advanced"] .hero-chip.air{inset-inline-end:.75rem;top:-1rem}
+body[data-mode="advanced"] .hero-chip.compat{inset-inline-start:.75rem;bottom:-1rem}
+body[data-mode="advanced"] .hero-chip.frame{inset-inline-end:.75rem;bottom:-1rem}
+body[data-mode="advanced"] .panel{max-width:100%}
+@media(max-width:1024px){
+  body[data-mode="advanced"] .hero-grid{grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:2rem}
+  body[data-mode="advanced"] .hero h1{font-size:clamp(2.8rem,6vw,4.2rem)}
+}
+@media(max-width:900px){
+  body[data-mode="advanced"] .hero-grid{grid-template-columns:minmax(0,1fr);gap:2.2rem}
+  body[data-mode="advanced"] .hero-visual{width:100%;max-width:620px;margin-inline:auto}
+  body[data-mode="advanced"] .hero-chip{display:none}
+  body[data-mode="advanced"] .hero h1{max-width:14ch}
+}
+@media(max-width:640px){
+  body[data-mode="advanced"] main{padding-inline:1rem}
+  body[data-mode="advanced"] .hero{padding-top:2rem}
+  body[data-mode="advanced"] .hero h1{font-size:clamp(2.55rem,13vw,3.5rem)}
+  body[data-mode="advanced"] .dash{padding:1.2rem;border-radius:22px;transform:none}
+  body[data-mode="advanced"] .hero-visual:hover .dash{transform:translateY(-3px)}
+  body[data-mode="advanced"] .dash-fps b{font-size:clamp(3.2rem,16vw,4.2rem)}
+  body[data-mode="advanced"] .dash-row{grid-template-columns:2.4rem minmax(0,1fr) 4rem;gap:.6rem}
+  body[data-mode="advanced"] .hero-badge{white-space:normal;line-height:1.35}
+  body[data-mode="advanced"] .steps{gap:.45rem}
+}
