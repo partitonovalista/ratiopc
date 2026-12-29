@@ -1368,13 +1368,13 @@ function buildFanConfig() {
 // riferimento; hardware diverso scala con rapporti reali (IPC/core/cache,
 // potenza GPU, RAM), poi preset/risoluzione/upscaling/RT e throttling termico.
 const GAME_PROFILES = [
-  [/warzone|modern warfare|black ops/i, { cpu: 114, gpu: 138, cap: 320, rt: .55 }],
+  [/warzone|modern warfare|black ops/i, { cpu: 118, gpu: 140, cap: 320, rt: .55 }],
   [/counter-strike|cs2/i, { cpu: 215, gpu: 340, cap: 850, rt: .8 }],
   [/valorant/i, { cpu: 310, gpu: 470, cap: 1000, rt: .85 }],
   [/fc 26|fifa|efootball/i, { cpu: 106, gpu: 185, cap: 240, rt: .8 }],
-  [/cyberpunk/i, { cpu: 96, gpu: 62, cap: 260, rt: .34 }],
+  [/cyberpunk/i, { cpu: 96, gpu: 68, cap: 260, rt: .36 }],
   [/alan wake|black myth|stalker|ark:|assassin|shadows/i, { cpu: 88, gpu: 58, cap: 220, rt: .42 }],
-  [/hogwarts/i, { cpu: 86, gpu: 76, cap: 240, rt: .5 }],
+  [/hogwarts/i, { cpu: 86, gpu: 70, cap: 240, rt: .5 }],
   [/fortnite/i, { cpu: 152, gpu: 172, cap: 420, rt: .55 }],
   [/apex|overwatch|rainbow six|rocket league/i, { cpu: 190, gpu: 240, cap: 600, rt: .75 }],
   [/battlefield/i, { cpu: 102, gpu: 105, cap: 320, rt: .55 }],
@@ -1388,53 +1388,85 @@ function gameProfile(game) {
   const cd = game.cpuDemand || 60, gd = game.gpuDemand || 60;
   return {
     cpu: Math.max(52, 205 - cd * 1.35),          // demand 35→158, 65→117, 85→90, 95→77
-    gpu: Math.max(48, 285 - gd * 2.25),          // demand 35→206, 60→150, 90→82, 100→60
+    gpu: Math.max(50, 300 - gd * 2.3),           // demand 35→220, 60→162, 90→93, 100→70
     cap: gd <= 45 ? 650 : gd <= 65 ? 420 : gd <= 85 ? 320 : 240,
     rt: .55,
   };
 }
 function cpuPerf(cpu) {
   if (!cpu) return .25;
-  // score catalogo ancorato: i7-6700=300. Esponente <1: i thread extra oltre
-  // 8 e gli score sintetici non scalano 1:1 nei giochi.
-  let perf = Math.pow(Math.max(40, cpu.score || 200) / 300, .82);
-  perf *= .92 + Math.min(16, cpu.threads || 4) / 16 * .13;      // 8T≈.985, 16T=1.05
-  perf *= .96 + Math.min(6, cpu.boost || 3.5) / 6 * .07;        // boost reale
-  if (/x3d/i.test(cpu.name)) perf *= 1.07;                       // cache 3D nei giochi
-  if (/threadripper/i.test(cpu.name)) perf *= .8;                // tanti core, gaming no
-  if ((cpu.cores || 4) <= 2) perf *= .82;
-  return Math.max(.12, Math.min(3.4, perf));
+  // score catalogo ancorato: i7-6700=300 -> perf 1. Esponente .72: gli score
+  // sintetici/multicore non scalano 1:1 nei giochi. Correzioni per generazione
+  // (IPC reale): Ryzen 3000 e Intel 9/10/11 gen rendono meno dello score,
+  // la cache X3D rende di piu' nei giochi a parita' di score.
+  let perf = Math.pow(Math.max(40, cpu.score || 200) / 300, .72);
+  perf *= .94 + Math.min(16, cpu.threads || 4) / 16 * .11;      // 8T≈.995, 16T=1.05
+  perf *= .97 + Math.min(6, cpu.boost || 3.5) / 6 * .05;        // boost reale
+  const n = cpu.name || '';
+  if (/x3d/i.test(n)) perf *= 1.1;                               // cache 3D nei giochi
+  if (/threadripper/i.test(n)) perf *= .78;                      // tanti core, gaming no
+  if (/ryzen [3579] 3\d{3}/i.test(n)) perf *= .88;               // Zen2: IPC minore
+  else if (/ryzen [3579] 5\d{3}/i.test(n) && !/x3d/i.test(n)) perf *= .96;
+  if (/core i[3579]-(9|10|11)\d{3}/i.test(n)) perf *= .92;       // Skylake+++ IPC
+  if ((cpu.cores || 4) <= 2) perf *= .8;
+  else if ((cpu.threads || 8) <= 6) perf *= .95;                 // 6 thread soffrono nei giochi moderni
+  return Math.max(.12, Math.min(3.1, perf));
 }
 function gpuPerf(gpu) {
   if (!gpu) return .2;
-  // Normalizzazione per chip reale: una 5080 AIB non supera una 5090 FE.
-  const CHIP = [[/5090/,1100],[/5080/,880],[/5070 ti/,780],[/5070/,700],[/5060 ti/,560],[/5060/,480],
-    [/4090/,980],[/4080 super/,850],[/4080/,820],[/4070 ti super/,760],[/4070 ti/,720],
-    [/4070 super/,680],[/4070/,620],[/4060 ti/,500],[/4060/,440],[/3090/,700],[/3080/,620],
-    [/3070 ti/,560],[/3070/,520],[/3060 ti/,470],[/3060/,400],[/2080 ti/,600],[/2070 super/,520],
-    [/2070/,470],[/2060 super/,430],[/2060/,380],[/1660 super/,330],[/1660/,300],
-    [/9070 xt/,800],[/9070/,720],[/7900 xtx/,850],[/7900 xt/,780],[/7800 xt/,650],
-    [/7700 xt/,560],[/7600/,430],[/6900 xt/,680],[/6800 xt/,620],[/6700 xt/,500],[/6600/,380]];
-  const hit = CHIP.find(([re]) => re.test((gpu.name || '').toLowerCase()));
-  const eff = hit ? hit[1] : (gpu.score > 1000 ? 1000 + (gpu.score - 1000) * .25 : (gpu.score || 300));
-  let perf = Math.pow(Math.max(50, eff) / 520, 1.28);           // 2070S=1, 5090≈2.6
-  if (/rtx 50/i.test(gpu.name)) perf *= 1.04;                    // architettura recente
-  if (/gtx 1[06]|gtx 9/i.test(gpu.name)) perf *= .92;
-  return Math.max(.08, Math.min(3.2, perf));
+  // Perf raster REALE relativa a RTX 2070 Super = 1.00 (medie benchmark
+  // 1440p/4K tipo TechPowerUp/Hardware Unboxed), normalizzata per chip:
+  // una AIB non cambia classe (4090 AIB = 4090 FE +~2%, non +22% di score).
+  // Prima: 3070 = 2070S identiche e 4070 solo +25%: upgrade invisibili.
+  const CHIP = [
+    [/5090/,3.25],[/5080/,2.45],[/5070 ti/,2.12],[/5070/,1.82],[/5060 ti/,1.42],[/5060/,1.28],
+    [/4090/,2.72],[/4080 super/,2.38],[/4080/,2.28],[/4070 ti super/,2.05],[/4070 ti/,1.92],
+    [/4070 super/,1.78],[/4070/,1.62],[/4060 ti/,1.25],[/4060/,1.12],
+    [/3090 ti/,1.82],[/3090/,1.72],[/3080 ti/,1.62],[/3080/,1.55],[/3070 ti/,1.38],[/3070/,1.28],
+    [/3060 ti/,1.18],[/3060/,0.95],[/3050/,0.72],
+    [/2080 ti/,1.28],[/2080 super/,1.12],[/2080/,1.06],[/2070 super/,1.0],[/2070/,0.92],
+    [/2060 super/,0.88],[/2060/,0.78],[/1660 ti/,0.66],[/1660 super/,0.64],[/1660/,0.6],[/1650 super/,0.52],
+    [/9070 xt/,2.18],[/9070/,1.95],[/9060 xt/,1.35],
+    [/7900 xtx/,2.28],[/7900 xt/,2.05],[/7900 gre/,1.85],[/7800 xt/,1.68],[/7700 xt/,1.38],
+    [/7600 xt/,1.08],[/7600/,0.98],
+    [/6950 xt/,1.82],[/6900 xt/,1.72],[/6800 xt/,1.58],[/6800/,1.42],[/6750 xt/,1.3],
+    [/6700 xt/,1.22],[/6650 xt/,0.95],[/6600 xt/,0.9],[/6600/,0.82],
+    [/b580/,1.08],[/b570/,0.92],[/a770/,1.0],[/a750/,0.85],
+  ];
+  const name = (gpu.name || '').toLowerCase();
+  const hit = CHIP.find(([re]) => re.test(name));
+  // fallback dallo score catalogo (2070S=520): esponente 1.38 decomprime la
+  // scala schiacciata in alto (1060 260->0.38, 6700XT 620->1.27, 7800XT 760->1.69)
+  let perf = hit ? hit[1] : Math.pow(Math.max(60, Math.min(1000, gpu.score || 300)) / 520, 1.38);
+  if (/\boc\b|overclock/.test(name)) perf *= 1.02;               // AIB OC: +2% reale
+  if (/gtx 1[06]|gtx 9/.test(name)) perf *= .94;                 // driver/architettura vecchia
+  return Math.max(.08, Math.min(3.4, perf));
 }
-function ramFactor(rams) {
-  if (!rams.length) return .85;
+function ramFactor(rams, cpu) {
+  if (!rams.length) return .82;
   const gb = rams.reduce((s, r) => s + r.capacity, 0);
   const sticks = rams.reduce((s, r) => s + r.sticks, 0);
   const speed = Math.min(...rams.map((r) => r.speed || 2666));
   const cl = Math.max(...rams.map((r) => r.cl || 16));
   const latencyNs = cl * 2000 / speed;                           // CL16/2666=12ns
-  let f = .94 + Math.min(3600, speed) / 3600 * .07;              // 2666→.992, 3600+→1.01
-  if (speed > 4000) f += Math.min(.045, (speed - 4000) / 40000); // DDR5 6000→+5%
-  f *= Math.max(.96, Math.min(1.03, 12 / Math.max(8, latencyNs) * .03 + .97));
-  if (sticks === 1) f *= .9;                                     // single channel
-  if (gb < 16) f *= .93; else if (gb < 12) f *= .88;
-  return Math.max(.8, Math.min(1.1, f));
+  // sensibilita' alla RAM: alta su CPU vecchie/senza cache grande, bassa su X3D
+  const sens = cpu && /x3d/i.test(cpu.name || '') ? .5 : 1;
+  let f = 1 + Math.log2(Math.max(1600, speed) / 2666) * .045 * sens; // 3200:+1.2%, DDR5-6000:+5.3%
+  f *= Math.max(.98, Math.min(1.02, 1 + (12 - latencyNs) * .004 * sens));
+  if (sticks === 1) f *= .88;                                    // single channel: -12% CPU-bound
+  else if (sticks === 3) f *= .97;                               // flex mode
+  else if (sticks >= 4) f *= .99;                                // command rate
+  if (gb < 8) f *= .82; else if (gb < 12) f *= .88;
+  else if (gb < 16) f *= .94; else if (gb >= 32) f *= 1.01;
+  return Math.max(.72, Math.min(1.12, f));
+}
+// Pipeline CPU->GPU: il frame time reale non e' min(cpu,gpu) secco (upgrade
+// GPU a CPU-bound = zero guadagno, falso) ne' la somma (troppo pessimista):
+// soft-min p=6. Bilanciato: ~89% del minore; uno domina: tende al minore ma
+// l'altro continua a contare un po', come nei benchmark reali.
+function combineFps(cpuFps, gpuFps) {
+  const p = 6;
+  return Math.pow(Math.pow(cpuFps, -p) + Math.pow(gpuFps, -p), -1 / p);
 }
 function estimateFps(o) {
   if (o && o.missingEssential) {
@@ -1445,39 +1477,57 @@ function estimateFps(o) {
       low1: 0, low01: 0, cap: 0, vramRatio: 0, uncertainty: 0 };
   }
   const prof = gameProfile(o.game);
-  const preset = { competitive: [1.1, 1.55], low: [1.07, 1.42], medium: [1.03, 1.2],
+  const preset = { competitive: [1.1, 1.5], low: [1.07, 1.38], medium: [1.03, 1.18],
     high: [1, 1], ultra: [.96, .76] }[o.preset || 'high'] || [1, 1];
-  const upscale = { off: 1, quality: 1.52, balanced: 1.78, performance: 2.05,
-    ultra: 2.4 }[o.upscale || 'off'] || 1;
-  let cpuFps = prof.cpu * cpuPerf(o.cpu) * ramFactor(o.rams) * preset[0];
+  // DLSS/FSR senza frame generation: guadagno reale GPU-bound per qualita'
+  const upscale = { off: 1, quality: 1.42, balanced: 1.62, performance: 1.88,
+    ultra: 2.25 }[o.upscale || 'off'] || 1;
+  let cpuFps = prof.cpu * cpuPerf(o.cpu) * ramFactor(o.rams, o.cpu) * preset[0];
   cpuFps *= Math.pow(o.resFactor, -.04);                         // a 4K la CPU pesa poco meno
-  let gpuFps = prof.gpu * gpuPerf(o.gpu) * preset[1] * upscale;
-  gpuFps /= Math.pow(o.resFactor, .9);                           // pixel reali
+  // scaling GPU compresso a bassa risoluzione (overhead driver/CPU): la
+  // perf relativa 1440p/4K non si trasferisce intera a 1080p/720p
+  const resScale = o.resFactor < 1 ? .8 : o.resFactor < 1.4 ? .88 : 1;
+  let gpuFps = prof.gpu * Math.pow(gpuPerf(o.gpu), resScale) * preset[1] * upscale;
+  gpuFps /= Math.pow(o.resFactor, .78);                          // pixel + costi fissi: 1440p /1.57, 4K /2.95
   if (o.rt) {
     const arch = /rtx 50/i.test(o.gpu?.name || '') ? 1.35 : /rtx 40/i.test(o.gpu?.name || '') ? 1.25
       : /rtx 30/i.test(o.gpu?.name || '') ? 1.1 : /rtx/i.test(o.gpu?.name || '') ? 1
       : /rx 7|rx 9/i.test(o.gpu?.name || '') ? .9 : .55;
     gpuFps *= Math.min(.85, prof.rt * arch);
-    cpuFps *= .93;
+    cpuFps *= .93;                                               // BVH/scene RT sulla CPU
   }
-  // VRAM insufficiente: stutter e calo reale, non solo warning
-  const vramNeed = (o.game.vram || 6) * Math.pow(o.resFactor, .45) * (o.preset === 'ultra' ? 1.15 : 1);
+  // VRAM insufficiente: calo medio contenuto, stutter forte sui low (sotto).
+  // Il fabbisogno catalogo e' allocazione, non minimo: fattore .88, e
+  // l'upscaling renderizza a risoluzione minore -> meno VRAM.
+  const vramNeed = (o.game.vram || 6) * .88 * Math.pow(o.resFactor, .35)
+    * (o.preset === 'ultra' ? 1.1 : 1) / Math.sqrt(upscale);
   const vramRatio = o.gpu ? vramNeed / Math.max(2, o.gpu.vram || 8) : 1;
-  if (vramRatio > 1) gpuFps *= Math.max(.55, 1 - (vramRatio - 1) * .45);
-  // throttling termico calcolato da case/ventole/dissipatore/montaggio
+  if (vramRatio > 1) gpuFps *= Math.max(.78, 1 - (vramRatio - 1) * .22);
+  // throttling termico da case/ventole/dissipatore/montaggio (analyze)
   cpuFps *= o.cpuThrottle ?? 1;
   gpuFps *= o.gpuThrottle ?? 1;
-  // cap motore gioco, poi throttling: anche al cap il calore deve vedersi
-  let fps = Math.min(cpuFps, gpuFps, prof.cap) *
-    Math.min(o.cpuThrottle ?? 1, o.gpuThrottle ?? 1) ** .5;
-  fps = Math.max(8, fps);
-  const bound = cpuFps < gpuFps * .9 ? 'cpu' : gpuFps < cpuFps * .9 ? 'gpu' : 'balanced';
+  // PSU sotto fabbisogno: non "piu' lento" ma instabile/shutdown sotto
+  // transienti -> penalita' dichiarata su media e low, errore in compatibilita'
+  const psuFactor = o.psuFactor ?? 1;
+  let fps = Math.min(combineFps(cpuFps, gpuFps), prof.cap) * psuFactor;
+  // storage molto usurato: streaming texture piu' lento, effetto piccolo sulla media
+  const wear = o.wearMax || 0;
+  if (wear > 70) fps *= 1 - (wear - 70) * .001;                  // 100% -> -3%
+  fps = Math.max(3, fps); // floor basso: a 4K RT ultra 4 vs 7 fps e una differenza vera
+  const bound = cpuFps < gpuFps * .92 ? 'cpu' : gpuFps < cpuFps * .92 ? 'gpu' : 'balanced';
   let lowRatio = bound === 'cpu' ? .8 : bound === 'gpu' ? .87 : .84;
   if ((o.cpu?.threads || 8) <= 4) lowRatio -= .06;
-  if (vramRatio > 1) lowRatio -= Math.min(.12, (vramRatio - 1) * .15);
+  else if ((o.cpu?.threads || 8) <= 6) lowRatio -= .03;
+  if (vramRatio > 1) lowRatio -= Math.min(.14, (vramRatio - 1) * .16);
   if ((o.cpuThrottle ?? 1) < .98 || (o.gpuThrottle ?? 1) < .98) lowRatio -= .03;
-  const low1 = fps * Math.max(.6, lowRatio);
-  const low01 = fps * Math.max(.45, lowRatio - .15);
+  if (wear >= 80) lowRatio -= .06; else if (wear >= 55) lowRatio -= .03;
+  if (psuFactor < 1) lowRatio -= .05;
+  const ramGb = (o.rams || []).reduce((s, r) => s + r.capacity, 0);
+  const ramSticks = (o.rams || []).reduce((s, r) => s + r.sticks, 0);
+  if (ramSticks === 1) lowRatio -= .04;
+  if (ramGb && ramGb < 16) lowRatio -= .04;
+  const low1 = fps * Math.max(.55, lowRatio);
+  const low01 = fps * Math.max(.42, lowRatio - .15);
   return { fps, cpuFps, gpuFps, cpuFt: 1000 / cpuFps, gpuFt: 1000 / gpuFps,
     bound, low1, low01, cap: prof.cap, vramRatio,
     uncertainty: bound === 'balanced' ? .1 : .08 };
@@ -1561,14 +1611,14 @@ function analyze() {
     const f = byId('fans', g.fanId); if (!f || g.qty <= 0) continue;
     const grille = kase && kase.grilles ? kase.grilles[g.position] : false;
     const p = Math.pow((f.rpm || 1500) / 1500, 2) * Math.pow(120 / (f.size || 120), 1.4) * 1.55; // mmH2O stimati
-    const dba = 16 + 13 * Math.log2(Math.max(600, f.rpm || 1500) / 600) + (f.size >= 140 ? -2 : 0);
+    const dba = 16 + 13 * Math.log2(Math.max(600, f.rpm || 1500) / 600) + (f.size >= 140 ? -2 : 0) - 6; // curva gaming ~75% rpm
     pressureSum += p * g.qty * (grille ? 1 : 0.62);
     noisePow += g.qty * Math.pow(10, dba / 10);
     fanDetail.push({ name: f.name, qty: g.qty, position: g.position, direction: g.direction,
       cfm: f.cfm, rpm: f.rpm, size: f.size, pressure: +p.toFixed(2), dba: Math.round(dba), grille: !!grille });
   }
   const fanPressure = caseFanCount ? pressureSum / caseFanCount : 0;
-  const noiseDb = noisePow ? Math.round(10 * Math.log10(noisePow)) : 0;
+  const caseNoiseDb = noisePow ? 10 * Math.log10(noisePow) : 0;
   const flow = Math.min(1, (intakeCfm + exhaustCfm) / 260);
   let airflowScore = Math.round(100 * flow * (.45 + .35 * balance + .2 * meshFrac));
   if (!caseFanCount) airflowScore = Math.min(airflowScore, 12);
@@ -1596,16 +1646,32 @@ function analyze() {
     + (gpuRemoved ? 0 : gpus.reduce((s, g) => s + g.tdp, 0)) + 90;
   const psuWatts = psuRemoved ? 0 : allSelected('psus').reduce((s, p) => s + p.watts, 0);
   const headroom = psuWatts ? Math.round((psuWatts / totalWatts - 1) * 100) : 0;
-  const caseHeat = (totalWatts / 450) * (1 - airflowScore / 130); // aria interna calda
-  // dissipatore sul tavolo: capacita quasi nulla -> CPU in protezione termica
-  const coolerCap = coolerRemoved ? 25 : (cooler ? (cooler.tdpRating || 150) : 95);
-  const cpuLoad = cpu ? cpu.tdp / Math.max(25, coolerCap) : .6;
-  let cpuTemp = 34 + cpuLoad * 52 + caseHeat * 9
-    - (!coolerRemoved && cooler && cooler.type === 'aio' ? 6 : 0)
-    - Math.min(4, coolerFans * 1.5) - (glassOff ? 2 : 0);
-  const gpuCooler = gpu ? Math.min(1.25, .55 + (gpu.fans || 2) * .18 + (gpu.slots || 2) * .08) : .8;
-  let gpuTemp = 42 + (gpu ? gpu.tdp / 13 : 12) / gpuCooler + caseHeat * 8 + gpuTempDelta
-    - (glassOff ? 2 : 0);
+  // PSU: efficienza -> calore sprecato (in parte nel case) + rumore ventola
+  // a carico + instabilita' se sotto fabbisogno (transienti GPU inclusi)
+  const psuEff = /titanium/i.test(psu?.efficiency || '') ? .94
+    : /platinum/i.test(psu?.efficiency || '') ? .92
+    : /gold/i.test(psu?.efficiency || '') ? .90
+    : /bronze/i.test(psu?.efficiency || '') ? .85
+    : /silver/i.test(psu?.efficiency || '') ? .88 : .82;
+  const psuLoad = psuWatts ? totalWatts / psuWatts : 1;
+  const psuWasteW = Math.round(totalWatts * (1 / psuEff - 1));
+  const psuFactor = psuWatts && headroom < 0 ? .97 : 1; // instabilita', non lentezza: -3% e low peggiori
+  const formDelta = kase?.form === 'ITX' ? 4 : kase?.form === 'mATX' ? 2 : kase?.form === 'E-ATX' ? -1 : 0;
+  const fanlessDelta = caseFanCount === 0 ? 8 : caseFanCount === 1 ? 4 : 0;
+  const caseHeat = (totalWatts / 450) * (1 - airflowScore / 130) + psuWasteW / 900;
+  // CPU: watt gaming reali (non TDP pieno), capacita' dissipatore effettiva
+  // ~62% del rating marketing, hotspot X3D/Intel K, volume case, ventole
+  const coolerCap = coolerRemoved ? 18 : (cooler ? (cooler.tdpRating || 150) : 95) * .62;
+  const cpuGamingW = cpu ? Math.min(190, cpu.tdp * (/x3d/i.test(cpu.name) ? .72 : (cpu.cores || 4) >= 12 ? .8 : .85)) : 60;
+  const cpuLoad = cpuGamingW / Math.max(18, coolerCap);
+  let cpuTemp = 34 + cpuLoad * 46 + caseHeat * 7 + formDelta + fanlessDelta
+    + (cpu && /x3d/i.test(cpu.name) ? 9 : cpu && /core i[79]-\d+K/i.test(cpu.name) ? 4 : 0)
+    - (!coolerRemoved && cooler && cooler.type === 'aio' ? 5 : 0)
+    - Math.min(3, coolerFans) - (glassOff ? 2 : 0);
+  // GPU: salto termico ~sqrt(watt), dissipatore da ventole+slot, montaggio
+  const gpuCooler = .75 + (gpu?.fans || 2) * .12 + (gpu?.slots || 2) * .05;
+  let gpuTemp = 42 + (gpu ? 24 * Math.sqrt(gpu.tdp / 215) / gpuCooler : 14)
+    + caseHeat * 6 + gpuTempDelta + formDelta + fanlessDelta - (glassOff ? 2 : 0);
   cpuTemp = Math.round(Math.max(38, Math.min(102, cpuTemp)));
   gpuTemp = Math.round(Math.max(40, Math.min(96, gpuTemp)));
   if (coolerRemoved && cpu && !cpuRemoved) cpuTemp = Math.max(cpuTemp, 100);
@@ -1613,6 +1679,20 @@ function analyze() {
   let cpuThrottle = cpuTemp <= 90 ? 1 : Math.max(.84, 1 - (cpuTemp - 90) * .014);
   if (coolerRemoved && !missingEssential) cpuThrottle = Math.min(cpuThrottle, .55);
   const gpuThrottle = gpuTemp <= 83 ? 1 : Math.max(.85, 1 - (gpuTemp - 83) * .012);
+  // rumore TOTALE stimato: case + GPU + dissipatore + PSU, somma logaritmica.
+  // GPU/dissipatore salgono con temperatura e carico: piu' caldo = piu' rumoroso.
+  const gpuNoiseDb = gpuRemoved || !gpu ? 0
+    : 28 + 6 * Math.log2(Math.max(60, gpu.tdp) / 115) - ((gpu.fans || 2) - 2) * 1.5
+      + Math.max(0, gpuTemp - 70) * .35 + (state.mount === 'vertical' && gap < 30 ? 3 : 0);
+  const coolerNoiseDb = coolerRemoved || !cooler ? 0
+    : cooler.type === 'aio' ? 29 + cpuLoad * 7
+    : 27 + cpuLoad * 9 - Math.min(2, coolerFans - 1);
+  const psuNoiseDb = psuRemoved ? 0 : psuLoad < .45 ? 18 : Math.min(38, 22 + (psuLoad - .45) * 32);
+  const noiseParts = { case: Math.round(caseNoiseDb), gpu: Math.round(gpuNoiseDb),
+    cooler: Math.round(coolerNoiseDb), psu: Math.round(psuNoiseDb) };
+  const noiseDb = missingEssential ? 0 : Math.round(10 * Math.log10(
+    [caseNoiseDb, gpuNoiseDb, coolerNoiseDb, psuNoiseDb]
+      .reduce((sum, d) => sum + (d ? Math.pow(10, d / 10) : 0), 0)) + (glassOff ? 2 : 0));
 
   // RAM parziale sul tavolo: riduci i kit dall'ultimo, conservando
   // velocita/CL dei kit rimasti (togliere un banco non deve alzare gli FPS)
@@ -1629,16 +1709,16 @@ function analyze() {
     effRams = effRams.filter((r) => r.sticks > 0);
     if (!effRams.length) effRams = rams;
   }
+  const wearMax = storageRemoved ? 0
+    : storages.reduce((s, d) => Math.max(s, state.wear[d.id] || 0), 0);
   const est = estimateFps({ cpu, gpu, rams: effRams, game, resFactor, cpuThrottle, gpuThrottle,
-    missingEssential,
+    missingEssential, wearMax, psuFactor,
     preset: ($('#presetSelect') || {}).value || 'high',
     upscale: ($('#upscaleSelect') || {}).value || 'off',
     rt: !!($('#rtSelect') && $('#rtSelect').value === 'on') });
   const { cpuFt, gpuFt, fps, bound, uncertainty, low1, low01 } = est;
   const vramUse = Math.min(100, Math.round(est.vramRatio * 100));
   const bandwidth = ramSpeed ? Math.round(ramSpeed * 8 * Math.min(2, Math.max(1, ramSticks / 2)) / 100) / 10 : 0;
-  const wearMax = storageRemoved ? 0
-    : storages.reduce((s, d) => Math.max(s, state.wear[d.id] || 0), 0);
 
   // compatibilità
   const errors = [], warns = [];
@@ -1655,7 +1735,7 @@ function analyze() {
   else if (state.mount === 'vertical' && gap < 30) warns.push(`GPU verticale a ~${gap}mm dal pannello: temperature più alte`);
   if (psuWatts && headroom >= 0 && headroom < 25) warns.push(`margine alimentatore basso (${headroom}%)`);
   if (ramGB && ramGB < 16) warns.push(`${ramGB}GB RAM: sotto i 16GB consigliati`);
-  if (vramUse >= 100) warns.push('VRAM satura a questa risoluzione/dettagli');
+  if (vramUse > 112) warns.push('VRAM satura a questa risoluzione/dettagli');
   if (wearMax >= 80) warns.push(`archiviazione usurata al ${wearMax}%: velocità effettiva e 1% low ne risentono`);
   if (cpuTemp > 90) warns.push(`CPU ~${cpuTemp}°C: throttling termico, FPS ridotti`);
   if (gpuTemp > 83) warns.push(`GPU ~${gpuTemp}°C: throttling termico, FPS ridotti`);
@@ -1683,21 +1763,25 @@ function analyze() {
   const pressureScore = Math.round(100 * Math.min(1, fanPressure / 2.2));
   const thermalScore = Math.round(Math.max(0, Math.min(100,
     100 - Math.max(0, cpuTemp - 72) * 2.2 - Math.max(0, gpuTemp - 70) * 2.6)));
-  const noiseScore = noiseDb ? Math.round(Math.max(0, Math.min(100, 118 - noiseDb * 2.1))) : 60;
+  const noiseScore = noiseDb ? Math.round(Math.max(0, Math.min(100, (55 - noiseDb) / 23 * 100))) : 60; // 32dBA=100, 55dBA=0
   airflowScore = caseFanCount ? Math.round(
     flowScore * .38 + balanceScore * .2 + meshScore * .14 + pressureScore * .13 + thermalScore * .15
     - mountPenalty) : Math.min(airflowScore, 12);
   airflowScore = Math.max(0, Math.min(100, airflowScore + (glassOff ? 4 : 0)));
   const psuScore = psuWatts ? Math.round(Math.max(0, Math.min(100,
-    headroom < 0 ? 0 : headroom < 25 ? 45 + headroom : headroom <= 70 ? 100 : 92))) : 30;
+    (headroom < 0 ? 5 : headroom < 15 ? 40 + headroom : headroom < 25 ? 62 + headroom
+      : headroom <= 80 ? 96 : 90) + (psuEff - .85) * 60))) : 30;
   const ramScore = Math.round(Math.max(0, Math.min(100,
     (ramGB >= 32 ? 42 : ramGB >= 16 ? 36 : ramGB >= 8 ? 20 : 8)
     + (ramSticks >= 2 ? 26 : 6) + Math.min(32, (ramSpeed / 6400) * 32))));
-  const balanceBuild = est.bound === 'balanced' ? 96 : 78;
+  const balanceBuild = est.cpuFps && est.gpuFps
+    ? Math.round(Math.max(35, Math.min(100, 100 - Math.abs(Math.log2(est.cpuFps / est.gpuFps)) * 30))) : 60;
   const compatScore = errors.length ? Math.max(0, 45 - errors.length * 18) : Math.max(55, 100 - warns.length * 7);
-  const storageScore = Math.round(100 - wearMax * 0.55);
-  let buildScore = Math.round(compatScore * .24 + thermalScore * .18 + airflowScore * .16
-    + psuScore * .12 + ramScore * .1 + balanceBuild * .12 + storageScore * .08);
+  const storageBase = storages.length
+    ? Math.max(...storages.map((d) => d.type === 'nvme' ? 92 : d.type === 'sata-ssd' ? 78 : 45)) : 40;
+  const storageScore = Math.round(Math.max(5, storageBase - wearMax * 0.5));
+  let buildScore = Math.round(compatScore * .22 + thermalScore * .17 + airflowScore * .15
+    + psuScore * .11 + ramScore * .09 + balanceBuild * .12 + storageScore * .06 + noiseScore * .08);
   if (errors.length) buildScore = Math.min(buildScore, 49);
   const pressureType = intakeCfm > exhaustCfm * 1.12 ? 'positiva (meno polvere)'
     : exhaustCfm > intakeCfm * 1.12 ? 'negativa (più polvere)' : 'neutra';
@@ -1713,14 +1797,16 @@ function analyze() {
       note: 'da rpm e taglia catalogo: conta su mesh, filtri e radiatori' },
     { label: 'temperature / throttling', score: thermalScore, value: `CPU ~${cpuTemp}°C · GPU ~${gpuTemp}°C`,
       note: cpuThrottle < 1 || gpuThrottle < 1 ? 'throttling attivo: FPS ridotti nel modello' : 'nessun throttling stimato' },
-    { label: 'rumore stimato', score: noiseScore, value: noiseDb ? '~' + (noiseDb + (glassOff ? 2 : 0)) + ' dBA ventole case' + (glassOff ? ' (vetro tolto)' : '') : '—',
-      note: 'somma logaritmica da rpm/taglia; GPU e dissipatore esclusi' },
-    { label: 'alimentatore', score: psuScore, value: `${psuWatts}W · margine ${headroom}%`,
-      note: 'margine sano 25–70% sul fabbisogno stimato' },
+    { label: 'rumore stimato totale', score: noiseScore, value: noiseDb ? '~' + noiseDb + ' dBA' + (glassOff ? ' (vetro tolto)' : '') : '—',
+      note: `case ~${noiseParts.case} · GPU ~${noiseParts.gpu} · dissipatore ~${noiseParts.cooler} · PSU ~${noiseParts.psu} dBA, somma logaritmica` },
+    { label: 'alimentatore', score: psuScore, value: `${psuWatts}W · margine ${headroom}% · carico ${Math.round(psuLoad * 100)}%`,
+      note: `efficienza ~${Math.round(psuEff * 100)}%: ~${psuWasteW}W sprecati in calore; margine sano 25–80% (transienti GPU)` },
+    { label: 'archiviazione', score: storageScore, value: storages.length ? `${storages.map((d) => d.type).join('+')} · usura max ${wearMax}%` : '—',
+      note: wearMax >= 55 ? 'usura alta: 1% low e streaming texture ne risentono nel modello' : 'usura sotto controllo' },
     { label: 'RAM', score: ramScore, value: `${ramGB}GB · ${ramSticks} banchi · ${ramSpeed} MT/s`,
       note: 'dual channel e velocità contano su 1% low' },
-    { label: 'equilibrio CPU/GPU', score: balanceBuild, value: est.bound,
-      note: 'nessun componente deve aspettare l’altro in questo gioco' },
+    { label: 'equilibrio CPU/GPU', score: balanceBuild, value: `${est.bound} · CPU ${Math.round(est.cpuFps)} / GPU ${Math.round(est.gpuFps)} fps potenziali`,
+      note: 'rapporto reale in questo gioco/risoluzione: lontano da 1 = soldi sprecati da un lato' },
     { label: 'compatibilità', score: compatScore, value: errors.length ? errors.length + ' errori' : 'ok',
       note: warns.length ? warns.length + ' avvisi da leggere sopra' : 'nessun avviso' },
   ];
@@ -1728,7 +1814,7 @@ function analyze() {
   return {
     cpu, gpu, mobo, psu, kase, cooler, rams, storages, game, refresh,
     buildScore, scoreFactors, requiredCfm, throughput: Math.round(throughput),
-    fanPressure: +fanPressure.toFixed(2), noiseDb, pressureType, fanDetail,
+    fanPressure: +fanPressure.toFixed(2), noiseDb, noiseParts, psuEff, psuLoad: +psuLoad.toFixed(2), psuWasteW, pressureType, fanDetail,
     thermalScore, noiseScore,
     ramGB, ramSticks, ramSpeed, intakeCfm: Math.round(intakeCfm), exhaustCfm: Math.round(exhaustCfm),
     caseFanCount, coolerFans, gpuFans, airflowScore, gap, gpuTempDelta,
@@ -1813,7 +1899,7 @@ function update(skip3d) { if (!skip3d) sync3dSoon();
     ['punteggio build', a.buildScore + '/100'],
     ['CFM richiesti (ΔT 10°C)', a.requiredCfm + ' CFM'],
     ['pressione statica stimata', a.fanPressure ? a.fanPressure + ' mmH₂O' : '—'],
-    ['rumore ventole stimato', a.noiseDb ? '~' + a.noiseDb + ' dBA' : '—'],
+    ['rumore totale stimato', a.noiseDb ? '~' + a.noiseDb + ' dBA' : '—'],
     ['pressione interna', a.pressureType],
   ];
   $('#diagGrid').innerHTML = diag.map(([k, v]) => `<div class="diag"><span>${k}</span><b>${v}</b></div>`).join('');
