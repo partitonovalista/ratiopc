@@ -108,7 +108,7 @@ const FALLBACK_IT = {
   gpuTemp: 'temp. GPU stimata', cpuTemp: 'temp. CPU stimata',
   airflow: 'airflow', exploded: 'vista esplosa', fullscreen: 'schermo intero',
   workshop: 'officina', removeGlass: 'togli vetro', putGlass: 'rimetti vetro', workshopReset: 'rimetti tutto',
-  workshopHint: 'officina: click sinistro per prelevare un pezzo, trascinalo sul tavolo, tieni premuto il tasto destro per ruotarlo, rotella per avvicinare; riportalo vicino al case per rimetterlo a posto.',
+  workshopHint: 'officina: click sinistro per prelevare un pezzo, trascinalo sulla pedana di fianco al case, tieni premuto il tasto destro per ruotarlo, rotella per avvicinare; riportalo vicino al case per rimetterlo a posto.',
   csvProOnly: 'log CSV riservato a ratio. Pro', csvExport: 'esporta log CSV',
   rotateHint: 'trascina per ruotare · rotella o pinch per zoom',
   proTitle: 'ratio. pro', proInactive: 'passa a Pro', proActive: 'Pro attivo',
@@ -2000,7 +2000,7 @@ function analyze() {
   if (removedRam.length && ramSticks <= 0) errors.push('RAM rimossa: il PC non si avvia');
   else if (removedRam.length) warns.push(`RAM rimossa in parte: restano ${ramGB}GB su ${ramSticks} banchi`);
   if (coolerRemoved && !missingEssential) warns.push('dissipatore rimosso: CPU in throttling termico / protezione termica, FPS ridotti forte');
-  if (storageRemoved) warns.push('archiviazione rimossa: nessun disco di avvio sul tavolo dell’officina');
+  if (storageRemoved) warns.push('archiviazione rimossa: nessun disco di avvio sulla pedana dell’officina');
   if (glassOff) warns.push('vetro tolto: case aperto, più aria ma più polvere e rumore');
 
   // ---- punteggi con senso: fattori reali, spiegati uno per uno ----
@@ -2985,7 +2985,7 @@ function applyBuild(d) {
   update();
   if (state.workshopOn && Array.isArray(wsSaved.removed) && wsSaved.removed.length) {
     toast(t('workshop') + ': ' + wsSaved.removed.length
-      + ' pezzi erano sul tavolo: toglili di nuovo a mano', 'warn');
+      + ' pezzi erano sulla pedana: toglili di nuovo a mano', 'warn');
   }
 }
 
@@ -3587,6 +3587,22 @@ function init() {
     }
   });
   window.addEventListener('orientationchange', () => setTimeout(resizeViewerCanvas, 250));
+
+  // slider coerenti: --fill sempre sincronizzato col valore reale
+  const syncRangeFill = (el) => {
+    if (!el || el.type !== 'range') return;
+    const min = Number(el.min || 0), max = Number(el.max || 100), v = Number(el.value);
+    const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
+    el.style.setProperty('--fill', pct.toFixed(1) + '%');
+  };
+  const syncAllRangeFills = () => $$('input[type="range"]').forEach(syncRangeFill);
+  document.addEventListener('input', (e) => { if (e.target && e.target.type === 'range') syncRangeFill(e.target); }, true);
+  const syncRgbRangeLabels = () => {
+    const sp = document.getElementById('rgbSpeedVal');
+    const br = document.getElementById('rgbBrightVal');
+    if (sp) sp.textContent = Number(state.rgb.speed).toFixed(1) + '×';
+    if (br) br.textContent = Math.round(Number(state.rgb.brightness) * 100) + '%';
+  };
   // ---- RGB + personalizzazione componenti (advanced/Pro, anteprima immediata) ----
   const syncCustomUI = () => {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
@@ -3604,6 +3620,7 @@ function init() {
       ? 'anteprima 3d in tempo reale · salvato nella build'
       : 'personalizzazione completa con ratio. Pro · anteprima salvata nella build';
     $$('#customPanel input, #customPanel select, #customPanel button').forEach((el) => { el.disabled = !state.pro; });
+    syncRgbRangeLabels(); syncAllRangeFills();
   };
   window.__ratioSyncCustomUI = syncCustomUI;
   const applyCustom = (rebuild) => {
@@ -3620,6 +3637,7 @@ function init() {
     state.rgb.speed = Number($('#rgbSpeed').value);
     state.rgb.brightness = Number($('#rgbBright').value);
     $$('[data-rgb-zone]').forEach((el) => { state.rgb.zones[el.dataset.rgbZone] = el.checked; });
+    syncRgbRangeLabels();
     applyCustom(false);
   };
   ['rgbOn','rgbColor','gpuLogoColor','rgbEffect','rgbSpeed','rgbBright'].forEach((id) => {

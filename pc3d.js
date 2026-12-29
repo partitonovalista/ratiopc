@@ -12,7 +12,7 @@
  *   dispose()
  *   setAirflow(on), setExploded(pct 0..100), setAutoRotate(on), setRGB(on)
  *   setWorkshop(on), toggleGlass(), resetWorkshop(), getWorkshopState()
- *     officina: click preleva, trascina sul tavolo, destro tenuto ruota il
+ *     officina: click preleva, trascina sulla pedana, destro tenuto ruota il
  *     pezzo, rotella+destro avvicina, snap vicino al case rimonta.
  *     options.onWorkshopChange(state,msg): state.removed[] per ricalcoli.
  *   toggleFullscreen()                -> Promise<void>
@@ -720,67 +720,148 @@
     return g;
   }
 
-  // ---------- ventola (faccia +Z, rotore su asse Z) ----------
+  // ---------- ventola realistica (faccia +Z, rotore su asse Z) ----------
+  // Pale a falce estruse con passo vero, mozzo bombato con tappo/logo,
+  // anello esterno e razze statoriche dietro il rotore. Case: telaio
+  // quadrato arrotondato con foro circolare vero. GPU: niente telaio
+  // quadrato, solo incasso circolare nello shroud (style:'gpu').
+  function bladeGeometry(s) {
+    var sh = new T.THREE.Shape();
+    sh.moveTo(s * 0.155, -s * 0.055);
+    sh.bezierCurveTo(s * 0.27, -s * 0.10, s * 0.40, -s * 0.045, s * 0.455, s * 0.075);
+    sh.bezierCurveTo(s * 0.475, s * 0.14, s * 0.435, s * 0.225, s * 0.345, s * 0.245);
+    sh.bezierCurveTo(s * 0.26, s * 0.255, s * 0.185, s * 0.175, s * 0.155, s * 0.075);
+    sh.bezierCurveTo(s * 0.145, s * 0.03, s * 0.145, -s * 0.02, s * 0.155, -s * 0.055);
+    var geo = new T.THREE.ExtrudeGeometry(sh, {
+      depth: Math.max(1.6, s * 0.018), bevelEnabled: true,
+      bevelThickness: 0.7, bevelSize: 0.7, bevelSegments: 1, curveSegments: 14,
+    });
+    geo.translate(0, 0, -Math.max(1.6, s * 0.018) / 2);
+    return geo;
+  }
+  function roundedRectShape(w, h, r) {
+    var sh = new T.THREE.Shape(), x = -w / 2, y = -h / 2;
+    sh.moveTo(x + r, y);
+    sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r);
+    sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+    sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y);
+    return sh;
+  }
   function makeFan(size, opts) {
     opts = opts || {};
     var g = new T.THREE.Group();
     if (opts.name) g.name = opts.name;
-    var s = size || 120, half = s / 2, thick = 25;
+    var s = size || 120, half = s / 2;
+    var thick = opts.thick || 25;
+    var isGpu = opts.style === 'gpu';
     var frameMat = opts.frameMat || MAT.darkPlastic;
-    // telaio: 4 montanti + anello
-    [[0, half - 7, s, 14], [0, -half + 7, s, 14]].forEach(function (b) {
-      g.add(box(b[2], b[3], thick, frameMat, b[0], b[1], 0, true));
-    });
-    [[-half + 7, 0], [half - 7, 0]].forEach(function (b) {
-      g.add(box(14, s - 28, thick, frameMat, b[0], b[1], 0, true));
-    });
-    var ring = new T.THREE.Mesh(new T.THREE.TorusGeometry(half - 9, 5, 12, 48), frameMat);
-    ring.castShadow = true; g.add(ring);
-    // anello RGB
-    if (opts.rgb !== false) {
-      var rgb = new T.THREE.Mesh(new T.THREE.TorusGeometry(half - 4, 2.6, 10, 56), rgbMat(opts.rgbOffset, 2.2, opts.rgbZone || 'fans'));
+    var bladeMat = opts.bladeMat || mat(0x39434f, 0.42, 0.28, { side: T.THREE.DoubleSide });
+    var innerR = half - (isGpu ? 3 : 8);
+    if (isGpu) {
+      // incasso circolare: anello shroud + cavita' scura con lamelle dietro
+      var cavity = cyl(innerR, innerR, 3, mat(0x0b0e13, 0.7, 0.35), 0, 0, -thick / 2 + 2, 56);
+      cavity.rotation.x = Math.PI / 2; g.add(cavity);
+      for (var fi = 0; fi < 13; fi++) {
+        var fin = box(1.7, innerR * 1.72, 2.4, MAT.aluDark, -innerR + 6 + fi * (innerR * 2 - 12) / 12, 0, -thick / 2 + 4.5);
+        g.add(fin);
+      }
+      var lip = new T.THREE.Mesh(new T.THREE.TorusGeometry(innerR + 1.5, 3.4, 12, 64), frameMat);
+      lip.position.z = thick / 2 - 3; lip.castShadow = true; g.add(lip);
+      var lipIn = new T.THREE.Mesh(new T.THREE.TorusGeometry(innerR - 1, 1.7, 10, 64),
+        mat(0x2c343f, 0.38, 0.65));
+      lipIn.position.z = thick / 2 - 6; g.add(lipIn);
+    } else {
+      // telaio quadrato arrotondato con foro circolare vero (estruso)
+      var frameShape = roundedRectShape(s, s, Math.min(18, s * 0.14));
+      var hole = new T.THREE.Path();
+      hole.absarc(0, 0, innerR, 0, Math.PI * 2, true);
+      frameShape.holes.push(hole);
+      var frameGeo = new T.THREE.ExtrudeGeometry(frameShape, {
+        depth: thick - 4, bevelEnabled: true, bevelThickness: 2, bevelSize: 2,
+        bevelSegments: 1, curveSegments: 48,
+      });
+      frameGeo.translate(0, 0, -(thick - 4) / 2);
+      var frame = new T.THREE.Mesh(frameGeo, frameMat);
+      frame.castShadow = frame.receiveShadow = true;
+      g.add(frame);
+      // pads angolari antivibrazione + fori vite
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+        var pad = box(19, 19, 3.5, MAT.rubber, c[0] * (half - 11), c[1] * (half - 11), thick / 2 - 1, true);
+        g.add(pad);
+        var holeM = cyl(3.1, 3.1, 4.5, mat(0x05070a, 0.8, 0.1),
+          c[0] * (half - 11), c[1] * (half - 11), thick / 2 + 0.5, 18);
+        holeM.rotation.x = Math.PI / 2; g.add(holeM);
+      });
+    }
+    // anello RGB (solo dove ha senso: ventole case/cooler, non GPU)
+    if (opts.rgb !== false && !isGpu) {
+      var rgb = new T.THREE.Mesh(new T.THREE.TorusGeometry(innerR + 2.5, 2.4, 10, 64),
+        rgbMat(opts.rgbOffset, 2.2, opts.rgbZone || 'fans'));
       rgb.position.z = thick / 2 - 2;
       g.add(rgb);
       var rgb2 = rgb.clone();
       rgb2.position.z = -thick / 2 + 2;
       g.add(rgb2);
     }
-    // viti angolari
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
-      g.add(screw(c[0] * (half - 9), c[1] * (half - 9), thick / 2));
-    });
-    // rotore: mozzo + 9 pale
-    var rotor = new T.THREE.Group();
-    var hub = cyl(s * 0.19, s * 0.21, thick - 4, opts.bladeMat || MAT.plastic, 0, 0, 0);
-    hub.rotation.x = Math.PI / 2;
-    rotor.add(hub);
-    var sticker = plane(s * 0.3, s * 0.3, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: '', size: 44, bold: true, color: '#9aa7b4' }],
-        { w: 256, h: 256, bg: '#171c24', align: 'center', y: 140 }),
-      roughness: 0.6, transparent: true,
-    }), 0, 0, thick / 2 - 1);
-    rotor.add(sticker);
-    var bladeGeo = new T.THREE.BoxGeometry(s * 0.30, s * 0.20, 2.2);
-    // sagoma pala: sposta e ruota i vertici per effetto falce
-    var pos = bladeGeo.attributes.position;
-    for (var i = 0; i < pos.count; i++) {
-      var bx = pos.getX(i);
-      pos.setY(i, pos.getY(i) + bx * 0.55);
-      pos.setZ(i, pos.getZ(i) + bx * 0.10);
+    // razze statoriche dietro il rotore: hub -> anello, come nelle ventole vere
+    for (var st = 0; st < 4; st++) {
+      var spoke = box(innerR - s * 0.13, Math.max(4, s * 0.045), 3,
+        frameMat, (innerR + s * 0.13) / 2, 0, -thick / 2 + 5, true);
+      var sp = new T.THREE.Group();
+      sp.add(spoke); sp.rotation.z = st * Math.PI / 2 + 0.4;
+      g.add(sp);
     }
-    bladeGeo.computeVertexNormals();
-    for (var b2 = 0; b2 < 9; b2++) {
+    // rotore: mozzo bombato + tappo con logo + pale a falce con passo
+    var rotor = new T.THREE.Group();
+    rotor.name = 'fan-rotor';
+    var hubR = s * (isGpu ? 0.175 : 0.185);
+    var hub = cyl(hubR * 0.94, hubR, thick - 7, bladeMat, 0, 0, -1, 40);
+    hub.rotation.x = Math.PI / 2;
+    hub.castShadow = true;
+    rotor.add(hub);
+    var dome = new T.THREE.Mesh(new T.THREE.SphereGeometry(hubR * 0.96, 36, 18), bladeMat);
+    dome.scale.set(1, 1, 0.22);
+    dome.position.z = thick / 2 - 6.5;
+    dome.castShadow = true;
+    rotor.add(dome);
+    var capTex = canvasTex(256, 256, function (x, w, h) {
+      x.clearRect(0, 0, w, h);
+      x.beginPath(); x.arc(128, 128, 118, 0, Math.PI * 2);
+      x.fillStyle = opts.hubBg || '#171c24'; x.fill();
+      x.lineWidth = 7; x.strokeStyle = opts.hubRing || 'rgba(200,212,224,.5)'; x.stroke();
+      if (/ROG/i.test(opts.hubLabel || '')) drawRogEye(x, 128, 122, 132, '#d7dee6');
+      else {
+        x.fillStyle = '#c8d2dc'; x.textAlign = 'center';
+        x.font = '800 ' + (opts.hubLabel && opts.hubLabel.length > 7 ? 40 : 52) + 'px system-ui, sans-serif';
+        x.fillText(opts.hubLabel || 'ratio.', 128, 146);
+      }
+    });
+    var cap = new T.THREE.Mesh(new T.THREE.CircleGeometry(hubR * 0.82, 40),
+      new T.THREE.MeshStandardMaterial({ map: capTex, transparent: true, roughness: 0.45, metalness: 0.35 }));
+    cap.position.z = thick / 2 - 2.4;
+    rotor.add(cap);
+    var bladeGeo = bladeGeometry(s * (innerR / half) * 1.02);
+    var nBlades = opts.blades || (isGpu ? 11 : 9);
+    for (var b2 = 0; b2 < nBlades; b2++) {
       var pivot = new T.THREE.Group();
-      var blade = new T.THREE.Mesh(bladeGeo, opts.bladeMat || mat(0x2b333f, 0.45, 0.2));
-      blade.position.x = s * 0.30;
-      blade.rotation.x = 0.42; // passo pala (pale entro il telaio)
+      var blade = new T.THREE.Mesh(bladeGeo, bladeMat);
+      blade.rotation.x = isGpu ? 0.58 : 0.5; // passo pala: spinge aria verso -Z
+      blade.position.z = 1;
       blade.castShadow = true;
       pivot.add(blade);
-      pivot.rotation.z = b2 * Math.PI * 2 / 9;
+      pivot.rotation.z = b2 * Math.PI * 2 / nBlades;
       rotor.add(pivot);
+    }
+    // anello di giunzione pale (axial-tech): lega le punte, molto realistico
+    if (isGpu) {
+      var tipRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(innerR - 4.5, 2.1, 8, 64), bladeMat);
+      tipRing.position.z = 2.5;
+      rotor.add(tipRing);
     }
     g.add(rotor);
     g.userData.rotor = rotor;
+    g.userData.innerR = innerR;
     S.fans.push({ rotor: rotor, speed: (opts.rpm || 1500) / 60 * Math.PI * 2 * 0.14 * (opts.spin || 1) });
     return g;
   }
@@ -813,25 +894,51 @@
       hp.rotation.z = Math.PI / 2;
       g.add(hp);
     });
-    // shroud frontale
-    var shroud = box(len, height, thick * 0.62, shroudMat, 0, 0, thick * 0.19, true);
+    // shroud frontale con fori circolari veri per le ventole: le pale si
+    // vedono dentro l'incasso, niente pannello pieno sopra il rotore
+    var nf = Math.max(1, Math.min(3, gpu.fans || 2));
+    var fanSize = Math.min(height - 14, (len - 36) / nf - 10);
+    var fanCenters = [];
+    for (var fc = 0; fc < nf; fc++) fanCenters.push(-len / 2 + (fc + 0.5) * (len / nf));
+    g.userData.fanCenters = fanCenters;
+    g.userData.fanSize = fanSize;
+    var shroudDepth = Math.max(14, thick * 0.42);
+    var shroudShape = roundedRectShape(len, height, 14);
+    fanCenters.forEach(function (cx) {
+      var fh = new T.THREE.Path();
+      fh.absarc(cx, 0, fanSize / 2 + 1.5, 0, Math.PI * 2, true);
+      shroudShape.holes.push(fh);
+    });
+    var shroudGeo = new T.THREE.ExtrudeGeometry(shroudShape, {
+      depth: shroudDepth, bevelEnabled: true, bevelThickness: 1.6, bevelSize: 1.6,
+      bevelSegments: 1, curveSegments: 48,
+    });
+    var shroud = new T.THREE.Mesh(shroudGeo, shroudMat);
+    shroud.position.z = thick / 2 - shroudDepth;
+    shroud.castShadow = shroud.receiveShadow = true;
     g.add(shroud);
-    // inserti angolari accent
+    // inserti angolari accent sottili ai bordi, mai sopra le ventole
     [-1, 1].forEach(function (sgn) {
-      var ins = box(46, height - 18, 4, mat(new T.THREE.Color(accent).getHex(), 0.35, 0.6),
-        sgn * (len / 2 - 30), 0, thick / 2 + 1, true);
-      ins.rotation.z = sgn * 0.1;
+      var ins = box(10, height - 30, 3, mat(new T.THREE.Color(accent).getHex(), 0.35, 0.6,
+        { emissive: new T.THREE.Color(accent).getHex(), emissiveIntensity: 0.22 }),
+        sgn * (len / 2 - 9), 0, thick / 2 + 0.5, true);
+      ins.rotation.z = sgn * 0.06;
       g.add(ins);
     });
-    // ventole
-    var nf = Math.max(1, Math.min(3, gpu.fans || 2));
-    var fanSize = Math.min(100, (len - 30) / nf - 8);
+    // ventole a filo shroud, pale/hub/anello ben visibili
+    var hubLabel = /ROG|Strix/i.test(gpu.name || '') ? 'ROG'
+      : /MSI/i.test(gpu.name || '') ? 'MSI'
+      : /Aorus/i.test(gpu.name || '') ? 'AORUS'
+      : /Sapphire/i.test(gpu.name || '') ? 'SAPPHIRE'
+      : /Radeon|RX \d/i.test(gpu.name || '') ? 'RADEON' : 'GEFORCE';
     for (var f = 0; f < nf; f++) {
-      var fan = makeFan(fanSize, { rpm: 1800, rgbOffset: f * 0.08, name: 'gpu-fan', bladeMat: mat(0x161b23,0.38,0.35), frameMat: mat(0x11151c,0.4,0.6) });
-      var fring = new T.THREE.Mesh(new T.THREE.TorusGeometry(fanSize/2-3, 2.2, 10, 56), mat(new T.THREE.Color(accent).getHex(),0.3,0.7,{emissive:new T.THREE.Color(accent).getHex(),emissiveIntensity:0.35}));
-      fring.position.set(-len / 2 + (f + 0.5) * (len / nf), 0, thick / 2 + 2); g.add(fring);
-      fan.position.set(-len / 2 + (f + 0.5) * (len / nf), 0, thick / 2 - 6);
-      fan.scale.z = 0.72;
+      var fan = makeFan(fanSize, {
+        style: 'gpu', thick: Math.max(16, thick * 0.5), rpm: 1800,
+        name: 'gpu-fan', hubLabel: hubLabel, hubRing: accent,
+        bladeMat: mat(0x2e3642, 0.4, 0.32, { side: T.THREE.DoubleSide }),
+        frameMat: mat(0x151a21, 0.42, 0.55),
+      });
+      fan.position.set(fanCenters[f], 0, thick / 2 - Math.max(16, thick * 0.5) / 2 + 1);
       g.add(fan);
     }
     // backplate nero con logo del brand (come nella realta', niente nome lungo)
@@ -1419,7 +1526,7 @@
     var psuHub = cyl(13, 13, 4, MAT.darkPlastic, 0, 0, 0, 28);
     psuHub.rotation.z = Math.PI / 2; psuFan.add(psuHub);
     for (var pb = 0; pb < 7; pb++) {
-      var blade = box(2.4, 30, 13, mat(0x232a34, 0.55, 0.2), 0, 24, 0, true);
+      var blade = box(2.4, 30, 13, mat(0x39434f, 0.5, 0.25), 0, 24, 0, true);
       var pivot = new T.THREE.Group();
       blade.rotation.x = 0.5;
       pivot.add(blade); pivot.rotation.x = pb * Math.PI * 2 / 7;
@@ -2132,6 +2239,59 @@
       }
     }
 
+    // Airflow GPU sensato in entrambi i montaggi: le ventole aspirano
+    // dalla faccia (orizzontale: da sotto; verticale: dal lato vetro),
+    // spingono sul dissipatore e l'aria calda esce dai bordi lunghi e
+    // dal bracket posteriore. CFM proporzionali al TDP reale.
+    (function gpuAirflow() {
+      var centers = gpuG.userData.fanCenters || [0];
+      var fSize = gpuG.userData.fanSize || 92;
+      var cfmEach = Math.max(14, Math.min(46, (gpu.tdp || 200) / centers.length * 0.16));
+      var gp = gpuG.position;
+      centers.forEach(function (fx) {
+        if (b.mount === 'vertical') {
+          S.emitters.push({
+            pos: new T.THREE.Vector3(gp.x + fx, gp.y, gp.z + gd.thick / 2 + 2),
+            dir: new T.THREE.Vector3(0, 0, -1), type: 'intake', kind: 'gpu-intake',
+            size: fSize, cfm: cfmEach, wsId: 'gpu', spawnBack: Math.max(10, Math.min(30, (kase.panelGap || 18) + 6)),
+          });
+        } else {
+          S.emitters.push({
+            pos: new T.THREE.Vector3(gp.x + fx, gp.y - gd.thick / 2 - 2, gp.z),
+            dir: new T.THREE.Vector3(0, 1, 0), type: 'intake', kind: 'gpu-intake',
+            size: fSize, cfm: cfmEach, wsId: 'gpu', spawnBack: 42,
+          });
+        }
+      });
+      if (b.mount === 'vertical') {
+        // scarico bordo superiore verso l'alto, bordo inferiore verso lo
+        // shroud e poi retro, bracket posteriore fuori dal case
+        S.emitters.push(
+          { pos: new T.THREE.Vector3(gp.x + gd.len * 0.18, gp.y + gd.height / 2 + 3, gp.z),
+            dir: new T.THREE.Vector3(-0.25, 1, 0.12).normalize(), type: 'exhaust', kind: 'gpu-exhaust',
+            size: fSize, cfm: cfmEach * 0.9, wsId: 'gpu', spawnBack: 6 },
+          { pos: new T.THREE.Vector3(gp.x + gd.len * 0.18, gp.y - gd.height / 2 - 3, gp.z),
+            dir: new T.THREE.Vector3(-0.55, -0.75, 0.1).normalize(), type: 'exhaust', kind: 'gpu-exhaust',
+            size: fSize, cfm: cfmEach * 0.55, wsId: 'gpu', spawnBack: 6 },
+          { pos: new T.THREE.Vector3(gp.x - gd.len / 2 - 4, gp.y, gp.z),
+            dir: new T.THREE.Vector3(-1, 0.18, 0).normalize(), type: 'exhaust', kind: 'gpu-exhaust',
+            size: fSize * 0.7, cfm: cfmEach * 0.7, wsId: 'gpu', spawnBack: 8 });
+      } else {
+        // scarico dai bordi lunghi: lato vetro e lato scheda madre, poi
+        // l'aria calda sale verso exhaust posteriore/top; bracket fuori
+        S.emitters.push(
+          { pos: new T.THREE.Vector3(gp.x + gd.len * 0.18, gp.y, gp.z + gd.height / 2 + 3),
+            dir: new T.THREE.Vector3(-0.2, 0.55, 1).normalize(), type: 'exhaust', kind: 'gpu-exhaust',
+            size: fSize, cfm: cfmEach * 0.85, wsId: 'gpu', spawnBack: 6 },
+          { pos: new T.THREE.Vector3(gp.x + gd.len * 0.18, gp.y, gp.z - gd.height / 2 - 3),
+            dir: new T.THREE.Vector3(-0.25, 0.7, -0.65).normalize(), type: 'exhaust', kind: 'gpu-exhaust',
+            size: fSize, cfm: cfmEach * 0.6, wsId: 'gpu', spawnBack: 6 },
+          { pos: new T.THREE.Vector3(gp.x - gd.len / 2 - 4, gp.y, gp.z),
+            dir: new T.THREE.Vector3(-1, 0.22, 0).normalize(), type: 'exhaust', kind: 'gpu-exhaust',
+            size: fSize * 0.7, cfm: cfmEach * 0.7, wsId: 'gpu', spawnBack: 8 });
+      }
+    })();
+
     // PSU + storage
     if (b.psu) {
       var psuG = makePSU(b.psu, D, shroudTop);
@@ -2366,8 +2526,11 @@
       p.pos.copy(e.pos)
         .addScaledVector(side, Math.cos(a) * r)
         .addScaledVector(up2, Math.sin(a) * r)
-        .addScaledVector(e.dir, e.type === 'exhaust' ? -30 : -34); // intake nasce fuori, entra; exhaust nasce dentro
-      p.speed = 55 + (e.cfm||55) * 1.55; p.vel.copy(e.dir).multiplyScalar(p.speed * (0.85 + Math.random()*0.3));
+        .addScaledVector(e.dir, -(e.spawnBack != null ? e.spawnBack : (e.type === 'exhaust' ? 30 : 34)));
+      p.speed = (e.kind && e.kind.indexOf('gpu') === 0 ? 42 : 55) + (e.cfm||55) * 1.55;
+      p.life = e.kind === 'gpu-intake' ? 0.85 + Math.random() * 0.5
+        : e.kind === 'gpu-exhaust' ? 1.5 + Math.random() * 0.9
+        : 3.2 + Math.random() * 2.4; p.vel.copy(e.dir).multiplyScalar(p.speed * (0.85 + Math.random()*0.3));
       p.age = randomAge ? Math.random() * p.life : 0;
       p.seed = Math.random() * 100;
     }
@@ -2392,7 +2555,19 @@
         var p = parts[i];
         p.age += dt;
         if (p.age > p.life) spawn(p, false);
-        if (p.type === 'intake') {
+        if (p.emitter && p.emitter.kind === 'gpu-intake') {
+          // dritta nella faccia della ventola GPU, poi respawn: niente
+          // traiettorie che attraversano scheda/backplate
+          tmpV.copy(p.emitter.dir).multiplyScalar(p.speed);
+          p.vel.lerp(tmpV, Math.min(1, dt * 3.2));
+          if (p.pos.distanceTo(p.emitter.pos) < 9 && p.age > 0.12) spawn(p, false);
+        } else if (p.emitter && p.emitter.kind === 'gpu-exhaust') {
+          // esce dal bordo GPU e sale verso gli exhaust del case
+          tmpV.copy(p.emitter.dir).multiplyScalar(p.speed * 0.92);
+          tmpV.y += 34 * Math.min(1, p.age);
+          tmpV.x -= 16 * Math.min(1, p.age);
+          p.vel.lerp(tmpV, Math.min(1, dt * 1.7));
+        } else if (p.type === 'intake') {
           // traiettoria curva smooth: davanti -> dentro -> verso exhaust, scalda
           tmpV.copy(exhaustCentroid).sub(p.pos).normalize().multiplyScalar(p.speed);
           tmpV.y += 18;
@@ -2411,7 +2586,8 @@
         if (p.pos.x < -D.L/2 - 85 || p.pos.x > D.L/2 + 85 || p.pos.y < -D.H/2 - 70 || p.pos.y > D.H/2 + 85) spawn(p,false);
         posArr[i * 3] = p.pos.x; posArr[i * 3 + 1] = p.pos.y; posArr[i * 3 + 2] = p.pos.z;
         var k = Math.min(1, p.age / p.life);
-        if (p.type === 'intake') tmpC.copy(cyan).lerp(amber, Math.max(0, k - 0.35) / 0.65);
+        if (p.emitter && p.emitter.kind === 'gpu-intake') tmpC.copy(cyan).lerp(amber, Math.max(0, k - 0.55) / 0.45);
+        else if (p.type === 'intake') tmpC.copy(cyan).lerp(amber, Math.max(0, k - 0.35) / 0.65);
         else tmpC.copy(amber);
         var fade = Math.sin(Math.min(1, k) * Math.PI);
         colArr[i * 3] = tmpC.r * fade; colArr[i * 3 + 1] = tmpC.g * fade; colArr[i * 3 + 2] = tmpC.b * fade;
@@ -2423,12 +2599,12 @@
   }
 
 
-  // ---------- modalità officina: smonta, tavolo, ispezione, rimonta ----------
+  // ---------- modalità officina: smonta, pedana, ispezione, rimonta ----------
   // Click sinistro su un componente lo preleva (viti/clip/cavi animati),
-  // trascina sul tavolo accanto al case, tasto destro tenuto ruota il pezzo,
+  // trascina sulla pedana accanto al case, tasto destro tenuto ruota il pezzo,
   // rotella col destro tenuto lo avvicina/allontana. Avvicinando al case
-  // (snap) si rimonta. Ordine fisico obbligatorio. I pezzi restano sul
-  // tavolo finche' non vengono rimessi; airflow/FPS si aggiornano via
+  // (snap) si rimonta. Ordine fisico obbligatorio. I pezzi restano sulla
+  // pedana finche' non vengono rimessi; airflow/FPS si aggiornano via
   // onWorkshopChange (app.js ricalcola da removed[]).
   function wsState() {
     if (!S.workshop) S.workshop = { on: false, glassOff: false, removed: {}, selected: null };
@@ -2463,46 +2639,78 @@
     fan: [-Math.PI / 2, 0, 0],
   };
   function wsTableY() { return -S.dims.H / 2 - 19; }
+  function wsPedestal() {
+    var D = S.dims;
+    return { cx: D.L / 2 + 565, cz: 0, r: 520, topY: wsTableY() };
+  }
   function wsSlots() {
-    var D = S.dims, x0 = D.L / 2;
-    return [
-      [x0 + 300, 170], [x0 + 300, -180], [x0 + 640, 170], [x0 + 640, -180],
-      [x0 + 300, 430], [x0 + 640, 430], [x0 + 470, -430], [x0 + 470, 0],
-      [x0 + 820, 0], [x0 + 820, 330], [x0 + 820, -330], [x0 + 170, 430],
-    ];
+    var P = wsPedestal();
+    var slots = [];
+    [-285, 0, 285].forEach(function (dz) {
+      [-300, 0, 300].forEach(function (dx) { slots.push([P.cx + dx, P.cz + dz]); });
+    });
+    slots.push([P.cx - 150, P.cz - 395], [P.cx + 150, P.cz + 395], [P.cx + 395, P.cz]);
+    return slots;
   }
   function buildWorkbench(pc, D) {
+    // Niente tavolo: pedana sferica bassa di fianco al case, con contorno
+    // luminoso e anelli-slot dove appoggiare i componenti smontati.
     var g = new T.THREE.Group();
-    g.name = 'workbench';
-    var topY = wsTableY();
-    var top = box(900, 16, 980, mat(0x2a2118, 0.72, 0.08), D.L / 2 + 480, topY - 8, 30, true);
-    top.receiveShadow = true; g.add(top);
-    var matTop = box(840, 3, 900, mat(0x14342e, 0.85, 0.05), D.L / 2 + 480, topY + 1.5, 30, true);
-    matTop.name = 'antistatic-mat'; matTop.receiveShadow = true; g.add(matTop);
-    // griglia tappetino antistatico
-    for (var i = 0; i < 9; i++) {
-      g.add(box(840, 0.8, 1.6, mat(0x1d4a40, 0.9, 0), D.L / 2 + 480, topY + 3.2, -390 + i * 105));
-      g.add(box(1.6, 0.8, 900, mat(0x1d4a40, 0.9, 0), D.L / 2 + 90 + i * 98, topY + 3.2, 30));
-    }
-    [[70, -420], [70, 480], [890, -420], [890, 480]].forEach(function (c) {
-      g.add(box(34, 300, 34, MAT.blackMetal, D.L / 2 + c[0], topY - 166, c[1]));
+    g.name = 'workshop-pedestal';
+    var P = wsPedestal(), topY = P.topY;
+    // corpo a calotta sferica (lathe): piano d'appoggio piatto, fianco curvo
+    var pts = [];
+    [[0, 0], [P.r - 95, 0], [P.r - 42, -7], [P.r - 10, -26], [P.r, -58],
+     [P.r - 14, -105], [P.r - 58, -148], [P.r - 150, -178], [0, -188]
+    ].forEach(function (p) { pts.push(new T.THREE.Vector2(Math.max(0, p[0]), p[1])); });
+    var body = new T.THREE.Mesh(new T.THREE.LatheGeometry(pts, 72),
+      mat(0x14202f, 0.42, 0.62));
+    body.position.set(P.cx, topY, P.cz);
+    body.castShadow = body.receiveShadow = true;
+    g.add(body);
+    // piano d'appoggio antistatico leggermente incassato
+    var deck = cyl(P.r - 88, P.r - 88, 4, mat(0x102a30, 0.78, 0.18), P.cx, topY + 1, P.cz, 72);
+    deck.receiveShadow = true;
+    g.add(deck);
+    // contorno luminoso sul bordo + anello interno
+    [[P.r - 46, 4.2, 0x2ee6ff, 0.95], [P.r - 92, 1.8, 0x2ee6ff, 0.5]].forEach(function (r) {
+      var rim = new T.THREE.Mesh(new T.THREE.TorusGeometry(r[0], r[1], 10, 96),
+        mat(r[2], 0.3, 0.4, { emissive: r[2], emissiveIntensity: r[3] }));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(P.cx, topY + 2.5, P.cz);
+      g.add(rim);
     });
-    // vaschetta viti magnetica
-    var tray = cyl(52, 44, 12, MAT.aluDark, D.L / 2 + 130, topY + 9, -390, 36);
+    // anelli-slot: contorni dove appoggiare ogni componente
+    wsSlots().slice(0, 9).forEach(function (s) {
+      var ring = new T.THREE.Mesh(new T.THREE.TorusGeometry(104, 1.7, 8, 56),
+        mat(0x2ee6ff, 0.4, 0.3, { emissive: 0x2ee6ff, emissiveIntensity: 0.34, transparent: true, opacity: 0.75 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(s[0], topY + 3.4, s[1]);
+      g.add(ring);
+      var dot = cyl(4, 4, 2, mat(0x2ee6ff, 0.4, 0.3, { emissive: 0x2ee6ff, emissiveIntensity: 0.6 }),
+        s[0], topY + 3.4, s[1], 16);
+      g.add(dot);
+    });
+    // vaschetta viti magnetica sul bordo della pedana
+    var trayPos = wsTrayPos();
+    var tray = cyl(50, 42, 11, MAT.aluDark, trayPos.x, topY + 7, trayPos.z, 36);
     tray.name = 'screw-tray'; g.add(tray);
-    var trayIn = cyl(44, 44, 4, mat(0x39424e, 0.4, 0.8), D.L / 2 + 130, topY + 14, -390, 36);
-    g.add(trayIn);
-    var label = plane(330, 54, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: 'officina ratio. · tavolo di lavoro', size: 44, bold: true, color: '#9fe8d8' }],
-        { w: 1024, h: 160, bg: '#10251f', align: 'center', y: 100 }),
-      roughness: 0.8,
-    }), D.L / 2 + 480, topY + 4, 452);
+    g.add(cyl(42, 42, 4, mat(0x39424e, 0.4, 0.8), trayPos.x, topY + 12, trayPos.z, 36));
+    var label = plane(300, 46, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: 'officina ratio.', size: 52, bold: true, color: '#9fe8ff' }],
+        { w: 1024, h: 160, bg: '#0d1c28', align: 'center', y: 104 }),
+      roughness: 0.8, transparent: true,
+    }), P.cx, topY + 3.6, P.cz + P.r - 118);
     label.rotation.x = -Math.PI / 2;
     g.add(label);
     g.visible = !!wsState().on;
     pc.add(g);
     S.workbench = g;
     return g;
+  }
+  function wsTrayPos() {
+    var P = wsPedestal();
+    return new T.THREE.Vector3(P.cx - P.r + 118, wsTableY() + 16, P.cz - P.r + 150);
   }
   function wsRestY(part, quat) {
     var holder = part.holder;
@@ -2612,7 +2820,7 @@
       S.wsParts.push(part);
       S.wsById[def.id] = part;
     });
-    // riapplica stato officina dopo rebuild (cambio componenti a pezzi sul tavolo)
+    // riapplica stato officina dopo rebuild (cambio componenti a pezzi sulla pedana)
     Object.keys(w.removed).forEach(function (id) {
       var part = S.wsById[id];
       if (!part) { delete w.removed[id]; return; }
@@ -2664,7 +2872,8 @@
   }
   function wsTablePos(part) {
     if (part.kind === 'glass') {
-      return new T.THREE.Vector3(S.dims.L / 2 + 330, wsRestY(part, part.restQuat), -430);
+      var P = wsPedestal();
+      return new T.THREE.Vector3(P.cx + 205, wsRestY(part, part.restQuat), P.cz - 300);
     }
     if (part.slot < 0) part.slot = wsFreeSlot(part);
     var s = wsSlots()[part.slot];
@@ -2709,7 +2918,7 @@
       part.holder.quaternion.copy(q0).slerp(targetQuat, e);
     }, done);
   }
-  // viti che si svitano, cadono sul tavolo e restano nella vaschetta
+  // viti che si svitano, cadono sulla pedana e restano nella vaschetta
   function wsAnimateScrews(part, installing, done) {
     var screws = [];
     part.holder.traverse(function (m) {
@@ -2723,7 +2932,7 @@
     }
     if (!screws.length) { done(); return; }
     var D = S.dims;
-    var trayPos = new T.THREE.Vector3(D.L / 2 + 130, wsTableY() + 18, -390);
+    var trayPos = wsTrayPos();
     var clones = screws.map(function (m, i) {
       var c;
       if (m) {
@@ -2797,7 +3006,7 @@
   }
   function wsCanRemove(part) {
     var w = wsState();
-    if (part.state !== 'installed') return 'già sul tavolo';
+    if (part.state !== 'installed') return 'già sulla pedana';
     if (part.kind !== 'glass' && !w.glassOff) return 'prima togli il vetro';
     if (part.kind === 'cpu' && !w.removed.cooler) return 'prima smonta il dissipatore, poi la CPU';
     if (part.kind === 'mobo') {
@@ -2842,10 +3051,10 @@
             w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
             if (part.kind === 'glass') w.glassOff = true;
             wsRefreshAirflow();
-            wsNotify(part.label + ' sul tavolo' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
+            wsNotify(part.label + ' sulla pedana' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
             if (opts.done) opts.done(part);
           };
-          if (opts.hold && S.wsPointerDown) { part.state = 'held'; w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {}); if (part.kind === 'glass') w.glassOff = true; wsRefreshAirflow(); wsNotify(part.label + ' in mano · trascina sul tavolo o rimettilo avvicinandolo al case'); if (opts.done) opts.done(part); }
+          if (opts.hold && S.wsPointerDown) { part.state = 'held'; w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {}); if (part.kind === 'glass') w.glassOff = true; wsRefreshAirflow(); wsNotify(part.label + ' in mano · trascina sulla pedana o rimettilo avvicinandolo al case'); if (opts.done) opts.done(part); }
           else if (opts.hold) wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
           else wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
         }, 60);
@@ -2894,8 +3103,8 @@
     var D = S.dims;
     var w = wsState();
     if (w.on) {
-      S.controls.target.set(D.L / 2 + 190, -40, 0);
-      S.camera.position.set(D.L / 2 + 330, D.H * 0.95, 1250);
+      S.controls.target.set(D.L / 2 + 270, -50, 0);
+      S.camera.position.set(D.L / 2 + 430, D.H * 1.02, 1420);
       S.controls.minDistance = 90;
     } else {
       S.controls.target.set(0, -6, 0);
@@ -3027,8 +3236,8 @@
       if (part.state === 'held' || part.state === 'removed') {
         var pt = wsPointerPlane(ev, drag.planeY);
         if (pt) {
-          pt.x = Math.max(-S.dims.L / 2 - 120, Math.min(S.dims.L / 2 + 900, pt.x));
-          pt.z = Math.max(-470, Math.min(500, pt.z));
+          pt.x = Math.max(-S.dims.L / 2 - 120, Math.min(wsPedestal().cx + wsPedestal().r, pt.x));
+          pt.z = Math.max(-wsPedestal().r, Math.min(wsPedestal().r, pt.z));
           part.holder.position.set(pt.x, drag.planeY, pt.z);
         }
       }
@@ -3041,12 +3250,12 @@
       drag = null;
       S.controls.enabled = true;
       if (!moved) {
-        // click secco: preleva sul tavolo / rimonta dal tavolo
+        // click secco: preleva sulla pedana / rimonta dalla pedana
         if (part.state === 'installed') wsRemovePart(part);
         else if (part.state === 'removed' || part.state === 'held') wsInstallPart(part);
         return;
       }
-      if (part.state === 'animating') return; // estrazione in corso: finira' in mano/sul tavolo
+      if (part.state === 'animating') return; // estrazione in corso: finira' in mano/sulla pedana
       if (part.state === 'held' || part.state === 'removed') {
         // snap: avvicinato al case (vicino alla sede) -> rimonta
         var nearHome = part.holder.position.distanceTo(part.homePos) < 300
@@ -3058,15 +3267,17 @@
           var w = wsState();
           w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
           if (part.kind === 'glass') w.glassOff = true;
-          // appoggia sul tavolo dove l'hai lasciato (clamp area tavolo)
+          // appoggia sulla pedana dove l'hai lasciato (clamp dentro il contorno)
           var p = part.holder.position;
-          p.x = Math.max(S.dims.L / 2 + 90, Math.min(S.dims.L / 2 + 880, p.x));
-          p.z = Math.max(-430, Math.min(460, p.z));
+          var P = wsPedestal();
+          var dxp = p.x - P.cx, dzp = p.z - P.cz;
+          var distP = Math.hypot(dxp, dzp), maxP = P.r - 120;
+          if (distP > maxP) { p.x = P.cx + dxp / distP * maxP; p.z = P.cz + dzp / distP * maxP; }
           var target = new T.THREE.Vector3(p.x, wsRestY(part, part.holder.quaternion), p.z);
           part.slot = wsFreeSlot(part);
           wsArcTo(part, target, part.holder.quaternion.clone(), 0.45, function () {
             wsRefreshAirflow();
-            wsNotify(part.label + ' sul tavolo');
+            wsNotify(part.label + ' sulla pedana');
           }, 40);
         }
       }
@@ -3396,7 +3607,7 @@
     try {
       var byMat = new Map();
       var skipRoots = [];
-      clone.traverse(function (o) { if (o.name === 'workbench' || o.name === 'ws-falling-screw') skipRoots.push(o); });
+      clone.traverse(function (o) { if (o.name === 'workshop-pedestal' || o.name === 'ws-falling-screw') skipRoots.push(o); });
       skipRoots.forEach(function (o) { if (o.parent) o.parent.remove(o); });
       clone.traverse(function (o) {
         if (!o.isMesh || Array.isArray(o.material)) return;
@@ -3427,7 +3638,7 @@
       return merged;
     } catch (e) {
       var toRemove = [];
-      clone.traverse(function (o) { if (o.isPoints || o.name === 'workbench' || o.name === 'ws-falling-screw') toRemove.push(o); });
+      clone.traverse(function (o) { if (o.isPoints || o.name === 'workshop-pedestal' || o.name === 'ws-falling-screw') toRemove.push(o); });
       toRemove.forEach(function (o) { o.parent && o.parent.remove(o); });
       clone.scale.setScalar(0.001);
       return clone;

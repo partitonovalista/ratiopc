@@ -87,7 +87,7 @@ window.RATIO_I18N = {
     exploded: "vista esplosa",
     fullscreen: "schermo intero",
     workshop: "officina", removeGlass: "togli vetro", putGlass: "rimetti vetro", workshopReset: "rimetti tutto",
-    workshopHint: "officina: click sinistro per prelevare un pezzo, trascinalo sul tavolo, tieni premuto il tasto destro per ruotarlo, rotella per avvicinare; riportalo vicino al case per rimetterlo a posto.",
+    workshopHint: "officina: click sinistro per prelevare un pezzo, trascinalo sulla pedana di fianco al case, tieni premuto il tasto destro per ruotarlo, rotella per avvicinare; riportalo vicino al case per rimetterlo a posto.",
     rotateHint: "trascina per ruotare · rotella o pinch per zoom",
     exportGlb: "scarica file 3d (.gltf)",
     exportWallpaper: "sfondo animato png",

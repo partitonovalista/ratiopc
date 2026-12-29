@@ -3605,3 +3605,108 @@ body[data-mode="basic"] .ram-freq-row{margin-top:.45rem}
   #topbar .mode-btn{padding-inline:.2rem;gap:.32rem;font-size:.86rem}
   #topbar .mode-btn svg{width:17px;height:17px}
 }
+
+/* ===== v29: controlli coerenti compatti + slider uniformi =====
+   Un solo linguaggio per tutto il sito: pista 8px, riempimento ciano
+   (--fill sincronizzato da app.js), pomello 20px bianco bordo ciano,
+   toggle 44x24 con pomello 18px. RGB compatto: niente card alte vuote,
+   niente pillole colore giganti, niente toggle-puntino. */
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;
+  height:36px;min-height:36px;padding:0;border:0;background:transparent;
+  cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent;
+}
+input[type="range"]:active{cursor:grabbing}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:8px;border-radius:999px;
+  background:linear-gradient(90deg,#2ee6ff var(--fill,0%),rgba(210,228,245,.28) var(--fill,0%));
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.55);
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:20px;margin-top:-6px;border-radius:50%;
+  background:#fff;border:3px solid #2ee6ff;
+  box-shadow:0 2px 10px rgba(0,0,0,.6),0 0 12px rgba(46,230,255,.45);
+  transition:transform .12s var(--ease,ease);
+}
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"]:active::-webkit-slider-thumb{transform:scale(1.14)}
+input[type="range"]::-moz-range-track{height:8px;border-radius:999px;background:rgba(210,228,245,.28)}
+input[type="range"]::-moz-range-progress{height:8px;border-radius:999px;background:#2ee6ff}
+input[type="range"]::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2ee6ff;
+  box-shadow:0 2px 10px rgba(0,0,0,.6),0 0 12px rgba(46,230,255,.45);
+}
+input[type="range"]:focus{outline:none;box-shadow:none}
+input[type="range"]:focus-visible{outline:2px solid #2ee6ff;outline-offset:3px;border-radius:999px}
+/* usura: stesso slider, pomello appena piu' grande per il drag */
+.wear-row input[type="range"]{height:40px;min-height:40px;touch-action:none}
+.wear-row input[type="range"]::-webkit-slider-thumb{width:24px;height:24px;margin-top:-8px}
+.wear-row input[type="range"]::-moz-range-thumb{width:18px;height:18px}
+/* vista esplosa nella barra 3D: compatta ma stesso stile */
+#viewerWrap .viewer-tools .exploded input[type="range"]{height:30px;min-height:30px;flex:0 1 84px;width:84px}
+@media(max-width:560px){#viewerWrap .viewer-tools .exploded input[type="range"]{flex-basis:58px;width:58px}}
+
+/* toggle uniformi (RGB, zone, ram/ventole rgb, XMP) */
+.custom-field input[type="checkbox"],.ram-xmp input[type="checkbox"]{
+  appearance:none;-webkit-appearance:none;
+  width:44px;height:24px;min-width:44px;border-radius:999px;margin:0;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);
+  position:relative;cursor:pointer;flex:none;outline:none!important;
+  transition:background .2s var(--ease,ease),border-color .2s var(--ease,ease);
+  -webkit-tap-highlight-color:transparent;
+}
+.custom-field input[type="checkbox"]::after,.ram-xmp input[type="checkbox"]::after{
+  content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.5);
+  transition:transform .2s var(--ease,ease);
+}
+.custom-field input[type="checkbox"]:checked,.ram-xmp input[type="checkbox"]:checked{
+  background:#2ee6ff;border-color:#2ee6ff;
+}
+.custom-field input[type="checkbox"]:checked::after,
+.ram-xmp input[type="checkbox"]:checked::after{transform:translateX(20px)}
+.custom-field input[type="checkbox"]:focus-visible,
+.ram-xmp input[type="checkbox"]:focus-visible{box-shadow:0 0 0 3px rgba(46,230,255,.4)}
+.custom-field input[type="checkbox"]:disabled{opacity:.45;cursor:not-allowed}
+
+/* pannello RGB/personalizzazione compatto e coerente */
+.custom-panel{padding:.85rem}
+.custom-grid{
+  grid-template-columns:repeat(auto-fit,minmax(136px,1fr));
+  gap:.55rem;align-items:start;margin-top:.55rem;
+}
+.custom-field{
+  min-height:0;justify-content:flex-start;gap:.4rem;
+  padding:.55rem .65rem;border-radius:14px;font-size:.84rem;
+}
+.custom-field>span,.custom-field legend{line-height:1.15}
+.custom-field select,.custom-field input[type="color"]{
+  width:100%;min-height:36px;height:36px;border-radius:999px;
+  padding-inline:.85rem 2rem;font-size:.88rem;
+}
+.custom-field input[type="color"]{padding:.28rem .4rem}
+.custom-field input[type="range"]{width:100%;height:32px;min-height:32px;touch-action:pan-y}
+/* campi toggle: etichetta a sinistra, switch a destra, una riga */
+.custom-field:has(>input[type="checkbox"]){
+  flex-direction:row;align-items:center;justify-content:space-between;min-height:52px;
+}
+/* zone: 2 colonne compatte, switch piccoli uguali agli altri */
+.custom-field.zones{
+  display:grid;grid-template-columns:1fr 1fr;gap:.45rem .7rem;align-items:center;
+}
+.custom-field.zones legend{grid-column:1/-1;padding:0}
+.custom-field.zones label{
+  display:flex;align-items:center;justify-content:space-between;gap:.4rem;
+  font-weight:600;font-size:.84rem;min-height:28px;
+}
+.custom-field.zones input[type="checkbox"]{width:40px;height:22px;min-width:40px}
+.custom-field.zones input[type="checkbox"]::after{width:16px;height:16px}
+.custom-field.zones input[type="checkbox"]:checked::after{transform:translateX(18px)}
+.custom-swatches{gap:.45rem;margin-top:.6rem}
+.custom-swatches button{width:30px;height:30px}
+.range-val{font-variant-numeric:tabular-nums;color:#9fe8ff;font-weight:800}
+.custom-field .range-head{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+@media(max-width:560px){
+  .custom-grid{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
+  .custom-field{min-height:0}
+}
