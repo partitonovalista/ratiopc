@@ -1153,6 +1153,128 @@ function renderHeroCopy() {
   }
   if (subEl) subEl.textContent = t(advanced ? 'heroSubAdvanced' : 'heroSubBasic');
 }
+// ---------- traduzione completa UI (frasi + pattern) ----------
+// Ogni testo visibile non coperto da data-i18n (statico, dinamico, modali,
+// officina, avvisi) viene tradotto per frase esatta o pattern con valori
+// dinamici. Dizionario: valori it->lingua di RATIO_I18N + RATIO_PHRASES.
+// Nomi componenti/marchi non sono nel dizionario: restano invariati.
+const PHRASE_PLACEHOLDER = '\u0001';
+let phraseCache = { lang: null, exact: null, patterns: null };
+const phraseMemo = new Map();
+function phraseMaps() {
+  if (phraseCache.lang === state.lang) return phraseCache;
+  const exact = new Map(); const patterns = [];
+  if (state.lang !== 'it') {
+    const dict = I18N[state.lang] || {};
+    for (const k of Object.keys(I18N.it || {})) {
+      const src = I18N.it[k]; const dst = dict[k];
+      if (src && dst && src !== dst && !exact.has(src)) exact.set(src, dst);
+    }
+    const phrases = (window.RATIO_PHRASES || {})[state.lang] || {};
+    for (const src of Object.keys(phrases)) {
+      const dst = phrases[src];
+      if (!dst || src === dst) continue;
+      if (src.includes(PHRASE_PLACEHOLDER)) {
+        const re = new RegExp('^' + src.split(PHRASE_PLACEHOLDER)
+          .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$');
+        patterns.push({ re, dst, len: src.length });
+      } else exact.set(src, dst);
+    }
+    patterns.sort((a, b) => b.len - a.len);
+  }
+  phraseCache = { lang: state.lang, exact, patterns };
+  return phraseCache;
+}
+function translatePhrase(raw) {
+  if (state.lang === 'it' || raw == null) return raw;
+  const s = String(raw);
+  const lead = (s.match(/^\s*/) || [''])[0];
+  const trail = (s.match(/\s*$/) || [''])[0];
+  const core = s.trim().replace(/\s+/g, ' ');
+  if (!core) return s;
+  const memoKey = state.lang + '\u0000' + core;
+  if (phraseMemo.has(memoKey)) {
+    const hit = phraseMemo.get(memoKey);
+    return hit == null ? s : lead + hit + trail;
+  }
+  const { exact, patterns } = phraseMaps();
+  let out = exact.get(core);
+  if (out == null) {
+    for (const p of patterns) {
+      const m = core.match(p.re);
+      if (m) {
+        out = p.dst.replace(/\{(\d+)\}/g, (whole, n) => {
+          const val = m[Number(n)] != null ? m[Number(n)] : '';
+          return translatePhrase(val);
+        });
+        break;
+      }
+    }
+  }
+  phraseMemo.set(memoKey, out == null ? null : out);
+  return out == null ? s : lead + out + trail;
+}
+const nodeOriginals = new WeakMap(); // text node -> { orig, shown }
+const attrOriginals = new WeakMap(); // element -> { attr: { orig, shown } }
+function skipNode(el) {
+  return !el || !el.closest || !!el.closest(
+    'script, style, textarea, [data-i18n], #legalBody, #langSelect, [data-no-translate]');
+}
+function translateTextNode(node) {
+  if (!node.parentElement || skipNode(node.parentElement)) return;
+  let rec = nodeOriginals.get(node);
+  if (!rec || (node.nodeValue !== rec.shown && node.nodeValue !== rec.orig)) {
+    rec = { orig: node.nodeValue, shown: node.nodeValue };
+    nodeOriginals.set(node, rec);
+  }
+  const next = state.lang === 'it' ? rec.orig : translatePhrase(rec.orig);
+  if (node.nodeValue !== next) node.nodeValue = next;
+  rec.shown = next;
+}
+function translateAttrs(el) {
+  if (skipNode(el)) return;
+  for (const attr of ['placeholder', 'title', 'aria-label']) {
+    if (!el.hasAttribute || !el.hasAttribute(attr)) continue;
+    let recs = attrOriginals.get(el);
+    if (!recs) { recs = {}; attrOriginals.set(el, recs); }
+    const cur = el.getAttribute(attr);
+    let rec = recs[attr];
+    if (!rec || (cur !== rec.shown && cur !== rec.orig)) rec = recs[attr] = { orig: cur, shown: cur };
+    const next = state.lang === 'it' ? rec.orig : translatePhrase(rec.orig);
+    if (cur !== next) el.setAttribute(attr, next);
+    rec.shown = next;
+  }
+}
+function translateDom(root) {
+  const scope = root && root.nodeType === 1 ? root : document.body;
+  if (!scope) return;
+  if (scope.nodeType === 1) translateAttrs(scope);
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.nodeType === 3) translateTextNode(n);
+    else translateAttrs(n);
+  }
+  if (scope === document.body) {
+    document.title = state.lang === 'it'
+      ? 'ratio. — build PC 3D e FPS estimator | analisi bottleneck, frame time e compatibilità'
+      : translatePhrase('ratio. — build PC 3D e FPS estimator | analisi bottleneck, frame time e compatibilità');
+  }
+}
+let phraseObserver = null;
+function initPhraseObserver() {
+  if (phraseObserver || typeof MutationObserver === 'undefined') return;
+  phraseObserver = new MutationObserver((mutations) => {
+    for (const mu of mutations) {
+      if (mu.type === 'characterData') translateTextNode(mu.target);
+      else for (const added of mu.addedNodes) {
+        if (added.nodeType === 3) translateTextNode(added);
+        else if (added.nodeType === 1) translateDom(added);
+      }
+    }
+  });
+  phraseObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
@@ -1164,6 +1286,7 @@ function applyLang() {
   $('#langSelect').value = state.lang;
   store.set('ratio_lang', state.lang);
   buildPickers(); buildFanConfig(); update();
+  translateDom(document.body);
 }
 let modeSwitchTimer = null;
 function setMode(mode) {
@@ -2201,7 +2324,7 @@ function update(skip3d) { if (!skip3d) sync3dSoon();
 // ---------- export / condivisione ----------
 function profileText(a) {
   const lines = [
-    'ratio. — profilo', '',
+    translatePhrase('ratio. — profilo'), '',
     ...CATS.map(([cat, k]) => `${t(k)}: ${allSelected(cat).map((x) => x.name).join(' + ') || '—'}`),
     `${t('game')}: ${a.game.name}`,
     `${t('gpuMount')}: ${t(state.mount === 'vertical' ? 'mountVertical' : 'mountHorizontal')}`,
@@ -2209,7 +2332,7 @@ function profileText(a) {
     `${t('frameTimeCpu')}: ${a.cpuFt.toFixed(2)} ms · ${t('frameTimeGpu')}: ${a.gpuFt.toFixed(2)} ms`,
     `${t('bottleneck')}: ${a.bound}`,
     `${t('compatibility')}: ${a.errors.length ? t('incompatible') : t('compatible')}`,
-    ...a.errors.map((e) => '  ✗ ' + e), ...a.warns.map((w) => '  ! ' + w),
+    ...a.errors.map((e) => '  ✗ ' + translatePhrase(e)), ...a.warns.map((w) => '  ! ' + translatePhrase(w)),
     '', 'ratiopc.it',
   ];
   return lines.join('\n');
@@ -2224,7 +2347,7 @@ async function saveFile(name, blob, noticeEl, note) {
       return true;
     }
   } catch (e) {
-    if (e && e.name === 'AbortError') { toast('condivisione annullata'); return false; }
+    if (e && e.name === 'AbortError') { toast(translatePhrase('condivisione annullata')); return false; }
     // share non riuscito: si continua col download classico
   }
   let url = null;
@@ -3302,9 +3425,9 @@ function buildCsvExport() {
   // nessun import: analisi corrente, dichiarata stima nel nome e nel contenuto
   const a = analyze();
   const rows = [
-    ['metrica', 'valore'],
-    ['tipo', 'stima ratio. (nessun log importato)'],
-    ['gioco', a.game ? a.game.name : ''],
+    ['metrica', 'valore'].map((x) => translatePhrase(x)),
+    ['tipo', 'stima ratio. (nessun log importato)'].map((x) => translatePhrase(x)),
+    [translatePhrase('gioco'), a.game ? a.game.name : ''],
     ['fps_stimati', Math.round(a.fps)],
     ['intervallo_fps', Math.round(a.fps * (1 - a.uncertainty)) + '-' + Math.round(a.fps * (1 + a.uncertainty))],
     ['low_1pct_fps', Math.round(a.low1)],
@@ -3357,6 +3480,7 @@ function init() {
   if (initDone) return;
   initDone = true;
   initWave();
+  initPhraseObserver();
   defaults();
   ensureViewerCanvas();
   ensureDemoBanner();
@@ -3377,10 +3501,6 @@ function init() {
 
   $('#langSelect').addEventListener('change', (e) => {
     state.lang = e.target.value; applyLang(); refreshProUi(); renderAccount();
-    const label = e.target.selectedOptions[0] ? e.target.selectedOptions[0].textContent : state.lang;
-    toast(window.RATIO_I18N || state.lang === 'it'
-      ? `lingua: ${label} ✓`
-      : `traduzioni non caricate in anteprima: resto in italiano (selezionato: ${label})`, window.RATIO_I18N || state.lang === 'it' ? '' : 'warn');
   });
   // cambio modalità: nessuna notifica a schermo
   $('#modeBasicBtn').addEventListener('click', () => setMode('basic'));

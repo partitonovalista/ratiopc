@@ -2686,10 +2686,22 @@
       }
       x.fillStyle = '#9fe8ff'; x.textAlign = 'right';
       x.font = '700 40px system-ui, sans-serif';
-      x.fillText('officina ratio.', w - 36, v(-318));
+      var matLang = (document.documentElement && document.documentElement.lang) || 'it';
+      var matLabels = {
+        it: ['officina ratio.', 'tappetino antistatico'],
+        en: ['ratio. workshop', 'antistatic work mat'],
+        de: ['ratio. werkstatt', 'antistatische arbeitsmatte'],
+        fr: ['atelier ratio.', 'tapis de travail antistatique'],
+        es: ['taller ratio.', 'alfombrilla antiestática'],
+        ar: ['ورشة ratio.', 'بساط عمل مضاد للكهرباء الساكنة'],
+        ru: ['мастерская ratio.', 'антистатический коврик'],
+        nl: ['ratio. werkplaats', 'antistatische werkmat']
+      };
+      var matText = matLabels[matLang] || matLabels.it;
+      x.fillText(matText[0], w - 36, v(-318));
       x.fillStyle = 'rgba(159,232,255,.55)';
       x.font = '500 21px system-ui, sans-serif';
-      x.fillText('tappetino antistatico', w - 36, v(-292) + 24);
+      x.fillText(matText[1], w - 36, v(-292) + 24);
       // zone componenti (stesse coordinate di wsSlots)
       [-210, -55, 100, 255].forEach(function (dz) {
         [-240, 0, 240].forEach(function (dx) {
