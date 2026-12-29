@@ -3119,3 +3119,38 @@ body[data-mode="advanced"] .hero-cta a.pill{
   body[data-mode="advanced"] .hero h1{font-size:clamp(2.45rem,11.5vw,3.4rem)}
   body[data-mode="advanced"] .hero-cta a.pill{flex:1 1 100%}
 }
+
+/* ===== v20: costellazioni/onda Muse, niente artefatti hero/pill =====
+   - rettangolo grigio a sinistra della CTA: shine ::after che sfuggiva
+     dal bordo (filter + overflow visible in advanced v19). Ora clip totale.
+   - onda/costellazione visibile sotto: via la maschera che la spegneva
+     a 78vh proprio dove vive la curva (base .75-.92). */
+.hero-cta a.pill,body[data-mode="advanced"] .hero-cta a.pill,
+body[data-mode="basic"] .hero-cta a.pill,.pill{
+  overflow:hidden!important;
+  clip-path:inset(0 round 999px);
+  contain:paint;
+  isolation:isolate;
+}
+.hero-cta a.pill{filter:none!important}
+.pill::after{
+  inset:0;border-radius:inherit;overflow:hidden;
+  clip-path:inset(0 round 999px);
+}
+.pill .fx-ripple{overflow:hidden;clip-path:circle(50% at 50% 50%)}
+.hero-cta{overflow:visible} /* contenitore libero, shine chiuso nel bottone */
+/* artefatto grigio: orb-deep con mix-blend+blur clippato = rettangolo;
+   via, gli altri orb senza blend e con bordo sempre trasparente */
+.orb-deep{display:none!important}
+.orb{mix-blend-mode:normal!important}
+.hero-gridlines{opacity:.34!important}
+body[data-mode="basic"] .dash-scan{display:none!important}
+/* costellazione + onda: dietro tutto, visibile sotto, mai fastidiosa */
+.wave-bg{
+  opacity:.92!important;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55) 0,#000 34vh,#000 86vh,rgba(0,0,0,.4) 100vh)!important;
+          mask-image:linear-gradient(180deg,rgba(0,0,0,.55) 0,#000 34vh,#000 86vh,rgba(0,0,0,.4) 100vh)!important;
+}
+body[data-mode="advanced"] .wave-bg{opacity:1!important}
+@media(max-width:700px){.wave-bg{opacity:.85!important}}
+@media(prefers-reduced-motion:reduce){.pill::after{display:none}}

@@ -833,6 +833,7 @@ const wave = {
   cur: { amp: 14, freq: 1.3, speed: 0.45, jitter: 0.6, agit: 0.2, hueMix: 0 },
   tgt: { amp: 14, freq: 1.3, speed: 0.45, jitter: 0.6, agit: 0.2, hueMix: 0 },
   fps: 0, low1: 0, ratio: 0, bound: 'balanced', mode: 'basic', real: false,
+  stars: [], starLinks: [], starSeedW: 0, starSeedH: 0,
 };
 function waveSetAnalysis(a, real) {
   if (!a || !isFinite(a.fps) || a.fps <= 0) return;
@@ -866,6 +867,34 @@ function waveResize() {
   wave.w = window.innerWidth; wave.h = window.innerHeight;
   c.width = Math.round(wave.w * dpr); c.height = Math.round(wave.h * dpr);
   if (wave.ctx) wave.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  waveSeedStars();
+}
+function waveSeedStars() {
+  const { w, h } = wave;
+  if (!w || !h) return;
+  if (Math.abs(w - wave.starSeedW) < 40 && Math.abs(h - wave.starSeedH) < 40 && wave.stars.length) return;
+  wave.starSeedW = w; wave.starSeedH = h;
+  // costellazione deterministica (stessa a ogni ricarica), piu fitta in basso
+  let seed = 987654321;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const mobile = w < 700;
+  const count = Math.max(42, Math.min(mobile ? 58 : 118, Math.round(w * h / (mobile ? 9500 : 15000))));
+  wave.stars = Array.from({ length: count }, () => {
+    const hx = rnd() * w;
+    const hy = h * (0.06 + 0.9 * Math.sqrt(rnd())); // bias verso il basso: visibile sotto
+    return { hx, hy, x: hx, y: hy, vx: 0, vy: 0,
+      r: 0.8 + rnd() * 1.7, depth: 0.35 + rnd() * 0.65,
+      phase: rnd() * Math.PI * 2, tw: 0.55 + rnd() * 0.45 };
+  });
+  const maxD = mobile ? 98 : 138;
+  wave.starLinks = [];
+  for (let i = 0; i < wave.stars.length; i++) {
+    for (let j = i + 1; j < wave.stars.length; j++) {
+      const a = wave.stars[i], b = wave.stars[j];
+      const d = Math.hypot(a.hx - b.hx, a.hy - b.hy);
+      if (d < maxD) wave.starLinks.push([i, j, d]);
+    }
+  }
 }
 function waveColor(alpha, shift) {
   // lime -> cyan per modalità; agitazione spinge verso ambra/magenta
@@ -876,25 +905,45 @@ function waveColor(alpha, shift) {
   if (shift) { r = mix(r, 46, .5); b = mix(b, 255, .5); }
   return `rgba(${r},${g},${b},${alpha})`;
 }
+function waveYAt(x, L, t, now) {
+  const { w, h } = wave, cur = wave.cur;
+  const u = x / Math.max(1, w);
+  let y = h * L.base
+    + Math.sin(u * Math.PI * 2 * cur.freq + t * 1.6 + L.phase) * cur.amp * L.ampK
+    + Math.sin(u * Math.PI * 2 * cur.freq * 0.53 - t * 1.05 + L.phase * 1.7) * cur.amp * 0.38 * L.ampK
+    + Math.sin(u * Math.PI * 5 + wave.jitterPhase * 1.4 + L.phase) * cur.jitter * L.ampK;
+  if (wave.pAmp > 0.01 && wave.sx > -9000) {
+    const dx = (x - wave.sx) / 210;
+    const dy = Math.max(0, 1 - Math.abs(wave.sy - h * L.base) / (h * 0.85));
+    y -= Math.exp(-dx * dx) * 74 * Math.min(1.25, wave.pAmp) * dy * L.ampK;
+  }
+  for (const r of wave.ripples) {
+    const age = (now - r.start) / 2600, rad = age * 300;
+    const d = Math.abs(x - r.x);
+    y -= Math.exp(-Math.pow((d - rad) / 160, 2)) * 13 * Math.sin(Math.PI * Math.min(1, age)) * L.ampK;
+  }
+  return y;
+}
 function waveDraw(now) {
   wave.raf = requestAnimationFrame(waveDraw);
   const ctx = wave.ctx; if (!ctx || document.hidden) { wave.lastNow = now; return; }
   const dt = Math.min(0.05, Math.max(0.001, (now - (wave.lastNow || now)) / 1000));
   wave.lastNow = now;
-  // energia dal puntatore: sale dolce, si rilassa piano (~3-4s)
   wave.kick *= Math.exp(-dt * 0.8);
   if (wave.kick < 0.0005) wave.kick = 0;
   wave.energy += (wave.kick - wave.energy) * (1 - Math.exp(-dt * 3.4));
   if (wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
-  // la fase avanza SOLO se c'è energia da mouse/dito: a riposo onda ferma
+  // a riposo tutto fermo: fase e costellazione si muovono solo col puntatore
   wave.phase += dt * wave.cur.speed * wave.energy * 0.85;
   wave.jitterPhase += dt * wave.energy;
   const t = wave.phase;
-  // parametri 1% low: interpolazione lenta e morbida
   const pk = 1 - Math.exp(-dt * 2.2);
   for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * pk;
+  let pvx = 0, pvy = 0;
   if (wave.sx > -9000) {
-    const sk = 1 - Math.exp(-dt * 3.1); // inseguimento molto smooth
+    const sk = 1 - Math.exp(-dt * 3.4);
+    pvx = (wave.px - wave.sx) * sk / Math.max(dt, 0.008);
+    pvy = (wave.py - wave.sy) * sk / Math.max(dt, 0.008);
     wave.sx += (wave.px - wave.sx) * sk;
     wave.sy += (wave.py - wave.sy) * sk;
   }
@@ -903,49 +952,101 @@ function waveDraw(now) {
   const { w, h } = wave, cur = wave.cur;
   ctx.clearRect(0, 0, w, h);
   const layers = [
-    { base: 0.84, ampK: 1, alpha: 0.2, line: 0.85, phase: 0 },
-    { base: 0.91, ampK: 0.75, alpha: 0.14, line: 0.6, phase: 2.1 },
-    { base: 0.76, ampK: 0.55, alpha: 0.1, line: 0.45, phase: 4.2 },
+    { base: 0.84, ampK: 1, alpha: 0.13, line: 0.8, phase: 0 },
+    { base: 0.92, ampK: 0.72, alpha: 0.09, line: 0.52, phase: 2.1 },
+    { base: 0.75, ampK: 0.5, alpha: 0.06, line: 0.38, phase: 4.2 },
   ];
+  const mainLayer = layers[0];
+  // --- fisica costellazione: molla verso casa (ancorata all'onda) ---
+  // passando col mouse/dito i punti vengono presi e spostati, poi
+  // tornano dolcemente e si riconnettono tra loro e all'onda.
+  const grabR = w < 700 ? 120 : 165;
+  for (const st of wave.stars) {
+    const waveOff = (waveYAt(st.hx, mainLayer, t, now) - h * mainLayer.base);
+    const anchorK = Math.max(0, Math.min(1, (st.hy / h - 0.45) / 0.5)) * st.depth;
+    const tx = st.hx + Math.sin(st.phase + wave.jitterPhase * 0.7) * cur.agit * 2.2 * st.depth;
+    const ty = st.hy + waveOff * anchorK * 0.55
+      + Math.cos(st.phase * 1.3 + wave.jitterPhase * 0.6) * cur.agit * 2.6 * st.depth;
+    // molla morbida + smorzamento: ritorno armonioso, niente scatti
+    st.vx += (tx - st.x) * 14 * dt;
+    st.vy += (ty - st.y) * 14 * dt;
+    if (wave.sx > -9000 && wave.energy > 0.015) {
+      const dx = st.x - wave.sx, dy = st.y - wave.sy;
+      const d = Math.hypot(dx, dy);
+      if (d < grabR && d > 0.01) {
+        const fall = Math.pow(1 - d / grabR, 1.6) * Math.min(1.2, wave.energy);
+        // presa: il punto segue il movimento del puntatore + lieve attrazione
+        st.vx += (pvx * 0.38 - dx * 0.95) * fall * dt * 4.6;
+        st.vy += (pvy * 0.38 - dy * 0.95) * fall * dt * 4.6;
+      }
+    }
+    const damp = Math.exp(-dt * 3.6);
+    st.vx *= damp; st.vy *= damp;
+    st.x += st.vx * dt; st.y += st.vy * dt;
+  }
+  // --- riempimento onda (sotto, leggero) ---
   for (const L of layers) {
-    const pts = [];
-    for (let x = -12; x <= w + 12; x += 8) {
-      const u = x / Math.max(1, w);
-      // solo sinusoidi lente: profilo sempre liscio, anche a riposo
-      let y = h * L.base
-        + Math.sin(u * Math.PI * 2 * cur.freq + t * 1.6 + L.phase) * cur.amp * L.ampK
-        + Math.sin(u * Math.PI * 2 * cur.freq * 0.53 - t * 1.05 + L.phase * 1.7) * cur.amp * 0.38 * L.ampK
-        // 1% low basso: lieve ondulazione irregolare, mai denti
-        + Math.sin(u * Math.PI * 5 + wave.jitterPhase * 1.4 + L.phase) * cur.jitter * L.ampK;
-      // deformazione mouse/dito: gobba gaussiana ampia e dolce
-      if (wave.pAmp > 0.01 && wave.sx > -9000) {
-        const dx = (x - wave.sx) / 190;
-        const dy = Math.max(0, 1 - Math.abs(wave.sy - h * L.base) / (h * 0.8));
-        y -= Math.exp(-dx * dx) * 88 * Math.min(1.35,wave.pAmp) * dy * L.ampK;
-      }
-      for (const r of wave.ripples) {
-        const age = (now - r.start) / 2600, rad = age * 300;
-        const d = Math.abs(x - r.x);
-        y -= Math.exp(-Math.pow((d - rad) / 150, 2)) * 15 * Math.sin(Math.PI * Math.min(1, age)) * L.ampK;
-      }
-      pts.push([x, y]);
-    }
     ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    // curva quadratica tra punti medi: niente segmenti/seghettature
-    for (let i = 1; i < pts.length - 1; i++) {
-      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
-      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    for (let x = -12; x <= w + 12; x += 10) {
+      const y = waveYAt(x, L, t, now);
+      if (x === -12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
-    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     ctx.lineTo(w + 12, h + 12); ctx.lineTo(-12, h + 12); ctx.closePath();
     const grad = ctx.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0, waveColor(L.alpha, false));
     grad.addColorStop(1, waveColor(L.alpha, true));
     ctx.fillStyle = grad; ctx.fill();
+  }
+  // --- collegamenti costellazione ---
+  // 1% low stabile: connessioni lunghe e luminose; instabile: si accorciano
+  const linkMax = (w < 700 ? 98 : 138) * (1.12 - cur.agit * 0.34);
+  ctx.lineWidth = 1; ctx.lineCap = 'round';
+  for (const [i, j] of wave.starLinks) {
+    const a = wave.stars[i], b = wave.stars[j];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > linkMax) continue;
+    const yFade = 0.3 + 0.7 * Math.max(0, Math.min(1, ((a.y + b.y) / 2) / h));
+    const alpha = (1 - d / linkMax) * 0.34 * yFade;
+    if (alpha < 0.012) continue;
+    ctx.strokeStyle = waveColor(alpha, false);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  // fili dalla costellazione all'onda: si riconnettono alla curva
+  for (const st of wave.stars) {
+    if (st.hy < h * 0.52) continue;
+    const wy = waveYAt(st.x, mainLayer, t, now);
+    const d = Math.abs(wy - st.y);
+    if (d > 230 || d < 14) continue;
+    const alpha = (1 - d / 230) * 0.16 * st.depth;
+    ctx.strokeStyle = waveColor(alpha, true);
+    ctx.beginPath(); ctx.moveTo(st.x, st.y); ctx.lineTo(st.x, wy); ctx.stroke();
+  }
+  // --- punti ---
+  for (const st of wave.stars) {
+    const yFade = 0.32 + 0.68 * Math.max(0, Math.min(1, st.y / h));
+    const twinkle = 0.82 + 0.18 * Math.sin(st.phase + wave.jitterPhase * 2.2) * Math.min(1, wave.energy + 0.25);
+    const alpha = 0.78 * yFade * st.tw * twinkle;
+    ctx.fillStyle = waveColor(alpha, false);
+    ctx.shadowColor = waveColor(0.65, false);
+    ctx.shadowBlur = 7 * st.depth;
+    ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  // --- linee onda sopra la costellazione ---
+  for (const L of layers) {
+    ctx.beginPath();
+    const pts = [];
+    for (let x = -12; x <= w + 12; x += 8) pts.push([x, waveYAt(x, L, t, now)]);
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     ctx.strokeStyle = waveColor(L.line, false);
-    ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.shadowColor = waveColor(0.55, false); ctx.shadowBlur = 8;
+    ctx.lineWidth = L === mainLayer ? 2.4 : 1.7;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.shadowColor = waveColor(0.5, false); ctx.shadowBlur = 9;
     ctx.stroke(); ctx.shadowBlur = 0;
   }
 }
