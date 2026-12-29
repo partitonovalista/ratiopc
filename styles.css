@@ -4128,3 +4128,16 @@ input[type="range"]:focus-visible{outline:2px solid #2ee6ff;outline-offset:3px;b
   #viewerWrap .viewer-tools .exploded input[type="range"]{flex-basis:64px;width:64px}
   .custom-field .range-head{padding-inline:.9rem;font-size:.76rem}
 }
+
+/* ===== v40: pomello slider blu notte neutro, niente verde scuro =====
+   Foto Andrea: il cursore vista esplosa sembrava verde scuro.
+   Ora TUTTI gli slider (usura, velocita', luminosita', vista
+   esplosa) hanno lo stesso pomello blu notte, identico ovunque. */
+input[type="range"]::-webkit-slider-thumb,
+#viewerWrap .viewer-tools .exploded input[type="range"]::-webkit-slider-thumb{
+  background:radial-gradient(circle at 35% 30%,#2a3f57,#0a1626 68%);
+}
+input[type="range"]::-moz-range-thumb,
+#viewerWrap .viewer-tools .exploded input[type="range"]::-moz-range-thumb{
+  background:radial-gradient(circle at 35% 30%,#2a3f57,#0a1626 68%);
+}

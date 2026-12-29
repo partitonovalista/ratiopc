@@ -81,7 +81,7 @@ const FALLBACK_IT = {
   tagline: 'build pc 3d · fps estimator', heroTitle: 'il tuo PC non è lento. è sbilanciato.',
   heroSub: "assembla il tuo PC pezzo per pezzo: ratio. calcola chi fa da tappo tra CPU e GPU, la compatibilità reale e gli FPS con intervallo dichiarato.",
   heroSubBasic: "assembla il tuo PC pezzo per pezzo: ratio. calcola chi fa da tappo tra CPU e GPU, la compatibilità reale e gli FPS con intervallo dichiarato.",
-  heroTitleAdvanced: "ogni millisecondo. ha un colpevole.",
+  heroTitleAdvanced: "ogni millisecondo\nha un colpevole.",
   heroSubAdvanced: "abbonati o acquista Pro per smontare e montare il modello 3D del tuo computer, qui sul sito.",
   modeBasic: 'base', modeAdvanced: 'avanzata',
   stepComponents: '1 · componenti', stepVerdict: '2 · il verdetto, in millisecondi', step3d: '3 · pc 3d',
@@ -1146,10 +1146,16 @@ function renderHeroCopy() {
   const subEl = document.querySelector('[data-i18n="heroSub"]');
   if (titleEl) {
     const title = t(advanced ? 'heroTitleAdvanced' : 'heroTitle');
-    const parts = title.split('. ');
-    titleEl.innerHTML = parts.length > 1
-      ? parts[0] + '. <span class="hero-accent">' + parts.slice(1).join('. ') + '</span>'
-      : title;
+    const lines = title.split('\n');
+    if (lines.length > 1) {
+      // titolo avanzata: una sola frase, niente punto dopo la prima riga
+      titleEl.innerHTML = lines[0] + '<br><span class="hero-accent">' + lines.slice(1).join('<br>') + '</span>';
+    } else {
+      const parts = title.split('. ');
+      titleEl.innerHTML = parts.length > 1
+        ? parts[0] + '. <span class="hero-accent">' + parts.slice(1).join('. ') + '</span>'
+        : title;
+    }
   }
   if (subEl) subEl.textContent = t(advanced ? 'heroSubAdvanced' : 'heroSubBasic');
 }
