@@ -3912,3 +3912,133 @@ input[type="range"]:focus-visible{outline:2px solid #2ee6ff;outline-offset:3px;b
 @media(prefers-reduced-motion:reduce){
   input[type="checkbox"],input[type="checkbox"]::after,input[type="range"]::-webkit-slider-thumb{transition:none}
 }
+
+/* ===== v36: nomi RGB in bolla ovale + pallini colore moderni =====
+   Foto Andrea: alcuni nomi dei controlli non erano dentro il proprio
+   ovale. Ora ogni nome (rgb, colore, effetto, velocita', zone, ram
+   colore...) sta in una bolla ovale, testo centrato e interamente
+   dentro i margini. I colori rapidi sotto: solo un pallino rotondo
+   moderno, tinta piatta, niente riflessi/sfumature/ombre, non ovale. */
+/* --- bolla ovale per i nomi dei controlli --- */
+.custom-field>span:not(.range-head),
+.custom-field .range-head,
+.custom-field.zones legend,
+.custom-field.zones .zone-name{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:fit-content;max-width:100%;min-height:28px;
+  padding:.34rem .78rem;border-radius:999px;
+  background:rgba(10,22,38,.62);
+  border:1px solid rgba(140,210,240,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+  color:#eaf6ff;font-size:.82rem;font-weight:800;line-height:1.12;
+  letter-spacing:.02em;text-align:center;
+  overflow-wrap:break-word;
+}
+/* campi in colonna: bolla ancorata a sinistra, nome centrato dentro */
+.custom-field:not(:has(>input[type="checkbox"])):not(.zones)>span:not(.range-head){
+  align-self:flex-start;
+}
+/* velocita'/luminosita': nome e valore insieme dentro la stessa bolla */
+.custom-field .range-head{
+  display:flex;width:100%;justify-content:space-between;gap:.6rem;
+  padding-inline:.85rem;
+}
+.custom-field .range-head>span{line-height:1.12;text-align:start}
+.custom-field .range-head .range-val{line-height:1.12;text-align:end;white-space:nowrap}
+/* campi toggle (rgb, ram rgb, ventole rgb): bolla a sinistra, switch a destra */
+.custom-field:has(>input[type="checkbox"])>span{
+  flex:0 1 auto;min-width:0;
+}
+/* zone: titolo e nomi gpu/ram/ventole/logo ognuno nella sua bolla */
+.custom-field.zones legend{
+  justify-self:start;float:none;
+}
+.custom-field.zones label{
+  justify-content:flex-start;gap:.42rem;min-width:0;
+}
+.custom-field.zones input[type="checkbox"]{width:48px;min-width:48px}
+.custom-field.zones input[type="checkbox"]:checked::after{transform:translateX(20px)}
+.custom-field.zones input[type="checkbox"]:checked:active::after{transform:translateX(20px) scale(1.08)}
+.custom-field.zones .zone-name{
+  flex:0 1 auto;min-width:0;min-height:26px;
+  padding:.28rem .56rem;font-size:.79rem;white-space:normal;
+}
+/* anche i valori dentro gli ovali select/colore: centrati e dentro
+   i margini, senza toccare il bordo ne' la freccetta */
+.custom-field select{
+  text-align:center;text-align-last:center;
+  padding-inline:1.9rem;font-size:.85rem;line-height:1.15;
+}
+.custom-field input[type="color"]{padding:.3rem .45rem}
+.custom-field input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+.custom-field input[type="color"]::-webkit-color-swatch{border:0;border-radius:999px}
+.custom-field input[type="color"]::-moz-color-swatch{border:0;border-radius:999px}
+@media(max-width:560px){
+  .custom-field>span:not(.range-head),
+  .custom-field .range-head,
+  .custom-field.zones legend,
+  .custom-field.zones .zone-name{
+    min-height:26px;padding:.3rem .64rem;font-size:.78rem;
+  }
+  .custom-field .range-head{padding-inline:.72rem}
+  .custom-field.zones input[type="checkbox"]{width:44px;min-width:44px}
+  .custom-field.zones input[type="checkbox"]:checked::after{transform:translateX(16px)}
+  .custom-field.zones input[type="checkbox"]:checked:active::after{transform:translateX(16px) scale(1.08)}
+  .custom-field.zones .zone-name{padding:.26rem .48rem;font-size:.75rem}
+  .custom-field select{padding-inline:1.55rem;font-size:.82rem}
+}
+
+/* --- colori rapidi: solo pallino rotondo moderno, tinta piatta --- */
+.custom-swatches{align-items:center;gap:.55rem}
+.custom-swatches button{
+  position:relative;flex:0 0 32px;
+  width:32px;height:32px;min-width:32px;max-width:32px;
+  min-height:32px;max-height:32px;aspect-ratio:1/1;
+  padding:0;margin:0;border-radius:50%;
+  background:var(--sw);background-image:none;
+  border:1px solid rgba(255,255,255,.28);
+  box-shadow:none;overflow:hidden;cursor:pointer;
+  transition:transform .14s var(--ease,ease),border-color .14s var(--ease,ease);
+  -webkit-tap-highlight-color:transparent;
+}
+/* niente riflesso lucido sopra il pallino */
+.custom-swatches button::after{content:none;display:none}
+.custom-swatches button:hover{
+  transform:scale(1.1);border-color:rgba(255,255,255,.65);box-shadow:none;
+}
+.custom-swatches button:active{transform:scale(.94);box-shadow:none}
+.custom-swatches button:focus-visible{
+  outline:2px solid #2ee6ff;outline-offset:3px;box-shadow:none;
+}
+@media(max-width:560px){
+  .custom-swatches button{
+    flex-basis:30px;width:30px;height:30px;
+    min-width:30px;max-width:30px;min-height:30px;max-height:30px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .custom-swatches button{transition:none}
+}
+
+
+/* ===== v37: 3D nero pulito, niente bordini blu agli angoli =====
+   Via la cornice HUD tipo obiettivo fotografico (.viewer-wrap::before),
+   il filo interno/vignettatura (::after) e la cornice tratteggiata del
+   lock: resta solo il nero della scena, anche a schermo intero. */
+.viewer-wrap{
+  background:#05070a;
+  border-color:transparent;
+  box-shadow:none;
+}
+.viewer-wrap::before,
+.viewer-wrap::after,
+.viewer-lock::before{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.viewer-wrap:hover::before{opacity:0!important}
+.viewer-wrap:fullscreen,
+#viewerWrap.fs-overlay{background:#05070a;border:0;box-shadow:none}

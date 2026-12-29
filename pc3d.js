@@ -2752,20 +2752,88 @@
     var P = wsMat();
     return new T.THREE.Vector3(P.cx - 240, P.topY + 8, P.cz - 327);
   }
-  function wsRestY(part, quat) {
+  function wsBounds(part, quat) {
     var holder = part.holder;
     var savedQ = holder.quaternion.clone(), savedP = holder.position.clone();
-    holder.quaternion.copy(quat);
+    holder.quaternion.copy(quat || part.restQuat);
     holder.position.set(0, 0, 0);
     holder.updateMatrixWorld(true);
     var bb = new T.THREE.Box3().setFromObject(holder);
     holder.quaternion.copy(savedQ);
     holder.position.copy(savedP);
     holder.updateMatrixWorld(true);
-    return wsMatY() + 1.5 - bb.min.y;
+    return bb;
+  }
+  function wsRestY(part, quat) {
+    return wsMatY() + 1.5 - wsBounds(part, quat).min.y;
+  }
+  // Posa stabile: il centro viene clampato con l'ingombro vero del pezzo
+  // in orientamento di riposo (prima margini fissi 110/85: GPU/scheda
+  // madre/vetro sporgevano dal tappetino, i pezzi piccoli non ci arrivavano).
+  function wsClampToMat(part, pos) {
+    var P = wsMat(), bb = wsBounds(part, part.restQuat);
+    var hx = Math.min(P.half - 6, Math.max(18, (bb.max.x - bb.min.x) / 2));
+    var hz = Math.min(P.half - 6, Math.max(18, (bb.max.z - bb.min.z) / 2));
+    // il bbox puo' non essere centrato sull'holder: compensa lo scostamento
+    var ox = (bb.max.x + bb.min.x) / 2, oz = (bb.max.z + bb.min.z) / 2;
+    return new T.THREE.Vector3(
+      Math.max(P.cx - P.half + hx + 6 - ox, Math.min(P.cx + P.half - hx - 6 - ox, pos.x)),
+      wsRestY(part, part.restQuat),
+      Math.max(P.cz - P.half + hz + 6 - oz, Math.min(P.cz + P.half - hz - 6 - oz, pos.z)));
+  }
+  function wsNearestFreeSlot(part, pos) {
+    var used = {};
+    S.wsParts.forEach(function (p) {
+      if (p !== part && p.slot >= 0 && (p.state === 'removed' || p.state === 'held')) used[p.slot] = true;
+    });
+    var slots = wsSlots(), best = -1, bestD = Infinity;
+    slots.forEach(function (sl, i) {
+      if (used[i]) return;
+      var d = Math.hypot(sl[0] - pos.x, sl[1] - pos.z);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best >= 0 ? best : wsFreeSlot(part);
+  }
+  // Destinazione di posa: dove l'hai lasciato, dentro il tappetino e
+  // senza sovrapporsi a un pezzo gia' appoggiato (in quel caso zona
+  // libera piu' vicina). Lo slot segue la posa: niente salti al rebuild.
+  function wsDropTarget(part, pos) {
+    var target = wsClampToMat(part, pos);
+    var bb = wsBounds(part, part.restQuat);
+    var hx = (bb.max.x - bb.min.x) / 2, hz = (bb.max.z - bb.min.z) / 2;
+    var ox = (bb.max.x + bb.min.x) / 2, oz = (bb.max.z + bb.min.z) / 2;
+    var overlaps = S.wsParts.some(function (p) {
+      if (p === part || (p.state !== 'removed' && p.state !== 'held')) return false;
+      var ob = wsBounds(p, p.restQuat);
+      var ohx = (ob.max.x - ob.min.x) / 2, ohz = (ob.max.z - ob.min.z) / 2;
+      var oox = (ob.max.x + ob.min.x) / 2, ooz = (ob.max.z + ob.min.z) / 2;
+      return Math.abs((target.x + ox) - (p.holder.position.x + oox)) < hx + ohx + 8
+        && Math.abs((target.z + oz) - (p.holder.position.z + ooz)) < hz + ohz + 8;
+    });
+    part.slot = wsNearestFreeSlot(part, target);
+    if (overlaps) {
+      var sl = wsSlots()[part.slot];
+      target = wsClampToMat(part, new T.THREE.Vector3(sl[0], target.y, sl[1]));
+    }
+    return target;
+  }
+  function wsSettleOnMat(part, pos) {
+    var w = wsState();
+    part.state = 'removed';
+    part.animKind = 'dropping';
+    w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
+    if (part.kind === 'glass') w.glassOff = true;
+    var target = wsDropTarget(part, pos || part.holder.position);
+    wsArcTo(part, target, part.restQuat, 0.42, function () {
+      part.animKind = null;
+      wsRefreshAirflow();
+      wsNotify(part.label + ' sul tappetino');
+    }, 34);
   }
   function registerWorkshopParts(pc, b, D, ctx) {
     var w = wsState();
+    S.wsDrag = null; S.wsPendingDrop = null; S.wsPointerDown = false;
+    if (S.controls) S.controls.enabled = true;
     S.wsParts = []; S.wsById = {};
     buildWorkbench(pc, D);
     var byName = function (name) {
@@ -2928,11 +2996,17 @@
     return target;
   }
   // --- tween semplici guidati dal render loop ---
-  function wsTween(dur, update, done) {
+  function wsTween(dur, update, done, part) {
     if (!S.tweens) S.tweens = [];
-    var tw = { t: 0, dur: Math.max(0.05, dur), update: update, done: done };
+    var tw = { t: 0, dur: Math.max(0.05, dur), update: update, done: done, part: part || null };
     S.tweens.push(tw);
     return tw;
+  }
+  // Afferrare un pezzo mentre un arco precedente lo muove ancora faceva
+  // combattere drag e tween (scatti, poi teletrasporto a fine arco).
+  function wsCancelTweens(part) {
+    if (!S.tweens) return;
+    S.tweens = S.tweens.filter(function (tw) { return tw.part !== part; });
   }
   function wsEase(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
   function wsStepTweens(dt) {
@@ -2948,6 +3022,22 @@
       }
     });
   }
+  // Il pezzo in mano insegue il puntatore con smoothing esponenziale
+  // indipendente dal frame rate: niente set diretto a ogni pointermove
+  // (scatti/jitter), niente salto all'aggancio, orientamento che si
+  // assesta da solo in posa sul tappetino.
+  function wsStepDrag(dt) {
+    var drag = S.wsDrag;
+    if (!drag || !drag.moved || !drag.target) return;
+    var part = drag.part;
+    if (part.state !== 'held' && part.state !== 'removed') return;
+    var k = 1 - Math.exp(-dt * 13);
+    var delta = drag.target.clone().sub(part.holder.position).multiplyScalar(k);
+    var maxStep = 1500 * dt; // tetto velocita': anche se il mouse e' scappato durante l'estrazione, il pezzo lo raggiunge volando, non teletrasportandosi
+    if (delta.length() > maxStep) delta.setLength(maxStep);
+    part.holder.position.add(delta);
+    part.holder.quaternion.slerp(part.restQuat, 1 - Math.exp(-dt * 7));
+  }
   function wsArcTo(part, targetPos, targetQuat, dur, done, lift) {
     var p0 = part.holder.position.clone(), q0 = part.holder.quaternion.clone();
     var mid = p0.clone().add(targetPos).multiplyScalar(0.5);
@@ -2956,7 +3046,7 @@
       var a = p0.clone().lerp(mid, e), b = mid.clone().lerp(targetPos, e);
       part.holder.position.copy(a.lerp(b, e));
       part.holder.quaternion.copy(q0).slerp(targetQuat, e);
-    }, done);
+    }, done, part);
   }
   // viti che si svitano, cadono sul tappetino e restano nella vaschetta
   function wsAnimateScrews(part, installing, done) {
@@ -3080,7 +3170,9 @@
     var w = wsState();
     var err = wsCanRemove(part);
     if (err) { wsNotify(err); return false; }
+    wsCancelTweens(part);
     part.state = 'animating';
+    part.animKind = 'removing';
     wsAnimateScrews(part, false, function () {
       wsAnimateClips(part, true, function () {
         wsSetCables(part, false);
@@ -3088,15 +3180,33 @@
         wsArcTo(part, extract, part.holder.quaternion.clone(), 0.65, function () {
           var finish = function () {
             part.state = 'removed';
+            part.animKind = null;
             w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
             if (part.kind === 'glass') w.glassOff = true;
             wsRefreshAirflow();
             wsNotify(part.label + ' sul tappetino' + (part.kind === 'fan' ? ' · airflow aggiornato' : ''));
             if (opts.done) opts.done(part);
           };
-          if (opts.hold && S.wsPointerDown) { part.state = 'held'; w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {}); if (part.kind === 'glass') w.glassOff = true; wsRefreshAirflow(); wsNotify(part.label + ' in mano · trascina sul tappetino o rimettilo avvicinandolo al case'); if (opts.done) opts.done(part); }
-          else if (opts.hold) wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
-          else wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
+          if (opts.hold && S.wsPointerDown && S.wsDrag && S.wsDrag.part === part) {
+            // in mano: da qui segue il puntatore con smoothing (wsStepDrag),
+            // niente salto dal punto di estrazione al cursore
+            part.state = 'held'; part.animKind = null;
+            w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
+            if (part.kind === 'glass') w.glassOff = true;
+            wsRefreshAirflow();
+            wsNotify(part.label + ' in mano · trascina sul tappetino o rimettilo avvicinandolo al case');
+            if (opts.done) opts.done(part);
+          } else if (S.wsPendingDrop && S.wsPendingDrop.part === part) {
+            // rilasciato durante l'estrazione: posa dove ha lasciato il
+            // mouse, non in uno slot a caso
+            var dropPos = S.wsPendingDrop.pos;
+            S.wsPendingDrop = null;
+            part.animKind = 'dropping';
+            wsArcTo(part, wsDropTarget(part, dropPos), part.restQuat, 0.7, finish, 150);
+          } else {
+            part.animKind = 'dropping';
+            wsArcTo(part, wsTablePos(part), part.restQuat, 0.9, finish, 190);
+          }
         }, 60);
       });
     });
@@ -3107,13 +3217,17 @@
     var w = wsState();
     var err = wsCanInstall(part);
     if (err) { wsNotify(err); return false; }
+    wsCancelTweens(part);
+    if (S.wsPendingDrop && S.wsPendingDrop.part === part) S.wsPendingDrop = null;
     part.state = 'animating';
+    part.animKind = 'installing';
     var extract = wsExtractPos(part);
     wsArcTo(part, extract, part.homeQuat, 0.9, function () {
       wsArcTo(part, part.homePos.clone(), part.homeQuat, 0.6, function () {
         wsAnimateClips(part, false, function () {
           wsAnimateScrews(part, true, function () {
             part.state = 'installed';
+            part.animKind = null;
             part.slot = -1;
             delete w.removed[part.id];
             if (part.kind === 'glass') w.glassOff = false;
@@ -3129,6 +3243,8 @@
   }
   function wsResetAll(done) {
     var w = wsState();
+    S.wsDrag = null; S.wsPendingDrop = null; S.wsPointerDown = false;
+    if (S.controls) S.controls.enabled = true;
     var order = { mobo: 0, cpu: 1, ram: 2, storage: 3, psu: 4, fan: 5, gpu: 6, gpu2: 6, cooler: 7, glass: 8 };
     var queue = S.wsParts.filter(function (p) { return p.state === 'removed' || p.state === 'held'; })
       .sort(function (a, b) { return (order[a.kind] || 5) - (order[b.kind] || 5); });
@@ -3217,43 +3333,88 @@
   function installWorkshopPointer() {
     var el = S.renderer.domElement;
     var drag = null, rightDrag = null;
+    // Altezza di volo sopra il tappetino e offset di presa: il pezzo
+    // resta sotto il punto afferrato, il centro non salta sul cursore.
+    var liftY = function (part) { return wsRestY(part, part.restQuat) + 72; };
+    var dragTarget = function (ev, d) {
+      var pt = wsPointerPlane(ev, d.planeY);
+      if (!pt) return null;
+      var P = wsMat();
+      return new T.THREE.Vector3(
+        Math.max(-S.dims.L / 2 - 90, Math.min(P.cx + P.half, pt.x + d.offX)),
+        d.planeY,
+        Math.max(P.cz - P.half - 50, Math.min(P.cz + P.half + 50, pt.z + d.offZ)));
+    };
     el.addEventListener('contextmenu', function (e) { if (wsState().on) e.preventDefault(); });
     el.addEventListener('wheel', function (e) {
       // tasto destro tenuto + rotella: avvicina/allontana il pezzo in mano
-      if (wsState().on && rightDrag && rightDrag.part) {
+      // (solo pezzi smontati: prima si poteva spostare anche da montato)
+      if (wsState().on && rightDrag && rightDrag.part
+          && (rightDrag.part.state === 'removed' || rightDrag.part.state === 'held')) {
         e.preventDefault(); e.stopPropagation();
         var dir = new T.THREE.Vector3();
         S.camera.getWorldDirection(dir);
         rightDrag.part.holder.position.addScaledVector(dir, e.deltaY > 0 ? 26 : -26);
       }
     }, { passive: false, capture: true });
+    // Capture: decidiamo PRIMA di OrbitControls. Se il puntatore e' su un
+    // pezzo, la camera non parte proprio (prima partiva e poi veniva
+    // disabilitata a meta': rotazioni fantasma e stato incastrato).
     el.addEventListener('pointerdown', function (ev) {
-      if (!wsState().on) return;
+      if (!wsState().on || drag || rightDrag) return;
       var hit = wsPick(ev);
+      if (!hit) return; // spazio vuoto: orbita libera
+      var part = hit.part;
       if (ev.button === 2) {
-        if (hit) {
-          rightDrag = { part: hit.part, x: ev.clientX, y: ev.clientY };
-          wsState().selected = hit.part.id;
-          S.controls.enabled = false;
-          el.setPointerCapture && el.setPointerCapture(ev.pointerId);
-        }
+        // rotazione libera solo da smontato: da montato restava storto nel case
+        if (part.state !== 'removed' && part.state !== 'held') return;
+        ev.preventDefault(); ev.stopPropagation();
+        wsCancelTweens(part);
+        if (part.state === 'removed') part.state = 'held';
+        part.animKind = null;
+        rightDrag = { part: part, x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId };
+        wsState().selected = part.id;
+        S.controls.enabled = false;
+        el.style.cursor = 'grabbing';
+        try { el.setPointerCapture(ev.pointerId); } catch (e) { /* capture */ }
         return;
       }
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (!hit) return;
-      var part = hit.part;
+      ev.preventDefault(); ev.stopPropagation();
       wsState().selected = part.id;
       S.wsPointerDown = true;
-      drag = { part: part, x0: ev.clientX, y0: ev.clientY, moved: false,
-        startPos: part.holder.position.clone(), wasInstalled: part.state === 'installed',
-        planeY: Math.max(wsMatY() + 90, part.holder.position.y), extracting: false };
+      var wasInstalled = part.state === 'installed';
+      var extracting = false;
+      if (part.state === 'animating' && part.animKind === 'removing') {
+        wasInstalled = true; extracting = true; // estrazione gia' in corso
+      } else if (part.state === 'animating') {
+        // afferrato mentre si appoggiava/rimontava: ferma l'arco e tienilo
+        wsCancelTweens(part);
+        part.animKind = null;
+        part.state = 'held';
+        wasInstalled = false;
+      } else if (part.state === 'removed') {
+        wsCancelTweens(part);
+        part.state = 'held';
+      }
+      var planeY = liftY(part);
+      var pt = wsPointerPlane(ev, planeY);
+      drag = { part: part, pointerId: ev.pointerId, x0: ev.clientX, y0: ev.clientY,
+        moved: false, wasInstalled: wasInstalled, extracting: extracting,
+        planeY: planeY,
+        offX: pt ? part.holder.position.x - pt.x : 0,
+        offZ: pt ? part.holder.position.z - pt.z : 0,
+        target: new T.THREE.Vector3(part.holder.position.x, planeY, part.holder.position.z) };
+      S.wsDrag = drag;
       S.controls.enabled = false;
-      el.setPointerCapture && el.setPointerCapture(ev.pointerId);
-    });
+      el.style.cursor = 'grabbing';
+      try { el.setPointerCapture(ev.pointerId); } catch (e) { /* capture */ }
+    }, { capture: true });
     el.addEventListener('pointermove', function (ev) {
       if (!wsState().on) return;
       if (rightDrag) {
-        // rotazione libera del pezzo: assi camera
+        if (ev.pointerId !== rightDrag.pointerId) return;
+        ev.preventDefault(); ev.stopPropagation();
         var dx = ev.clientX - rightDrag.x, dy = ev.clientY - rightDrag.y;
         rightDrag.x = ev.clientX; rightDrag.y = ev.clientY;
         var up = new T.THREE.Vector3(0, 1, 0).applyQuaternion(S.camera.quaternion);
@@ -3263,66 +3424,67 @@
         rightDrag.part.holder.quaternion.premultiply(q);
         return;
       }
-      if (!drag) return;
-      var dist = Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0);
-      if (dist > 7) drag.moved = true;
+      if (!drag || ev.pointerId !== drag.pointerId) return;
+      ev.preventDefault(); ev.stopPropagation();
+      if (!drag.moved && Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) > 6) drag.moved = true;
       if (!drag.moved) return;
       var part = drag.part;
+      // aggiorna la destinazione anche durante l'estrazione: quando il
+      // pezzo arriva in mano sta gia' inseguendo il puntatore
+      var target = dragTarget(ev, drag);
+      if (target) drag.target.copy(target);
       if (drag.wasInstalled && part.state === 'installed' && !drag.extracting) {
         drag.extracting = true;
-        wsRemovePart(part, { hold: true });
-        return;
-      }
-      if (part.state === 'held' || part.state === 'removed') {
-        var pt = wsPointerPlane(ev, drag.planeY);
-        if (pt) {
-          pt.x = Math.max(-S.dims.L / 2 - 120, Math.min(wsMat().cx + wsMat().half, pt.x));
-          pt.z = Math.max(-wsMat().half, Math.min(wsMat().half, pt.z));
-          part.holder.position.set(pt.x, drag.planeY, pt.z);
+        if (!wsRemovePart(part, { hold: true })) {
+          // ordine fisico vietato: molla la presa, niente drag fantasma
+          drag = null; S.wsDrag = null; S.wsPointerDown = false;
+          S.controls.enabled = true; el.style.cursor = 'grab';
         }
       }
-    });
-    var finish = function (ev) {
-      S.wsPointerDown = false;
-      if (rightDrag) { rightDrag = null; S.controls.enabled = true; return; }
-      if (!drag) return;
+    }, { capture: true });
+    var finish = function (ev, cancelled) {
+      if (rightDrag) {
+        if (ev.pointerId !== rightDrag.pointerId) return;
+        var rPart = rightDrag.part;
+        rightDrag = null;
+        S.controls.enabled = true; el.style.cursor = 'grab';
+        // dopo l'ispezione il pezzo si riappoggia in posa stabile
+        if (rPart.state === 'held') wsSettleOnMat(rPart, rPart.holder.position);
+        return;
+      }
+      if (!drag || ev.pointerId !== drag.pointerId) return;
       var part = drag.part, wasInstalled = drag.wasInstalled, moved = drag.moved;
-      drag = null;
-      S.controls.enabled = true;
+      var dropPos = drag.target ? drag.target.clone() : part.holder.position.clone();
+      drag = null; S.wsDrag = null;
+      S.wsPointerDown = false;
+      S.controls.enabled = true; el.style.cursor = 'grab';
       if (!moved) {
+        if (cancelled) { // un pointercancel non e' un click
+          if (part.state === 'held') wsSettleOnMat(part, part.holder.position);
+          return;
+        }
         // click secco: preleva sul tappetino / rimonta dal tappetino
         if (part.state === 'installed') wsRemovePart(part);
-        else if (part.state === 'removed' || part.state === 'held') wsInstallPart(part);
+        else if (part.state === 'removed' || part.state === 'held') {
+          if (!wsInstallPart(part) && part.state === 'held') wsSettleOnMat(part, part.holder.position);
+        }
         return;
       }
-      if (part.state === 'animating') return; // estrazione in corso: finira' in mano/sul tappetino
-      if (part.state === 'held' || part.state === 'removed') {
-        // snap: avvicinato al case (vicino alla sede) -> rimonta
-        var nearHome = part.holder.position.distanceTo(part.homePos) < 300
-          || part.holder.position.x < S.dims.L / 2 + 60;
-        if (nearHome && !wasInstalled || nearHome && part.state === 'held' && part.holder.position.x < S.dims.L / 2 - 40) {
-          wsInstallPart(part);
-        } else {
-          part.state = 'removed';
-          var w = wsState();
-          w.removed[part.id] = Object.assign({ kind: part.kind, label: part.label }, part.detail || {});
-          if (part.kind === 'glass') w.glassOff = true;
-          // appoggia sul tappetino dove l'hai lasciato (clamp dentro il quadrato)
-          var p = part.holder.position;
-          var P = wsMat();
-          p.x = Math.max(P.cx - P.half + 110, Math.min(P.cx + P.half - 110, p.x));
-          p.z = Math.max(P.cz - P.half + 85, Math.min(P.cz + P.half - 85, p.z));
-          var target = new T.THREE.Vector3(p.x, wsRestY(part, part.holder.quaternion), p.z);
-          part.slot = wsFreeSlot(part);
-          wsArcTo(part, target, part.holder.quaternion.clone(), 0.45, function () {
-            wsRefreshAirflow();
-            wsNotify(part.label + ' sul tappetino');
-          }, 40);
-        }
+      if (part.state === 'animating') {
+        // rilasciato durante l'estrazione: posa dove ha lasciato il mouse
+        S.wsPendingDrop = { part: part, pos: dropPos };
+        return;
       }
+      if (part.state !== 'held' && part.state !== 'removed') return;
+      // snap rimontaggio solo se davvero sopra/vicino al case; se l'ordine
+      // fisico lo vieta, il pezzo si appoggia sul tappetino invece di perdersi
+      var nearHome = dropPos.x < S.dims.L / 2 + 10
+        || part.holder.position.distanceTo(part.homePos) < 170;
+      if (!cancelled && nearHome && wsInstallPart(part)) return;
+      wsSettleOnMat(part, dropPos);
     };
-    el.addEventListener('pointerup', finish);
-    el.addEventListener('pointercancel', finish);
+    el.addEventListener('pointerup', function (ev) { finish(ev, false); }, { capture: true });
+    el.addEventListener('pointercancel', function (ev) { finish(ev, true); }, { capture: true });
     el.addEventListener('dblclick', function (ev) {
       if (!wsState().on) return;
       var hit = wsPick(ev);
@@ -3337,6 +3499,7 @@
       status('ispezione ' + hit.part.label + ' · tasto destro tenuto ruota il pezzo, rotella avvicina');
     });
   }
+
 
   // ---------- mount / update / dispose ----------
   function disposeObject(root) {
@@ -3614,6 +3777,7 @@
       var dt = Math.min(0.05, clock.getDelta());
       elapsed += dt;
       wsStepTweens(dt);
+      wsStepDrag(dt);
       S.fans.forEach(function (f) {
         if (f.wsId && wsState().removed[f.wsId]) return; // smontata: niente corrente
         f.rotor.rotation.z -= f.speed * dt;
@@ -3944,6 +4108,7 @@
         initMats: initMats, buildPC: buildPC, makeAirflow: makeAirflow, exportClone: exportClone,
         wsRemovePart: wsRemovePart, wsInstallPart: wsInstallPart, wsStepTweens: wsStepTweens,
         wsPublicState: wsPublicState, wsCanRemove: wsCanRemove, wsCanInstall: wsCanInstall,
+        wsStepDrag: wsStepDrag, wsDropTarget: wsDropTarget, wsClampToMat: wsClampToMat, wsSettleOnMat: wsSettleOnMat,
       } },
   };
 
