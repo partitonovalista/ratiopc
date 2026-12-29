@@ -868,6 +868,7 @@ function waveResize() {
   wave.w = window.innerWidth; wave.h = window.innerHeight;
   c.width = Math.round(wave.w * dpr); c.height = Math.round(wave.h * dpr);
   if (wave.ctx) wave.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  wave.settledDrawn = false; // resize pulisce il canvas: ridisegna
   waveSeedStars();
 }
 function waveSeedStars() {
@@ -928,6 +929,16 @@ function waveYAt(x, L, t, now) {
 function waveDraw(now) {
   wave.raf = requestAnimationFrame(waveDraw);
   const ctx = wave.ctx; if (!ctx || document.hidden) { wave.lastNow = now; return; }
+  // fluidita' Android/iOS (v45), look identico: cap ~60fps anche su
+  // schermi 120Hz e, a riposo totale (energia 0, niente ripple, colori
+  // assestati, stelle ferme), niente ridisegno del canvas a ogni frame.
+  if (now - (wave.lastDraw || 0) < 15) return;
+  const settled = !wave.kick && wave.energy < 0.001 && !wave.ripples.length
+    && Object.keys(wave.cur).every((k) => Math.abs(wave.cur[k] - wave.tgt[k]) < 0.002)
+    && wave.stars.every((st) => Math.abs(st.vx) + Math.abs(st.vy) < 0.6);
+  if (settled && wave.settledDrawn) { wave.lastNow = now; return; }
+  wave.settledDrawn = settled;
+  wave.lastDraw = now;
   const dt = Math.min(0.05, Math.max(0.001, (now - (wave.lastNow || now)) / 1000));
   wave.lastNow = now;
   wave.kick *= Math.exp(-dt * 0.8);
