@@ -1211,6 +1211,14 @@ function translatePhrase(raw) {
       }
     }
   }
+  // residui incorporati in stringhe composte ("gioco · mentre compili",
+  // "spec · impostata 3200, effettiva 2666 MT/s"): traduci segmento per
+  // segmento, i nomi modello senza corrispondenza restano invariati.
+  if (out == null && core.includes(' · ')) {
+    const segs = core.split(' · ');
+    const done = segs.map((seg) => translatePhrase(seg));
+    if (done.some((seg, i) => seg !== segs[i])) out = done.join(' · ');
+  }
   phraseMemo.set(memoKey, out == null ? null : out);
   return out == null ? s : lead + out + trail;
 }
@@ -1595,8 +1603,8 @@ function wearRow(id) {
   // Struttura creata UNA volta: durante il trascinamento aggiorniamo solo i
   // testi, mai innerHTML (ricreare lo slider a ogni input lo uccideva a meta'
   // drag: si poteva solo cliccare sulla barra, non trascinare il cursore).
-  row.innerHTML = `<span class="wear-head"><span>${t('wear')} storage</span><b class="wear-val"></b></span>
-    <input type="range" min="0" max="100" step="1" aria-label="${t('wear')} storage">
+  row.innerHTML = `<span class="wear-head"><span>${t('wearStorage')}</span><b class="wear-val"></b></span>
+    <input type="range" min="0" max="100" step="1" aria-label="${t('wearStorage')}">
     <span class="wear-meta"></span><span class="wear-status"></span>`;
   const slider = row.querySelector('input');
   const valEl = row.querySelector('.wear-val');
@@ -1608,11 +1616,11 @@ function wearRow(id) {
     const factor = Math.max(0.25, 1 - v / 130);
     const read = item.read ? Math.round(item.read * factor) : null;
     const write = item.write ? Math.round(item.write * Math.max(0.2, 1 - v / 115)) : null;
-    const years = (v / 12).toFixed(1).replace('.', ',');
+    const years = (v / 12).toFixed(1).replace('.', ['en','ar','ru'].includes(state.lang) ? '.' : ',');
     valEl.textContent = v + '%';
     slider.style.setProperty('--fill', v + '%');
     slider.setAttribute('aria-valuetext', v + '%');
-    metaEl.innerHTML = `${t('health')} stimata <b>${health}%</b> · età equivalente ~${years} anni` +
+    metaEl.innerHTML = `${t('healthEstimated')} <b>${health}%</b> · età equivalente ~${years} anni` +
       (read ? ` · velocità stimata <b>${read}/${write} MB/s</b> (da ${item.read}/${item.write})` : '');
     statusEl.className = 'wear-status ' + (v >= 55 ? 'wear-warn' : 'wear-ok');
     statusEl.textContent = v >= 80 ? '⚠ usura critica: fai backup e valuta la sostituzione'
