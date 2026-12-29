@@ -3365,3 +3365,52 @@ body[data-mode="basic"] .calc-btn,body[data-mode="basic"] .calc-note{display:non
 #pickers,.control-deck,.verdict-grid,#advancedBox,.hero-live{transition:border-color .3s var(--ease),box-shadow .3s var(--ease)}
 #pickers:hover,.verdict-grid:hover{border-color:rgba(140,210,255,.45)}
 @media(prefers-reduced-motion:reduce){.calc-btn{transition:none}}
+
+/* ===== v24: header sticky identico + slider modalità trascinabile =====
+   Causa: regole successive (#topbar{position:relative}) annullavano lo
+   sticky originale. Ora header sempre in alto, stessa altezza/look in
+   basic e advanced e allo scroll (niente shrink). */
+html{scroll-padding-top:150px}
+#topbar{
+  position:sticky!important;top:0;z-index:200;
+  background:rgba(5,10,18,.94);
+  -webkit-backdrop-filter:blur(16px) saturate(1.3);
+          backdrop-filter:blur(16px) saturate(1.3);
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.08),0 16px 42px -24px rgba(0,0,0,.95);
+  transition:none;
+}
+body #topbar.scrolled{padding-top:calc(.65rem + env(safe-area-inset-top));padding-bottom:.65rem}
+body #topbar.scrolled .logo{font-size:1.35rem}
+#topbar.scrolled #mainnav a{font-size:.88rem}
+#topbar .brand{cursor:pointer}
+#topbar .mode-note{min-height:1.45em;display:flex;align-items:center;justify-content:flex-end}
+body[data-mode="basic"] #topbar .mode-toggle,
+body[data-mode="advanced"] #topbar .mode-toggle{border-color:rgba(140,200,255,.38)}
+/* cursore guidato da --mode-pos (0 basic · 1 advanced): click e drag
+   usano la stessa variabile, snap elastico stile Apple */
+#topbar .mode-toggle{--mode-pos:0;--mode-scale:1;touch-action:pan-y;cursor:grab;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#topbar .mode-toggle.mode-dragging{cursor:grabbing}
+#topbar .mode-cursor,
+body[data-mode="advanced"] #topbar .mode-cursor{
+  transform:translate3d(calc(var(--mode-pos) * 100%),0,0) scale(var(--mode-scale));
+  background:color-mix(in srgb,#b6ff2e calc((1 - var(--mode-pos)) * 100%),#2ee6ff calc(var(--mode-pos) * 100%));
+  box-shadow:0 0 24px -4px color-mix(in srgb,rgba(182,255,46,.85) calc((1 - var(--mode-pos)) * 100%),rgba(46,230,255,.85) calc(var(--mode-pos) * 100%));
+  transition:transform .52s cubic-bezier(.34,1.56,.64,1),background .3s var(--ease),box-shadow .3s var(--ease);
+  will-change:transform;
+}
+[dir="rtl"] #topbar .mode-cursor,
+[dir="rtl"] body[data-mode="advanced"] #topbar .mode-cursor{
+  transform:translate3d(calc(var(--mode-pos) * -100%),0,0) scale(var(--mode-scale))}
+#topbar .mode-toggle.mode-dragging .mode-cursor{transition:none}
+#topbar .mode-btn{touch-action:pan-y}
+#topbar .mode-btn:active{transform:none}
+/* anteprima durante il drag: l'etichetta sotto il cursore si accende */
+#topbar .mode-toggle.mode-preview-basic #modeBasicBtn{color:#0a1405!important}
+#topbar .mode-toggle.mode-preview-basic #modeAdvancedBtn{color:#d5e0ec!important}
+#topbar .mode-toggle.mode-preview-advanced #modeAdvancedBtn{color:#04202b!important}
+#topbar .mode-toggle.mode-preview-advanced #modeBasicBtn{color:#d5e0ec!important}
+@media(max-width:760px){html{scroll-padding-top:168px}#topbar .mode-note{display:none}}
+@media(prefers-reduced-motion:reduce){
+  #topbar .mode-cursor{transition:none}
+}

@@ -765,6 +765,7 @@ function initFx() {
     if (FX_REDUCED) return;
     const btn = e.target.closest && e.target.closest('.pill,.mode-btn,.seg button');
     if (btn && btn.closest && btn.closest('.viewer-tools,.fs-close')) return; // comandi 3D: niente cerchio overlay
+    if (btn && btn.classList && btn.classList.contains('mode-btn')) return; // slider modalità: niente ripple, si trascina
     if (!btn) return;
     const r = btn.getBoundingClientRect();
     const rip = document.createElement('span');
@@ -1127,8 +1128,88 @@ function setMode(mode) {
   $('#modeAdvancedBtn').classList.toggle('active', mode === 'advanced');
   $('#modeBasicBtn').setAttribute('aria-pressed', String(mode === 'basic'));
   $('#modeAdvancedBtn').setAttribute('aria-pressed', String(mode === 'advanced'));
-  // cursore pill: solo CSS (translateX 0/100%), niente left/width JS
+  // cursore pill guidato da --mode-pos: click e drag condividono la variabile
+  const mt = document.querySelector('#topbar .mode-toggle');
+  if (mt && !mt.classList.contains('mode-dragging')) {
+    mt.style.setProperty('--mode-pos', mode === 'advanced' ? '1' : '0');
+    mt.classList.remove('mode-preview-basic', 'mode-preview-advanced');
+  }
   wave.mode = mode; wave.tgt.hueMix = 0; // lime sempre, come originale
+}
+
+// slider modalità trascinabile stile Apple: tieni premuto e trascina il
+// cursore tra base e avanzata, snap elastico al rilascio (anche flick).
+// Il click semplice resta: sotto i 6px di movimento decidono i bottoni.
+function initModeDrag() {
+  const toggle = document.querySelector('#topbar .mode-toggle');
+  if (!toggle || toggle.dataset.dragReady) return;
+  toggle.dataset.dragReady = '1';
+  let down = null;
+  const posOf = (mode) => (mode === 'advanced' ? 1 : 0);
+  const applyPos = (pos) => {
+    toggle.style.setProperty('--mode-pos', String(pos));
+    toggle.classList.toggle('mode-preview-advanced', pos >= 0.5);
+    toggle.classList.toggle('mode-preview-basic', pos < 0.5);
+  };
+  toggle.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const rect = toggle.getBoundingClientRect();
+    const rtl = document.documentElement.dir === 'rtl';
+    down = {
+      id: e.pointerId, startX: e.clientX, startPos: posOf(state.mode),
+      travel: Math.max(1, rect.width / 2 - 5), rtl,
+      dragging: false, lastX: e.clientX, lastT: performance.now(), vel: 0, pos: posOf(state.mode),
+    };
+  });
+  toggle.addEventListener('pointermove', (e) => {
+    if (!down || e.pointerId !== down.id) return;
+    const dx = (e.clientX - down.startX) * (down.rtl ? -1 : 1);
+    if (!down.dragging) {
+      if (Math.abs(dx) < 6) return;
+      down.dragging = true;
+      toggle.classList.add('mode-dragging');
+      toggle.style.setProperty('--mode-scale', '1.03');
+      try { toggle.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+    }
+    const now = performance.now();
+    if (now > down.lastT) down.vel = (e.clientX - down.lastX) / (now - down.lastT) * (down.rtl ? -1 : 1);
+    down.lastX = e.clientX; down.lastT = now;
+    // resistenza elastica oltre i bordi, come iOS
+    let pos = down.startPos + dx / down.travel;
+    if (pos < 0) pos = pos * 0.18;
+    if (pos > 1) pos = 1 + (pos - 1) * 0.18;
+    down.pos = pos;
+    applyPos(pos);
+    e.preventDefault();
+  });
+  const finish = (e, cancelled) => {
+    if (!down || e.pointerId !== down.id) return;
+    const d = down; down = null;
+    if (!d.dragging) return; // click semplice: gestiscono i bottoni
+    toggle.classList.remove('mode-dragging');
+    toggle.style.setProperty('--mode-scale', '1');
+    // niente click fantasma dopo il drag
+    const suppress = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    toggle.addEventListener('click', suppress, { capture: true, once: true });
+    setTimeout(() => toggle.removeEventListener('click', suppress, { capture: true }), 350);
+    let target = d.pos >= 0.5 ? 1 : 0;
+    if (!cancelled && Math.abs(d.vel) > 0.35) target = d.vel > 0 ? 1 : 0; // flick
+    if (cancelled) target = d.startPos;
+    applyPos(target); // transizione elastica CSS verso lo snap
+    setMode(target === 1 ? 'advanced' : 'basic');
+  };
+  toggle.addEventListener('pointerup', (e) => finish(e, false));
+  toggle.addEventListener('pointercancel', (e) => finish(e, true));
+}
+// click su ratio. (header e footer): torna in cima, smooth
+function initBrandTop() {
+  $$('#topbar .brand, .footer-brand .logo, .footer-bottom a[href="#top"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: FX_REDUCED ? 'auto' : 'smooth' });
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    });
+  });
 }
 
 // ---------- selettori componenti ----------
@@ -3169,6 +3250,8 @@ function init() {
     const v = $('#verdetto'); if (v) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   $('#modeAdvancedBtn').addEventListener('click', () => setMode('advanced'));
+  initModeDrag();
+  initBrandTop();
   $$('#mountSeg button').forEach((b) => b.addEventListener('click', () => {
     state.mount = b.dataset.mount;
     $$('#mountSeg button').forEach((x) => {
