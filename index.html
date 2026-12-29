@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=40">
+<link rel="stylesheet" href="styles.css?v=41">
 <style id="ratio-v40-critical">
 /* v40 critico inline: vale anche se styles.css arriva in ritardo dalla cache */
 .custom-field{min-width:0!important}
@@ -545,6 +545,12 @@ window.__ratioRevealFailsafe = setTimeout(function () {
           <a href="#" data-legal="withdrawal" data-i18n="withdrawal">recesso e rimborsi</a>
         </nav>
       </div>
+      <div class="footer-col">
+        <h3 data-i18n="aboutUs">chi siamo</h3>
+        <nav aria-label="chi siamo">
+          <a href="#" data-contacts data-i18n="contacts">contatti</a>
+        </nav>
+      </div>
     </div>
     <div class="footer-bottom">
       <span>ratio. · ratiopc.it — build pc 3d · fps estimator</span>
@@ -552,6 +558,27 @@ window.__ratioRevealFailsafe = setTimeout(function () {
     </div>
   </footer>
 </main>
+
+<div id="contactsModal" class="modal contacts-modal" hidden role="dialog" aria-modal="true" aria-labelledby="contactsTitle">
+  <div class="modal-card contacts-card">
+    <button type="button" class="pill small contacts-close" id="contactsClose" aria-label="chiudi">✕</button>
+    <div class="contacts-body">
+      <p class="eyebrow" aria-hidden="true">ratio. · <span data-i18n="aboutUs">chi siamo</span></p>
+      <h2 id="contactsTitle" data-i18n="contacts">contatti</h2>
+      <p class="muted" data-i18n="contactsIntro">per domande, supporto o collaborazioni scrivici: rispondiamo via email o su instagram.</p>
+      <div class="contacts-links">
+        <a class="contacts-link" href="mailto:angeliniandrea1500@gmail.com">
+          <span class="contacts-kind">email</span>
+          <span data-no-translate>angeliniandrea1500@gmail.com</span>
+        </a>
+        <a class="contacts-link" href="https://www.instagram.com/_patronange/" target="_blank" rel="noopener">
+          <span class="contacts-kind">instagram</span>
+          <span data-no-translate>@_patronange</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div id="legalModal" class="modal" hidden>
   <div class="modal-card">
@@ -570,10 +597,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=40"></script>
-<script src="i18n.js?v=40"></script>
-<script src="legal.js?v=40"></script>
-<script src="pc3d.js?v=40"></script>
-<script src="app.js?v=40"></script>
+<script src="catalog.js?v=41"></script>
+<script src="i18n.js?v=41"></script>
+<script src="legal.js?v=41"></script>
+<script src="pc3d.js?v=41"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>

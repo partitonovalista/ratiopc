@@ -758,7 +758,7 @@ function closeModal() {
 // ridiscende alla chiusura con X, click fuori o Esc. Un solo
 // osservatore copre anche le modali create dopo l'avvio.
 function syncModalHeader() {
-  const open = ['legalModal', 'ratioModal', 'compPreviewOverlay']
+  const open = ['legalModal', 'ratioModal', 'compPreviewOverlay', 'contactsModal']
     .some((id) => { const el = document.getElementById(id); return el && !el.hidden; });
   document.body.classList.toggle('modal-open', open);
 }
@@ -4090,7 +4090,7 @@ function init() {
 
   // ancore interne + Gumroad: mai clic a vuoto
   $$('a[href^="#"]').forEach((a) => {
-    if (a.hasAttribute('data-legal')) return;
+    if (a.hasAttribute('data-legal') || a.hasAttribute('data-contacts')) return;
     a.addEventListener('click', (e) => {
       const id = a.getAttribute('href').slice(1);
       if (!id) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -4113,6 +4113,23 @@ function init() {
     $('#legalClose').focus();
   }));
   const closeLegal = () => { $('#legalModal').hidden = true; };
+  // contatti (footer chi siamo): pagina a schermo intero, header nascosto
+  const contactsModal = $('#contactsModal');
+  let contactsReturnFocus = null;
+  $$('[data-contacts]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    contactsReturnFocus = a;
+    contactsModal.hidden = false;
+    $('#contactsClose').focus();
+  }));
+  const closeContacts = () => {
+    if (contactsModal.hidden) return;
+    contactsModal.hidden = true;
+    if (contactsReturnFocus && contactsReturnFocus.focus) contactsReturnFocus.focus();
+  };
+  $('#contactsClose').addEventListener('click', closeContacts);
+  contactsModal.addEventListener('click', (e) => { if (e.target === contactsModal) closeContacts(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeContacts(); });
   $('#legalClose').addEventListener('click', closeLegal);
   $('#legalModal').addEventListener('click', (e) => { if (e.target === $('#legalModal')) closeLegal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegal(); });
