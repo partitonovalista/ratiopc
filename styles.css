@@ -3414,3 +3414,112 @@ body[data-mode="advanced"] #topbar .mode-cursor{
 @media(prefers-reduced-motion:reduce){
   #topbar .mode-cursor{transition:none}
 }
+
+/* ===== v25: header identico basic/advanced, nav sempre presente =====
+   Causa: la vecchia regola basic nascondeva #mainnav e il link PC 3D;
+   senza quei link la barra nera perdeva spessore rispetto ad advanced.
+   Qui la geometria dell'header è bloccata e indipendente dalla modalità:
+   stessa nav, stesse righe, stessa altezza anche allo scroll. */
+#topbar,
+body #topbar.scrolled{
+  box-sizing:border-box;
+  padding-top:calc(.65rem + env(safe-area-inset-top));
+  padding-bottom:.65rem;
+  padding-inline:max(1.1rem,env(safe-area-inset-left)) max(1.1rem,env(safe-area-inset-right));
+  row-gap:.55rem;
+}
+#topbar .brand,
+#topbar .head-actions{
+  min-height:46px;
+  align-items:center;
+}
+#topbar .logo,
+body #topbar.scrolled .logo{font-size:1.35rem;line-height:1}
+#topbar #langSelect,
+#topbar .icon-btn,
+#topbar .pro-pill{height:46px;min-height:46px}
+#topbar .mode-toggle{
+  height:62px;min-height:62px;
+  margin-top:0;margin-bottom:0;
+}
+#topbar .mode-btn{height:50px;min-height:50px}
+/* il link PC 3D in header resta visibile anche in basic:
+   il click passa ad advanced (handler già presente), la sezione 3D
+   continua invece a restare nascosta finché si è in basic. */
+body[data-mode="basic"] #topbar #mainnav a[href="#pc3d"],
+body[data-mode="advanced"] #topbar #mainnav a[href="#pc3d"]{
+  display:inline-flex!important;
+  align-items:center;
+}
+@media(min-width:1100px){
+  #topbar{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-rows:46px 62px;
+    grid-template-areas:
+      "brand nav actions"
+      "mode mode note";
+    column-gap:1rem;
+    align-items:center;
+  }
+  #topbar .brand{grid-area:brand}
+  body[data-mode="basic"] #topbar #mainnav,
+  body[data-mode="advanced"] #topbar #mainnav{
+    grid-area:nav;
+    display:flex!important;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:nowrap;
+    gap:clamp(.65rem,1.2vw,1.15rem);
+    min-width:0;
+    min-height:46px;
+    margin:0;
+  }
+  #topbar #mainnav a,
+  #topbar.scrolled #mainnav a{
+    display:inline-flex;
+    align-items:center;
+    min-height:36px;
+    padding:.35rem .1rem;
+    font-size:.88rem;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  #topbar .head-actions{grid-area:actions;margin-inline-start:0;flex-wrap:nowrap}
+  #topbar .mode-toggle{
+    grid-area:mode;
+    justify-self:start;
+    width:min(560px,100%);
+    flex:none;
+  }
+  #topbar .mode-note{
+    grid-area:note;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    height:62px;
+    min-height:62px;
+    max-height:62px;
+    min-width:0;
+    margin:0;
+    line-height:1.35;
+    overflow:hidden;
+  }
+}
+@media(max-width:1099px){
+  /* sotto desktop la nav resta fuori in entrambe le modalità, come prima,
+     ma senza differenze di spessore: nota nascosta e righe bloccate. */
+  body[data-mode="basic"] #topbar #mainnav,
+  body[data-mode="advanced"] #topbar #mainnav{display:none!important}
+  #topbar .mode-note{display:none!important}
+  #topbar .mode-toggle{flex:0 1 560px;width:min(560px,100%)}
+}
+@media(max-width:760px){
+  #topbar .mode-toggle{flex:1 1 100%;width:100%}
+}
+@media(max-width:480px){
+  #topbar,
+  body #topbar.scrolled{padding-inline:.8rem}
+  #topbar .logo,
+  body #topbar.scrolled .logo{font-size:1.12rem}
+}
