@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=pages-20261229">
+<link rel="stylesheet" href="styles.css?v=3">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -47,7 +47,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
 </style></noscript>
 </head>
 <body data-mode="basic">
-<div class="wave-bg" aria-hidden="true"><svg viewBox="0 0 1440 900" preserveAspectRatio="none"><defs><linearGradient id="waveGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b6f09c"/><stop offset=".55" stop-color="#7ee8c7"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><g class="wave-layer wave-a"><path d="M-240 620 C120 500 300 740 620 620 C940 500 1120 740 1680 590 L1680 900 L-240 900 Z"/><path class="wave-line" d="M-240 620 C120 500 300 740 620 620 C940 500 1120 740 1680 590"/></g><g class="wave-layer wave-b"><path d="M-240 700 C160 590 380 800 720 690 C1060 580 1240 790 1680 670 L1680 900 L-240 900 Z"/><path class="wave-line" d="M-240 700 C160 590 380 800 720 690 C1060 580 1240 790 1680 670"/></g><g class="wave-layer wave-c"><path d="M-240 540 C200 440 420 650 760 545 C1100 440 1280 640 1680 510 L1680 900 L-240 900 Z"/><path class="wave-line" d="M-240 540 C200 440 420 650 760 545 C1100 440 1280 640 1680 510"/></g></svg></div>
+<div class="wave-bg" aria-hidden="true"><canvas id="waveCanvas"></canvas></div>
 
 <a class="skip-link" href="#componenti">vai ai componenti</a>
 
@@ -225,6 +225,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
             <div class="low-tile"><span data-i18n="low1">1% low</span><b id="low1">—</b></div>
             <div class="low-tile"><span data-i18n="low01">0.1% low</span><b id="low01">—</b></div>
           </div>
+          <p id="waveLegend" class="wave-legend" role="status"></p>
         </div>
       </div>
     </div>
@@ -463,10 +464,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   <button type="button" id="cookieAccept" class="pill accent" data-i18n="accept">accetta</button>
 </div>
 
-<script src="catalog.js"></script>
-<script src="i18n.js"></script>
-<script src="legal.js"></script>
-<script src="pc3d.js"></script>
-<script src="app.js?v=pages-20261229"></script>
+<script src="catalog.js?v=3"></script>
+<script src="i18n.js?v=3"></script>
+<script src="legal.js?v=3"></script>
+<script src="pc3d.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

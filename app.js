@@ -93,7 +93,7 @@ const FALLBACK_IT = {
   frameTimeCpu: 'frame time CPU', frameTimeGpu: 'frame time GPU', bottleneck: 'bottleneck',
   cpuBound: 'limitato dalla CPU', gpuBound: 'limitato dalla GPU', balanced: 'bilanciato',
   verdictCpu: 'la CPU limita i frame: la GPU aspetta.', verdictGpu: 'la GPU limita i frame: la CPU ha margine.',
-  verdictGood: 'build bilanciata per questo scenario.', low1: '1% low', low01: '0.1% low',
+  verdictGood: 'build bilanciata per questo scenario.', low1: '1% low', low01: '0.1% low', waveTitle: 'onda = frame time', waveSmooth: 'liscia: frame stabili', waveRough: 'agitata: 1% low basso', waveHint: 'muovi mouse o dito per deformarla',
   compatibility: 'compatibilità', compatible: 'compatibile', incompatible: 'incompatibile',
   shareProfile: 'condividi profilo', downloadTxt: 'scarica .txt', downloadJson: 'scarica .json', cardPng: 'card png',
   copied: 'copiato negli appunti ✓', saved: 'salvato ✓', errorGeneric: 'qualcosa non ha funzionato, riprova',
@@ -747,6 +747,136 @@ function allSelected(cat) {
 }
 const main = (cat) => byId(cat, state.sel[cat]);
 
+// ---------- onda background interattiva (frame time / 1% low) ----------
+// L'onda È il frame time della build: 1% low vicino agli fps medi = onda
+// liscia e regolare; 1% low basso = onda ampia, irregolare, agitata.
+// Mouse e dito la deformano in tempo reale (canvas dietro tutto,
+// pointer-events:none: non blocca mai tasti né scroll).
+const wave = {
+  canvas: null, ctx: null, w: 0, h: 0, raf: 0, t0: 0,
+  px: -9999, py: -9999, sx: -9999, sy: -9999, pAmp: 0, ripples: [],
+  // parametri correnti (interpolati) e target dall'analisi
+  cur: { amp: 26, freq: 2.2, speed: 0.7, jitter: 2, agit: 0.25, hueMix: 0 },
+  tgt: { amp: 26, freq: 2.2, speed: 0.7, jitter: 2, agit: 0.25, hueMix: 0 },
+  fps: 0, low1: 0, ratio: 0, bound: 'balanced', mode: 'basic', real: false,
+};
+function waveSetAnalysis(a, real) {
+  if (!a || !isFinite(a.fps) || a.fps <= 0) return;
+  wave.fps = a.fps; wave.low1 = a.low1 || 0; wave.bound = a.bound || 'balanced';
+  wave.real = !!real;
+  wave.ratio = wave.low1 / a.fps; // 1 = frame perfettamente stabili
+  const stability = Math.max(0, Math.min(1, (wave.ratio - 0.55) / 0.4));
+  let agit = 1 - stability;
+  if (wave.low1 < 45) agit = Math.min(1, agit + 0.25);       // low assoluto basso
+  else if (wave.low1 < 75) agit = Math.min(1, agit + 0.12);
+  if (wave.bound === 'cpu') agit = Math.min(1, agit + 0.08); // CPU-bound = più stutter
+  wave.tgt = {
+    amp: 16 + agit * 52,                       // ampiezza
+    freq: 1.5 + agit * 2.4 + Math.min(1.2, a.fps / 240), // frequenza
+    speed: 0.45 + Math.min(1.6, a.fps / 160) + agit * 0.7,
+    jitter: agit * 16,                         // irregolarità
+    agit,
+    hueMix: wave.mode === 'advanced' ? 1 : 0,  // lime basic -> cyan advanced
+  };
+  const leg = document.getElementById('waveLegend');
+  if (leg) {
+    const pct = Math.round(wave.ratio * 100);
+    leg.innerHTML = `<span>${t('waveTitle')} · 1% low <b>${Math.round(wave.low1)} fps</b> (${pct}%) · ` +
+      `${agit > 0.45 ? t('waveRough') : t('waveSmooth')}${wave.real ? ' · log reale' : ''} · ${t('waveHint')}</span>`;
+  }
+  if (typeof window !== 'undefined') window.__ratioWave = wave; // verifica/test
+}
+function waveResize() {
+  const c = wave.canvas; if (!c) return;
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  wave.w = window.innerWidth; wave.h = window.innerHeight;
+  c.width = Math.round(wave.w * dpr); c.height = Math.round(wave.h * dpr);
+  if (wave.ctx) wave.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function waveColor(alpha, shift) {
+  // lime -> cyan per modalità; agitazione spinge verso ambra/magenta
+  const m = wave.cur.hueMix, ag = wave.cur.agit;
+  const mix = (a, b, k) => Math.round(a + (b - a) * k);
+  let r = mix(200, 46, m), g = mix(255, 230, m), b = mix(107, 255, m);
+  r = mix(r, 255, ag * 0.45); g = mix(g, 170, ag * 0.35); b = mix(b, 90, ag * 0.3);
+  if (shift) { r = mix(r, 46, .5); b = mix(b, 255, .5); }
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+function waveDraw(now) {
+  wave.raf = requestAnimationFrame(waveDraw);
+  const ctx = wave.ctx; if (!ctx || document.hidden) return;
+  const t = (now - wave.t0) / 1000;
+  // interpolazione fluida parametri + puntatore
+  for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * 0.045;
+  if (wave.px > -9000) {
+    if (wave.sx < -9000) { wave.sx = wave.px; wave.sy = wave.py; }
+    wave.sx += (wave.px - wave.sx) * 0.12;
+    wave.sy += (wave.py - wave.sy) * 0.12;
+    wave.pAmp = Math.min(1, wave.pAmp + 0.06);
+  } else wave.pAmp = Math.max(0, wave.pAmp - 0.03);
+  wave.ripples = wave.ripples.filter((r) => now - r.start < 1400);
+  const { w, h } = wave, cur = wave.cur;
+  ctx.clearRect(0, 0, w, h);
+  const layers = [
+    { base: 0.78, ampK: 1, alpha: 0.16, line: 0.85, phase: 0 },
+    { base: 0.86, ampK: 0.75, alpha: 0.12, line: 0.6, phase: 2.1 },
+    { base: 0.68, ampK: 0.55, alpha: 0.08, line: 0.45, phase: 4.2 },
+  ];
+  for (const L of layers) {
+    ctx.beginPath();
+    for (let x = -10; x <= w + 10; x += 6) {
+      const u = x / Math.max(1, w);
+      let y = h * L.base
+        + Math.sin(u * Math.PI * 2 * cur.freq + t * cur.speed * 2 + L.phase) * cur.amp * L.ampK
+        + Math.sin(u * Math.PI * 2 * cur.freq * 2.7 - t * cur.speed * 3.1 + L.phase) * cur.amp * 0.32 * L.ampK
+        // irregolarità da 1% low basso: micro-scatti nel profilo
+        + Math.sin(u * 90 + t * 9 + L.phase * 3) * cur.jitter * 0.35
+        + Math.sin(u * 37 - t * 13) * cur.jitter * 0.3;
+      // deformazione mouse/dito: gobba gaussiana che segue il puntatore
+      if (wave.pAmp > 0.01 && wave.sx > -9000) {
+        const dx = (x - wave.sx) / 170;
+        const dy = Math.max(0, 1 - Math.abs(wave.sy - h * L.base) / (h * 0.75));
+        y -= Math.exp(-dx * dx) * 64 * wave.pAmp * dy * L.ampK;
+      }
+      // increspature al tocco/click
+      for (const r of wave.ripples) {
+        const age = (now - r.start) / 1400, rad = age * 420;
+        const d = Math.abs(x - r.x);
+        y -= Math.exp(-Math.pow((d - rad) / 90, 2)) * 34 * (1 - age) * L.ampK;
+      }
+      if (x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w + 10, h + 10); ctx.lineTo(-10, h + 10); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, waveColor(L.alpha, false));
+    grad.addColorStop(1, waveColor(L.alpha, true));
+    ctx.fillStyle = grad; ctx.fill();
+    ctx.strokeStyle = waveColor(L.line, false);
+    ctx.lineWidth = 2.4; ctx.shadowColor = waveColor(0.8, false); ctx.shadowBlur = 14;
+    ctx.stroke(); ctx.shadowBlur = 0;
+  }
+}
+function initWave() {
+  wave.canvas = document.getElementById('waveCanvas');
+  if (!wave.canvas) return;
+  try { wave.ctx = wave.canvas.getContext('2d'); } catch (e) { wave.ctx = null; }
+  wave.t0 = performance.now();
+  waveResize();
+  window.addEventListener('resize', waveResize, { passive: true });
+  // ascolto sul window (passivo): il canvas non intercetta nulla
+  const track = (e) => { wave.px = e.clientX; wave.py = e.clientY; };
+  window.addEventListener('pointermove', track, { passive: true });
+  window.addEventListener('pointerdown', (e) => {
+    track(e);
+    wave.ripples.push({ x: e.clientX, start: performance.now() });
+    if (wave.ripples.length > 5) wave.ripples.shift();
+  }, { passive: true });
+  window.addEventListener('pointerleave', () => { wave.px = -9999; wave.py = -9999; }, { passive: true });
+  document.addEventListener('mouseleave', () => { wave.px = -9999; wave.py = -9999; });
+  if (wave.ctx && !wave.raf) wave.raf = requestAnimationFrame(waveDraw);
+  if (typeof window !== 'undefined') window.__ratioWave = wave;
+}
+
 // ---------- i18n / modalità ----------
 function applyLang() {
   document.documentElement.lang = state.lang;
@@ -771,10 +901,8 @@ function setMode(mode) {
   $('#modeAdvancedBtn').classList.toggle('active', mode === 'advanced');
   $('#modeBasicBtn').setAttribute('aria-pressed', String(mode === 'basic'));
   $('#modeAdvancedBtn').setAttribute('aria-pressed', String(mode === 'advanced'));
-  const btn = mode === 'basic' ? $('#modeBasicBtn') : $('#modeAdvancedBtn');
-  const cur = $('#modeCursor');
-  const place = () => { cur.style.left = btn.offsetLeft + 'px'; cur.style.width = btn.offsetWidth + 'px'; };
-  place(); requestAnimationFrame(place);
+  // cursore pill: solo CSS (translateX 0/100%), niente left/width JS
+  wave.mode = mode; wave.tgt.hueMix = mode === 'advanced' ? 1 : 0;
 }
 
 // ---------- selettori componenti ----------
@@ -1102,6 +1230,7 @@ function update() { sync3dSoon();
   $('#verdictText').textContent = a.bound === 'cpu' ? t('verdictCpu') : a.bound === 'gpu' ? t('verdictGpu') : t('verdictGood');
   animateText($('#low1'), a.low1, (v) => Math.round(v) + ' fps');
   animateText($('#low01'), a.low01, (v) => Math.round(v) + ' fps');
+  waveSetAnalysis(a);
 
   const gauge = document.querySelector('.gauge-card');
   if (gauge && !gauge.dataset.bound) {
@@ -1969,6 +2098,7 @@ function busy(form, on) {
 function init() {
   if (initDone) return;
   initDone = true;
+  initWave();
   defaults();
   ensureViewerCanvas();
   ensureDemoBanner();
@@ -1994,12 +2124,9 @@ function init() {
       ? `lingua: ${label} ✓`
       : `traduzioni non caricate in anteprima: resto in italiano (selezionato: ${label})`, window.RATIO_I18N || state.lang === 'it' ? '' : 'warn');
   });
-  const modeToast = (mode) => toast(mode === 'basic'
-    ? 'modalità basic'
-    : 'modalità advanced');
-  $('#modeBasicBtn').addEventListener('click', () => { setMode('basic'); modeToast('basic'); });
-  $('#modeAdvancedBtn').addEventListener('click', () => { setMode('advanced'); modeToast('advanced'); });
-  window.addEventListener('resize', () => setMode(state.mode));
+  // cambio modalità: nessuna notifica a schermo
+  $('#modeBasicBtn').addEventListener('click', () => setMode('basic'));
+  $('#modeAdvancedBtn').addEventListener('click', () => setMode('advanced'));
   $$('#mountSeg button').forEach((b) => b.addEventListener('click', () => {
     state.mount = b.dataset.mount;
     $$('#mountSeg button').forEach((x) => {
@@ -2059,6 +2186,7 @@ function init() {
       ['p50', r.p50.toFixed(1) + ' fps'], [t('low1'), r.low1.toFixed(1) + ' fps'], [t('low01'), r.low01.toFixed(1) + ' fps'],
     ].map(([k, v]) => `<div class="diag"><span>${k}</span><b>${v}</b></div>`).join('')
       : `<div class="diag"><span>CSV non riconosciuto: serve una colonna frametime/fps con almeno 10 frame</span></div>`;
+    if (r) waveSetAnalysis({ fps: r.avgFps, low1: r.low1, bound: 'balanced' }, true);
     toast(r ? `log ${name}: ${r.frames} frame · media ${r.avgFps.toFixed(1)} fps · 1% low ${r.low1.toFixed(1)}`
             : 'CSV non riconosciuto: controlla la colonna frametime/fps', r ? '' : 'warn');
   };

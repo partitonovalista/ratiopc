@@ -2257,3 +2257,96 @@ body .hero h1{
 .faq-item summary::after{content:"+";float:right;color:var(--accent);font-weight:800;text-shadow:0 0 14px var(--accent-glow)}
 .faq-item[open] summary::after{content:"−"}
 .faq-item p{color:var(--muted);margin:.65rem 0 0;line-height:1.6}
+
+/* ===== FIX 2026-12-29 v2 (foto Andrea): pill robusta, onda che si muove ===== */
+/* 1) pill basic/advanced: contenitore relativo, cursore assoluto 50%,
+      slide translateX(0 -> 100%) elastico, testi sempre leggibili */
+.mode-toggle{
+  position:relative!important;display:grid!important;grid-template-columns:1fr 1fr;
+  width:min(30rem,100%);padding:0!important;overflow:hidden!important;
+  border-radius:999px;isolation:isolate;
+}
+.mode-cursor{
+  display:block!important;position:absolute;top:0;bottom:0;left:0;width:50%;
+  border-radius:999px;pointer-events:none;z-index:0;
+  background:linear-gradient(115deg,var(--lime,#c8ff6b),#7ee8c7 55%,var(--cyan,#2ee6ff));
+  background-size:220% 100%;background-position:0% 0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+  transform:translateX(0);
+  transition:transform .55s cubic-bezier(.34,1.4,.32,1),
+             background-position .55s cubic-bezier(.22,.9,.28,1);
+  will-change:transform;
+}
+body[data-mode="advanced"] .mode-cursor{transform:translateX(100%);background-position:100% 0}
+[dir="rtl"] .mode-cursor{left:auto;right:0}
+[dir="rtl"] body[data-mode="advanced"] .mode-cursor{transform:translateX(-100%)}
+.mode-btn{
+  position:relative;z-index:1;background:transparent!important;box-shadow:none!important;
+  color:#e6eef5!important;text-shadow:none!important;
+  transition:color .3s ease .15s,transform .15s ease;
+}
+.mode-btn.active{background:transparent!important;color:#0a1405!important;font-weight:800}
+.mode-btn:not(.active):hover{color:#fff!important}
+
+/* 2) onda: dietro a tutto, si muove visibilmente, mai sopra testi/tasti */
+.wave-bg{
+  position:fixed;left:0;right:0;bottom:0;top:auto;height:58vh;
+  z-index:0;pointer-events:none;overflow:hidden;opacity:.75;
+}
+.wave-bg svg{
+  width:160%;height:100%;margin-left:-30%;display:block;
+  animation:wave-sway 7s ease-in-out infinite alternate;will-change:transform;
+}
+.wave-layer{transform-box:fill-box;transform-origin:center;will-change:transform}
+.wave-a{animation:wave-drift2 5s ease-in-out infinite alternate}
+.wave-b{animation:wave-drift2 7s ease-in-out infinite alternate-reverse}
+.wave-c{animation:wave-drift2 9s ease-in-out infinite alternate}
+@keyframes wave-sway{
+  from{transform:translate3d(-3.5%,1.5%,0)}
+  to{transform:translate3d(3.5%,-2.5%,0)}
+}
+@keyframes wave-drift2{
+  from{transform:translate3d(-70px,18px,0)}
+  to{transform:translate3d(70px,-26px,0)}
+}
+main,footer,#topbar{position:relative;z-index:1}
+#topbar{z-index:60}
+
+/* 4) cookie: compatto in basso, si apre all'ingresso se non accettato */
+.cookie:not([hidden]){display:flex!important}
+.cookie{
+  inset-inline:max(.7rem,env(safe-area-inset-left)) max(.7rem,env(safe-area-inset-right));
+  bottom:calc(.7rem + env(safe-area-inset-bottom));
+  max-width:640px;margin-inline:auto;padding:.6rem .7rem .6rem .95rem;
+  border-radius:18px;gap:.7rem;flex-wrap:nowrap;align-items:center;z-index:70;
+}
+.cookie p{flex:1 1 auto;font-size:.84rem;line-height:1.4;margin:0}
+.cookie .pill{flex:none;width:auto!important;min-height:40px;padding:.45rem 1.1rem}
+
+/* movimento richiesto da Andrea anche con "riduci movimento" attivo */
+@media (prefers-reduced-motion:reduce){
+  .wave-bg svg{animation:wave-sway 7s ease-in-out infinite alternate!important}
+  .wave-a{animation:wave-drift2 5s ease-in-out infinite alternate!important}
+  .wave-b{animation:wave-drift2 7s ease-in-out infinite alternate-reverse!important}
+  .wave-c{animation:wave-drift2 9s ease-in-out infinite alternate!important}
+  .mode-cursor{transition:transform .55s cubic-bezier(.34,1.4,.32,1),
+    background-position .55s cubic-bezier(.22,.9,.28,1)!important}
+}
+
+/* ===== ONDA INTERATTIVA v3: canvas dietro tutto, mouse/dito la deforma ===== */
+.wave-bg{
+  position:fixed;inset:0;height:100dvh;z-index:0;
+  pointer-events:none;overflow:hidden;opacity:1;
+}
+#waveCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.wave-legend{
+  margin:.65rem 0 0;font-size:.82rem;line-height:1.45;color:var(--muted,#9fb3c8);
+  display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+}
+.wave-legend::before{
+  content:"";flex:none;width:26px;height:8px;border-radius:999px;
+  background:linear-gradient(90deg,var(--lime,#c8ff6b),#7ee8c7,var(--cyan,#2ee6ff));
+  box-shadow:0 0 12px var(--accent-glow,rgba(46,230,255,.55));
+}
+.wave-legend b{color:var(--text,#eef6ff)}
+@media print{.wave-bg{display:none!important}}
