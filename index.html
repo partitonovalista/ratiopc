@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ratio. — build PC 3D e FPS estimator | analisi bottleneck, frame time e compatibilità</title>
+<meta name="description" content="ratio. analizza il tuo PC in millisecondi: bottleneck CPU/GPU, FPS stimati con intervallo di incertezza, compatibilità componenti, build 3D con airflow e percentili esatti dai log CapFrameX/PresentMon.">
+<meta name="keywords" content="fps estimator, bottleneck calculator, build pc 3d, frame time, compatibilità pc, pc builder, airflow, 1% low">
+<link rel="canonical" href="https://ratiopc.it/">
+<link rel="alternate" hreflang="it" href="https://ratiopc.it/?lang=it">
+<link rel="alternate" hreflang="en" href="https://ratiopc.it/?lang=en">
+<link rel="alternate" hreflang="de" href="https://ratiopc.it/?lang=de">
+<link rel="alternate" hreflang="fr" href="https://ratiopc.it/?lang=fr">
+<link rel="alternate" hreflang="es" href="https://ratiopc.it/?lang=es">
+<link rel="alternate" hreflang="ar" href="https://ratiopc.it/?lang=ar">
+<link rel="alternate" hreflang="ru" href="https://ratiopc.it/?lang=ru">
+<link rel="alternate" hreflang="nl" href="https://ratiopc.it/?lang=nl">
+<link rel="alternate" hreflang="x-default" href="https://ratiopc.it/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ratio.">
+<meta property="og:title" content="ratio. — build PC 3D e FPS estimator">
+<meta property="og:description" content="il tuo pc, misurato in millisecondi. bottleneck, fps stimati con intervallo, compatibilità e build 3d con airflow.">
+<meta property="og:url" content="https://ratiopc.it/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307090c'/%3E%3Ctext x='14' y='44' font-family='monospace' font-size='36' fill='%23f2f5f7'%3Er%3C/text%3E%3Ccircle cx='42' cy='40' r='6' fill='%23b6f09c'/%3E%3Crect x='14' y='50' width='36' height='4' fill='%2322d3ee'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
+</script>
+<link rel="stylesheet" href="styles.css?v=pages-20261229">
+<script>
+// Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
+// se entro ~1s app.js non conferma che il reveal è vivo
+// (html.reveal-live), forziamo tutto visibile. app.js cancella
+// questo timer appena IntersectionObserver risponde.
+window.__ratioRevealFailsafe = setTimeout(function () {
+  var root = document.documentElement;
+  if (!root.classList.contains('reveal-live')) {
+    root.classList.remove('reveal-armed');
+    root.classList.add('reveal-failsafe');
+  }
+}, 1000);
+</script>
+<noscript><style>
+.reveal,.panel .section-head,.panel .control-deck,.panel .verdict-grid,.panel .toolbar{
+  opacity:1!important;transform:none!important;filter:none!important;animation:none!important}
+</style></noscript>
+</head>
+<body data-mode="basic">
+<a class="skip-link" href="#componenti">vai ai componenti</a>
+
+<header id="topbar">
+  <a class="brand" href="#top" aria-label="ratio.">
+    <span class="logo">ratio<span class="dot">.</span></span>
+    <span class="brand-tag" aria-hidden="true">3d · fps · ms</span>
+  </a>
+  <nav id="mainnav" aria-label="ratio.">
+    <a href="#componenti" data-i18n="stepComponents">1 · componenti</a>
+    <a href="#verdetto" data-i18n="stepVerdict">2 · il verdetto, in millisecondi</a>
+    <a href="#pc3d" data-i18n="step3d">3 · pc 3d</a>
+    <a href="#pro" data-i18n="proTitle">ratio. pro</a>
+  </nav>
+  <div class="head-actions">
+    <select id="langSelect" aria-label="language">
+      <option value="it">italiano</option><option value="en">english</option>
+      <option value="de">deutsch</option><option value="fr">français</option>
+      <option value="es">español</option><option value="ar">العربية</option>
+      <option value="ru">русский</option><option value="nl">nederlands</option>
+    </select>
+    <button type="button" id="accountBtn" class="pill ghost" data-i18n="account">account</button>
+    <button type="button" id="proBtn" class="pill accent" data-i18n="proInactive">passa a Pro</button>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ══════════ hero ══════════ -->
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true">
+      <span class="hero-gridlines"></span>
+      <span class="orb orb-lime"></span>
+      <span class="orb orb-cyan"></span>
+      <span class="orb orb-deep"></span>
+    </div>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="hero-badge"><span class="pulse" aria-hidden="true"></span>
+          bottleneck cpu/gpu · frame time · compatibilità · airflow</p>
+        <p class="tagline" data-i18n="tagline">build pc 3d · fps estimator</p>
+        <h1 data-i18n="heroTitle">il tuo pc, misurato in millisecondi.</h1>
+        <p class="hero-sub" data-i18n="heroSub">scegli i componenti, scopri il bottleneck reale, gli fps stimati con intervallo di incertezza e guarda la tua build in 3d.</p>
+
+        <div class="hero-cta">
+          <a class="pill accent" href="#componenti">inizia dai componenti <span aria-hidden="true">↓</span></a>
+          <a class="pill ghost" href="#pc3d">guarda il pc 3d <span aria-hidden="true">→</span></a>
+        </div>
+
+        <div class="hero-mode-row">
+          <div class="mode-toggle" role="tablist" aria-label="mode">
+            <span class="mode-cursor" id="modeCursor"></span>
+            <button type="button" id="modeBasicBtn" class="mode-btn active" data-i18n="modeBasic">modalità basic</button>
+            <button type="button" id="modeAdvancedBtn" class="mode-btn" data-i18n="modeAdvanced">modalità advanced</button>
+          </div>
+          <p class="mode-hint">basic per il verdetto pulito, advanced per il laboratorio tecnico completo.</p>
+        </div>
+
+        <ul class="hero-trust">
+          <li>intervallo di incertezza sempre dichiarato</li>
+          <li>percentili esatti dai tuoi log reali</li>
+          <li>compatibilità socket, psu e case</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-chip air">airflow <b>intake → exhaust</b></div>
+        <div class="dash">
+          <span class="dash-scan" aria-hidden="true"></span>
+          <div class="dash-head"><span>verdetto · esempio</span><span class="dots"><i></i><i></i><i></i></span></div>
+          <div class="dash-fps"><b>144</b><span>fps stimati<br>± intervallo dichiarato</span></div>
+          <div class="dash-row"><span>cpu</span><div class="dash-bar cpu"><i style="width:42%"></i></div><b>4.2 ms</b></div>
+          <div class="dash-row"><span>gpu</span><div class="dash-bar gpu"><i style="width:69%"></i></div><b>6.9 ms</b></div>
+          <svg class="dash-spark" viewBox="0 0 320 56" preserveAspectRatio="none" aria-hidden="true">
+            <path class="spark-area" d="M0 44 L32 38 L64 42 L96 26 L128 32 L160 18 L192 24 L224 12 L256 20 L288 10 L320 16 L320 56 L0 56 Z"/>
+            <polyline class="spark-line" points="0,44 32,38 64,42 96,26 128,32 160,18 192,24 224,12 256,20 288,10 320,16"/>
+          </svg>
+          <div class="dash-foot">
+            <span class="dash-chip">bottleneck <b>gpu</b></span>
+            <span class="dash-chip">1% low <b>112</b></span>
+            <span class="dash-chip">0.1% low <b>98</b></span>
+          </div>
+        </div>
+        <div class="hero-chip compat">compatibilità <b>verificata</b></div>
+        <div class="hero-chip frame">frame time <b>6.9 ms</b></div>
+      </div>
+    </div>
+
+    <ol class="steps">
+      <li><a href="#componenti" data-i18n="stepComponents">1 · componenti</a></li>
+      <li class="step-arrow" aria-hidden="true">→</li>
+      <li><a href="#verdetto" data-i18n="stepVerdict">2 · il verdetto, in millisecondi</a></li>
+      <li class="step-arrow" aria-hidden="true">→</li>
+      <li><a href="#pc3d" data-i18n="step3d">3 · pc 3d</a></li>
+    </ol>
+    <div class="hero-stats" id="heroStats"></div>
+    <div class="hero-ticker" aria-hidden="true"><div class="ticker-track"><span>cpu ms</span><span>gpu ms</span><span>1% low</span><span>0.1% low</span><span>airflow</span><span>socket</span><span>psu</span><span>frame time</span><span>compatibilità</span><span>vista esplosa</span><span>cpu ms</span><span>gpu ms</span><span>1% low</span><span>0.1% low</span><span>airflow</span><span>socket</span><span>psu</span><span>frame time</span><span>compatibilità</span><span>vista esplosa</span></div></div>
+  </section>
+
+  <!-- ══════════ 01 · componenti ══════════ -->
+  <section id="componenti" class="panel reveal">
+    <div class="section-head">
+      <span class="section-num" aria-hidden="true">01</span>
+      <div>
+        <p class="eyebrow" aria-hidden="true">passo uno · la build</p>
+        <h2 data-i18n="stepComponents">1 · componenti</h2>
+        <p class="section-sub">cpu, scheda video, ram, scheda madre, case e alimentatore: ogni scelta aggiorna subito verdetto, compatibilità e modello 3d.</p>
+      </div>
+      <span class="section-chip" aria-hidden="true">catalogo tecnico</span>
+    </div>
+
+    <div id="pickers" class="pickers"></div>
+
+    <div class="control-deck">
+      <p class="control-deck-title" aria-hidden="true">scenario di gioco</p>
+      <div class="row wrap gap">
+        <label class="field"><span data-i18n="game">gioco</span><select id="gameSelect"><option value="">Call of Duty: Warzone</option><option>EA Sports FC 26</option><option>Cyberpunk 2077</option><option>Hogwarts Legacy</option><option>Fortnite</option><option>Valorant</option></select></label>
+        <label class="field"><span data-i18n="resolution">risoluzione</span>
+          <select id="resSelect">
+            <option value="1920x1080">1920×1080</option>
+            <option value="2560x1440">2560×1440</option>
+            <option value="3840x2160">3840×2160</option>
+            <option value="1280x720">1280×720</option>
+          </select></label>
+        <label class="field"><span data-i18n="refresh">refresh monitor (Hz)</span>
+          <select id="refreshSelect">
+            <option>60</option><option>75</option><option>120</option><option>144</option>
+            <option>165</option><option>240</option><option selected>280</option><option>360</option>
+          </select></label>
+        <div class="field"><span data-i18n="gpuMount">montaggio scheda video</span>
+          <div class="seg" id="mountSeg">
+            <button type="button" data-mount="horizontal" class="active" data-i18n="mountHorizontal">orizzontale</button>
+            <button type="button" data-mount="vertical" data-i18n="mountVertical">verticale</button>
+          </div>
+        </div>
+      </div>
+      <div id="fanConfig"></div>
+    </div>
+
+    <div id="compatBox" class="compat"></div>
+  </section>
+
+  <!-- ══════════ 02 · verdetto ══════════ -->
+  <section id="verdetto" class="panel reveal">
+    <div class="section-head">
+      <span class="section-num" aria-hidden="true">02</span>
+      <div>
+        <p class="eyebrow" aria-hidden="true">passo due · frame time</p>
+        <h2 data-i18n="stepVerdict">2 · il verdetto, in millisecondi</h2>
+        <p class="section-sub">niente percentuali vaghe: il frame time di cpu e gpu, chi limita davvero e quanti fps ne escono, con intervallo e confidenza.</p>
+      </div>
+      <span class="section-chip" aria-hidden="true">cpu ms vs gpu ms</span>
+    </div>
+
+    <div class="verdict-grid">
+      <div class="gauge-card">
+        <div class="big-fps">
+          <span class="label" data-i18n="estimatedFps">fps stimati</span>
+          <div class="gauge-ring" aria-hidden="true">
+            <div class="gauge-ring-inner"><strong id="fpsValue">—</strong></div>
+          </div>
+          <span id="fpsInterval" class="muted"></span>
+          <span id="fpsConfidence" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="ms-panel">
+        <div class="ms-head" aria-hidden="true"><span>frame time</span><span>ms / frame</span></div>
+        <div class="ms-bars">
+          <div class="ms-row"><span data-i18n="frameTimeCpu">frame time CPU</span><div class="bar"><i id="cpuBar"></i></div><b id="cpuMs">—</b></div>
+          <div class="ms-row"><span data-i18n="frameTimeGpu">frame time GPU</span><div class="bar"><i id="gpuBar"></i></div><b id="gpuMs">—</b></div>
+          <p id="bottleneckLine" class="bottleneck"></p>
+          <p id="verdictText" class="muted"></p>
+          <div class="lows lows-grid">
+            <div class="low-tile"><span data-i18n="low1">1% low</span><b id="low1">—</b></div>
+            <div class="low-tile"><span data-i18n="low01">0.1% low</span><b id="low01">—</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row wrap gap actions toolbar">
+      <span class="toolbar-label" aria-hidden="true">condividi · esporta</span>
+      <button type="button" id="shareBtn" class="pill" data-i18n="shareProfile">condividi profilo</button>
+      <button type="button" id="txtBtn" class="pill" data-i18n="downloadTxt">scarica .txt</button>
+      <button type="button" id="jsonBtn" class="pill" data-i18n="downloadJson">scarica .json</button>
+      <button type="button" id="pngBtn" class="pill" data-i18n="cardPng">card png</button>
+      <span id="actionNotice" class="notice" role="status"></span>
+    </div>
+
+    <div id="advancedBox" class="advanced-only">
+      <div class="section-head">
+        <span class="section-num" aria-hidden="true">02b</span>
+        <div>
+          <p class="eyebrow" aria-hidden="true">modalità advanced</p>
+          <h3 data-i18n="advancedTitle">laboratorio tecnico</h3>
+          <p class="section-sub">diagnostica completa della build e percentili esatti dai tuoi log, senza stime.</p>
+        </div>
+      </div>
+      <div id="diagGrid" class="diag-grid"></div>
+      <h3 data-i18n="csvTitle">log CSV reale (CapFrameX / PresentMon / RTSS)</h3>
+      <p class="muted" data-i18n="csvHint">trascina o scegli un file CSV: percentili esatti dai tuoi dati, niente stime.</p>
+      <div class="csv-drop">
+        <input type="file" id="csvInput" accept=".csv,text/csv">
+      </div>
+      <div id="csvResult" class="diag-grid"></div>
+    </div>
+  </section>
+
+  <!-- ══════════ 03 · pc 3d ══════════ -->
+  <section id="pc3d" class="panel reveal">
+    <div class="section-head">
+      <span class="section-num" aria-hidden="true">03</span>
+      <div>
+        <p class="eyebrow" aria-hidden="true">passo tre · la build in 3d</p>
+        <h2 data-i18n="step3d">3 · pc 3d</h2>
+        <p class="section-sub">la tua build in tre dimensioni, con airflow, temperature e montaggio gpu orizzontale o verticale coerenti con i componenti scelti.</p>
+      </div>
+      <span class="section-chip" aria-hidden="true">airflow · vista esplosa</span>
+    </div>
+
+    <div id="viewerWrap" class="viewer-wrap">
+      <div id="viewer3d" aria-label="3D" style="min-height:420px"></div>
+      <div id="viewerLock" class="viewer-lock" style="pointer-events:none">
+        <p data-i18n="proFeatures">pc 3d con airflow · build salvate illimitate · export 3d e sfondi · diagnostica completa</p>
+        <button type="button" class="pill accent" id="unlockBtn" style="pointer-events:auto" data-i18n="proInactive">passa a Pro</button>
+      </div>
+      <div class="viewer-tools" style="z-index:6">
+        <button type="button" id="airflowBtn" class="pill small" aria-pressed="false"><span data-i18n="airflow">airflow</span></button>
+        <label class="exploded"><span data-i18n="exploded">vista esplosa</span>
+          <input type="range" id="explodedRange" min="0" max="100" value="0"><b id="explodedVal">0%</b></label>
+        <button type="button" id="fullscreenBtn" class="pill small" data-i18n="fullscreen">schermo intero</button>
+      </div>
+      <div class="airflow-legend" id="airflowLegend" style="z-index:6" hidden>
+        <span class="sw fresh"></span> intake · <span class="sw hot"></span> exhaust
+        <span id="airflowSummary"></span>
+      </div>
+    </div>
+    <p class="muted" data-i18n="rotateHint">trascina per ruotare · rotella o pinch per zoom</p>
+
+    <div class="row wrap gap actions toolbar">
+      <span class="toolbar-label" aria-hidden="true">export 3d · sfondi</span>
+      <button type="button" id="glbBtn" class="pill">scarica file 3d glb</button>
+      <button type="button" id="usdzBtn" class="pill">scarica file 3d usdz (iphone/ipad ar)</button>
+      <button type="button" id="wallBtn" class="pill">sfondo animato pc (orizzontale)</button>
+      <button type="button" id="wallVBtn" class="pill">sfondo animato smartphone (verticale)</button>
+      <button type="button" id="gifBtn" class="pill">gif animata</button>
+      <span id="exportNotice" class="notice" role="status"></span>
+    </div>
+  </section>
+
+  <!-- ══════════ pro ══════════ -->
+  <section id="pro" class="panel reveal">
+    <div class="section-head">
+      <span class="section-num" aria-hidden="true">★</span>
+      <div>
+        <p class="eyebrow" aria-hidden="true">sblocca tutto</p>
+        <h2 data-i18n="proTitle">ratio. pro</h2>
+        <p class="section-sub" data-i18n="proFeatures">pc 3d con airflow · build salvate illimitate · export 3d e sfondi · diagnostica completa</p>
+      </div>
+      <span class="section-chip" aria-hidden="true">gumroad · chiave licenza</span>
+    </div>
+
+    <div class="plans">
+      <article class="plan featured">
+        <span class="plan-badge">consigliato · paghi una volta</span>
+        <h3 data-i18n="proLifetime">lifetime</h3>
+        <p class="price">€29.99 <small data-i18n="oneTime">una tantum</small></p>
+        <p class="plan-note">tutto ratio. pro, per sempre, senza rinnovi.</p>
+        <ul class="plan-features">
+          <li>pc 3d con airflow e vista esplosa</li>
+          <li>build salvate illimitate</li>
+          <li>export 3d, sfondi animati e gif</li>
+          <li>diagnostica completa e log csv</li>
+        </ul>
+        <a class="pill accent" target="_blank" rel="noopener" href="https://angelini4.gumroad.com/l/ratio-pro-lifetime" data-i18n="buyGumroad">acquista su Gumroad</a>
+      </article>
+
+      <article class="plan">
+        <h3 data-i18n="proMonthly">mensile</h3>
+        <p class="price">€5.99<small data-i18n="perMonth">/mese</small></p>
+        <p class="plan-note">le stesse funzioni pro, mese per mese.</p>
+        <ul class="plan-features">
+          <li>pc 3d con airflow e vista esplosa</li>
+          <li>build salvate illimitate</li>
+          <li>export 3d, sfondi animati e gif</li>
+          <li>diagnostica completa e log csv</li>
+        </ul>
+        <a class="pill accent" target="_blank" rel="noopener" href="https://angelini4.gumroad.com/l/ratio-pro-mensile" data-i18n="buyGumroad">acquista su Gumroad</a>
+      </article>
+    </div>
+
+    <p class="muted" data-i18n="noRefunds">nessun rimborso volontario: Pro è un contenuto digitale fruibile subito dopo l'attivazione. restano fermi i diritti inderogabili di legge e le regole Gumroad.</p>
+
+    <div class="license-box">
+      <form id="licenseForm" class="row wrap gap" novalidate>
+        <label class="field grow"><span data-i18n="haveKey">hai già una chiave licenza?</span>
+          <input id="licenseKey" autocomplete="off" spellcheck="false"></label>
+        <button class="pill accent" type="submit" data-i18n="activate">attiva Pro</button>
+        <span id="licenseNotice" class="notice" role="status"></span>
+      </form>
+    </div>
+  </section>
+
+  <!-- ══════════ account ══════════ -->
+  <section id="accountPanel" class="panel reveal" hidden>
+    <div class="section-head">
+      <span class="section-num" aria-hidden="true">@</span>
+      <div>
+        <p class="eyebrow" aria-hidden="true">le tue build, salvate</p>
+        <h2 data-i18n="account">account</h2>
+        <p class="section-sub">accedi per salvare le build e ritrovare la tua licenza pro su ogni dispositivo.</p>
+      </div>
+    </div>
+
+    <div id="authForms">
+      <div class="auth-grid">
+        <div class="auth-card">
+          <h3 data-i18n="login">accedi</h3>
+          <form id="loginForm" class="row wrap gap" novalidate>
+            <label class="field"><span data-i18n="email">email</span><input type="email" id="loginEmail" required autocomplete="email"></label>
+            <label class="field"><span data-i18n="password">password</span><input type="password" id="loginPassword" required autocomplete="current-password"></label>
+            <button class="pill accent" type="submit" data-i18n="login">accedi</button>
+          </form>
+        </div>
+        <div class="auth-card">
+          <h3 data-i18n="register">registrati</h3>
+          <form id="registerForm" class="row wrap gap" novalidate>
+            <label class="field"><span data-i18n="email">email</span><input type="email" id="regEmail" required autocomplete="email"></label>
+            <label class="field"><span data-i18n="password">password</span><input type="password" id="regPassword" required minlength="8" autocomplete="new-password"></label>
+            <button class="pill" type="submit" data-i18n="register">registrati</button>
+          </form>
+        </div>
+      </div>
+      <details>
+        <summary data-i18n="forgotPassword">password dimenticata?</summary>
+        <form id="forgotForm" class="row wrap gap" novalidate>
+          <label class="field"><span data-i18n="email">email</span><input type="email" id="forgotEmail" required></label>
+          <button class="pill" type="submit" data-i18n="forgotPassword">password dimenticata?</button>
+        </form>
+        <form id="resetForm" class="row wrap gap" novalidate>
+          <label class="field"><span data-i18n="email">email</span><input type="email" id="resetEmail" required></label>
+          <label class="field"><span data-i18n="resetCode">codice di recupero</span><input id="resetCode" inputmode="numeric" required></label>
+          <label class="field"><span data-i18n="newPassword">nuova password</span><input type="password" id="resetPassword" minlength="8" required autocomplete="new-password"></label>
+          <button class="pill accent" type="submit" data-i18n="newPassword">nuova password</button>
+        </form>
+      </details>
+      <span id="authNotice" class="notice" role="status"></span>
+    </div>
+
+    <div id="accountArea" hidden>
+      <p><b id="accountEmail"></b> · <span id="accountPro"></span>
+        <button type="button" id="logoutBtn" class="pill small" data-i18n="logout">esci</button>
+        <button type="button" id="deleteAccountBtn" class="pill small danger" data-i18n="deleteAccount">elimina account</button></p>
+      <h3 data-i18n="myBuilds">le mie build</h3>
+      <div class="row wrap gap">
+        <label class="field grow"><span data-i18n="buildName">nome build</span><input id="buildName"></label>
+        <button type="button" id="saveBuildBtn" class="pill accent" data-i18n="saveBuild">salva build</button>
+      </div>
+      <ul id="buildList" class="build-list"></ul>
+      <span id="buildNotice" class="notice" role="status"></span>
+    </div>
+  </section>
+
+  <!-- ══════════ footer ══════════ -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="#top" aria-label="ratio.">ratio<span class="dot">.</span></a>
+        <p class="muted" data-i18n="footerNote">ratio. — analisi tecnica indipendente. le stime fps dichiarano sempre intervallo e confidenza; i percentili esatti vengono solo dai tuoi log reali.</p>
+      </div>
+      <div class="footer-col">
+        <h3 aria-hidden="true">strumento</h3>
+        <nav aria-label="ratio.">
+          <a href="#componenti" data-i18n="stepComponents">1 · componenti</a>
+          <a href="#verdetto" data-i18n="stepVerdict">2 · il verdetto, in millisecondi</a>
+          <a href="#pc3d" data-i18n="step3d">3 · pc 3d</a>
+          <a href="#pro" data-i18n="proTitle">ratio. pro</a>
+        </nav>
+      </div>
+      <div class="footer-col">
+        <h3 aria-hidden="true">legale</h3>
+        <nav aria-label="legale">
+          <a href="#" data-legal="privacy" data-i18n="privacy">privacy</a>
+          <a href="#" data-legal="cookies" data-i18n="cookies">cookie</a>
+          <a href="#" data-legal="terms" data-i18n="terms">termini</a>
+          <a href="#" data-legal="withdrawal" data-i18n="withdrawal">recesso e rimborsi</a>
+        </nav>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>ratio. · ratiopc.it — build pc 3d · fps estimator</span>
+      <a href="#top">torna su <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</main>
+
+<div id="legalModal" class="modal" hidden>
+  <div class="modal-card">
+    <button type="button" class="pill small" id="legalClose">✕</button>
+    <div id="legalBody"></div>
+  </div>
+</div>
+
+<div id="cookieBanner" class="cookie" hidden>
+  <p data-i18n="cookieBanner">usiamo solo cookie tecnici necessari (sessione e preferenze). nessun tracciamento prima del consenso.</p>
+  <button type="button" id="cookieAccept" class="pill accent" data-i18n="accept">accetta</button>
+</div>
+
+<script src="catalog.js"></script>
+<script src="i18n.js"></script>
+<script src="legal.js"></script>
+<script src="pc3d.js"></script>
+<script src="app.js?v=pages-20261229"></script>
+</body>
+</html>

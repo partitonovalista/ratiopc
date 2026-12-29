@@ -1,0 +1,1806 @@
+/* ratio. — pc 3d fotorealistico (three.js vendorizzato in ./vendor/)
+ *
+ * Integrazione (coordinatore): basta includere questo file dopo catalog.js
+ *   <script src="catalog.js"></script>
+ *   <script src="pc3d.js"></script>
+ * nessun importmap richiesto: three.js e gli exporter sono caricati con
+ * import() dinamico da ./vendor/ (import interni già riscritti relativi).
+ *
+ * API globale window.RatioPC3D:
+ *   mount(container, build, options?) -> Promise<instance>
+ *   update(build)                     -> Promise<void>  (ricostruisce la scena)
+ *   dispose()
+ *   setAirflow(on), setExploded(pct 0..100), setAutoRotate(on), setRGB(on)
+ *   toggleFullscreen()                -> Promise<void>
+ *   exportGLB()                       -> Promise<{name,size}>  (scarica .glb)
+ *   exportUSDZ()                      -> Promise<{name,size}>  (scarica .usdz)
+ *   exportWallpaper('horizontal'|'vertical')
+ *                                     -> Promise<{name,size}>  (webm 1920x1080 / 1080x1920, loop 6s)
+ *   exportGIF()                       -> Promise<{name,size}>  (gif 640x360, loop)
+ *
+ * Forme di `build` accettate:
+ *   1) quella di app.js: { sel:{cpus:id,...}, extras:{ram:[id]}, mount,
+ *        fanGroups:[{fanId,qty,position,direction}] }  (lookup in RATIO_CATALOG)
+ *   2) oggetti risolti (es. risultato di analyze()):
+ *        { cpu, gpu, mobo, kase|case, psu, cooler, rams:[], storages:[],
+ *          mount:'horizontal'|'vertical', fanGroups:[{fan|fanId,qty,position,direction}] }
+ * options: { airflow, exploded (0..100), autoRotate, rgb, ui (default true),
+ *            onStatus(msg, kind) }
+ * Un solo mount attivo alla volta: mount() successivo dispone il precedente.
+ */
+(function () {
+  'use strict';
+
+  // ---------- base path vendor ----------
+  var SCRIPT_BASE = './';
+  try {
+    var cs = typeof document !== 'undefined' && document.currentScript;
+    if (cs && cs.src) SCRIPT_BASE = cs.src.replace(/[^/]*$/, '');
+  } catch (e) { /* fallback: cartella corrente (percorso relativo) */ }
+  var VENDOR = SCRIPT_BASE + 'vendor/';
+
+  var libs = null, libsPromise = null;
+  function loadLibs() {
+    if (libs) return Promise.resolve(libs);
+    if (!libsPromise) {
+      libsPromise = Promise.all([
+        import(VENDOR + 'three.module.js'),
+        import(VENDOR + 'OrbitControls.js'),
+        import(VENDOR + 'RoundedBoxGeometry.js'),
+        import(VENDOR + 'RoomEnvironment.js'),
+        import(VENDOR + 'GLTFExporter.js'),
+        import(VENDOR + 'USDZExporter.js'),
+        import(VENDOR + 'BufferGeometryUtils.js'),
+      ]).then(function (m) {
+        libs = {
+          THREE: m[0], OrbitControls: m[1].OrbitControls,
+          RoundedBoxGeometry: m[2].RoundedBoxGeometry,
+          RoomEnvironment: m[3].RoomEnvironment,
+          GLTFExporter: m[4].GLTFExporter, USDZExporter: m[5].USDZExporter,
+          mergeGeometries: m[6].mergeGeometries, mergeVertices: m[6].mergeVertices,
+        };
+        return libs;
+      }).catch(function (err) { libsPromise = null; throw err; });
+    }
+    return libsPromise;
+  }
+
+  // ---------- normalizzazione build ----------
+  function normalizeBuild(build) {
+    build = build || {};
+    var CAT = (typeof window !== 'undefined' && window.RATIO_CATALOG) || {};
+    var byId = function (cat, id) { return (CAT[cat] || []).find(function (x) { return x.id === id; }); };
+    var out = { mount: build.mount === 'vertical' ? 'vertical' : 'horizontal', fanGroups: [] };
+    if (build.sel) {
+      var pick = function (cat) {
+        return [build.sel[cat]].concat((build.extras && build.extras[cat]) || [])
+          .filter(Boolean).map(function (id) { return byId(cat, id); }).filter(Boolean);
+      };
+      out.cpu = pick('cpus')[0]; out.gpus = pick('gpus');
+      out.mobo = pick('motherboards')[0]; out.ramKits = pick('ram');
+      out.psu = pick('psus')[0]; out.kase = pick('cases')[0];
+      out.cooler = pick('coolers')[0]; out.storages = pick('storage');
+    } else {
+      out.cpu = build.cpu || (build.cpus || [])[0];
+      out.gpus = build.gpus || (build.gpu ? [build.gpu] : []);
+      out.mobo = build.mobo || build.motherboard || (build.motherboards || [])[0];
+      out.ramKits = build.rams || build.ramKits || (build.ram ? [].concat(build.ram) : []);
+      out.psu = build.psu || (build.psus || [])[0];
+      out.kase = build.kase || build.case_ || build['case'] || (build.cases || [])[0];
+      out.cooler = build.cooler || (build.coolers || [])[0];
+      out.storages = build.storages || (build.storage ? [].concat(build.storage) : []);
+    }
+    out.gpu = out.gpus[0];
+    out.fanGroups = (build.fanGroups || []).map(function (g) {
+      return {
+        fan: g.fan || byId('fans', g.fanId) || { name: 'fan 120', size: 120, cfm: 60, rpm: 1500 },
+        qty: Math.max(1, Math.min(10, g.qty || 1)),
+        position: ['front', 'rear', 'top', 'bottom', 'side'].indexOf(g.position) >= 0 ? g.position : 'front',
+        direction: g.direction === 'exhaust' ? 'exhaust' : 'intake',
+      };
+    });
+    return out;
+  }
+
+  // ---------- encoder GIF (mediana + LZW, nessuna dipendenza) ----------
+  function quantizeFrame(rgba, w, h) {
+    // campiona per la palette
+    var samples = [];
+    var step = Math.max(1, Math.floor((w * h) / 20000));
+    for (var i = 0; i < w * h; i += step) {
+      var o = i * 4;
+      samples.push([rgba[o], rgba[o + 1], rgba[o + 2]]);
+    }
+    var boxes = [samples];
+    while (boxes.length < 256) {
+      var bi = -1, bestRange = -1, bestCh = 0;
+      for (var b = 0; b < boxes.length; b++) {
+        if (boxes[b].length < 2) continue;
+        var mn = [255, 255, 255], mx = [0, 0, 0];
+        for (var p = 0; p < boxes[b].length; p++) {
+          for (var c = 0; c < 3; c++) {
+            if (boxes[b][p][c] < mn[c]) mn[c] = boxes[b][p][c];
+            if (boxes[b][p][c] > mx[c]) mx[c] = boxes[b][p][c];
+          }
+        }
+        for (var c2 = 0; c2 < 3; c2++) {
+          if (mx[c2] - mn[c2] > bestRange) { bestRange = mx[c2] - mn[c2]; bi = b; bestCh = c2; }
+        }
+      }
+      if (bi < 0 || bestRange <= 0) break;
+      var box = boxes.splice(bi, 1)[0];
+      box.sort(function (a, b2) { return a[bestCh] - b2[bestCh]; });
+      var mid = box.length >> 1;
+      boxes.push(box.slice(0, mid), box.slice(mid));
+    }
+    var palette = boxes.map(function (box) {
+      var s = [0, 0, 0];
+      box.forEach(function (px) { s[0] += px[0]; s[1] += px[1]; s[2] += px[2]; });
+      var n = Math.max(1, box.length);
+      return [Math.round(s[0] / n), Math.round(s[1] / n), Math.round(s[2] / n)];
+    });
+    while (palette.length < 256) palette.push([0, 0, 0]);
+    // mappa pixel -> indice (cache 5bit/canale)
+    var cache = new Int16Array(32768).fill(-1);
+    var idx = new Uint8Array(w * h);
+    for (var j = 0; j < w * h; j++) {
+      var q = j * 4, r = rgba[q], g = rgba[q + 1], bl = rgba[q + 2];
+      var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (bl >> 3);
+      var v = cache[key];
+      if (v < 0) {
+        var bd = 1e12; v = 0;
+        for (var k = 0; k < 256; k++) {
+          var dr = r - palette[k][0], dg = g - palette[k][1], db = bl - palette[k][2];
+          var d = dr * dr + dg * dg + db * db;
+          if (d < bd) { bd = d; v = k; }
+        }
+        cache[key] = v;
+      }
+      idx[j] = v;
+    }
+    return { palette: palette, idx: idx };
+  }
+  function lzwEncode(idx) {
+    var CLEAR = 256, EOI = 257;
+    var out = [], cur = 0, curBits = 0, codeSize = 9, next = 258;
+    var dict = new Map();
+    function emit(code) {
+      cur |= code << curBits; curBits += codeSize;
+      while (curBits >= 8) { out.push(cur & 255); cur >>= 8; curBits -= 8; }
+    }
+    emit(CLEAR);
+    var prefix = idx[0];
+    for (var i = 1; i < idx.length; i++) {
+      var k = idx[i], key = (prefix << 8) | k, hit = dict.get(key);
+      if (hit !== undefined) { prefix = hit; continue; }
+      emit(prefix);
+      if (next < 4096) {
+        dict.set(key, next++);
+        if (next - 1 >= (1 << codeSize) && codeSize < 12) codeSize++;
+      } else {
+        emit(CLEAR); dict.clear(); next = 258; codeSize = 9;
+      }
+      prefix = k;
+    }
+    emit(prefix); emit(EOI);
+    if (curBits > 0) out.push(cur & 255);
+    return out;
+  }
+  function gifEncode(frames, w, h, delayCs) {
+    var bytes = [];
+    var push = function () { for (var i = 0; i < arguments.length; i++) bytes.push(arguments[i] & 255); };
+    'GIF89a'.split('').forEach(function (ch) { bytes.push(ch.charCodeAt(0)); });
+    push(w & 255, w >> 8, h & 255, h >> 8, 0x70, 0, 0);
+    // loop infinito
+    push(0x21, 0xff, 11);
+    'NETSCAPE2.0'.split('').forEach(function (ch) { bytes.push(ch.charCodeAt(0)); });
+    push(3, 1, 0, 0, 0);
+    frames.forEach(function (rgba) {
+      var q = quantizeFrame(rgba, w, h);
+      push(0x21, 0xf9, 4, 0, delayCs & 255, delayCs >> 8, 0, 0);
+      push(0x2c, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0x87);
+      q.palette.forEach(function (c) { push(c[0], c[1], c[2]); });
+      push(8);
+      var data = lzwEncode(q.idx);
+      for (var i = 0; i < data.length; i += 255) {
+        var chunk = data.slice(i, i + 255);
+        push(chunk.length);
+        chunk.forEach(function (b) { bytes.push(b); });
+      }
+      push(0);
+    });
+    push(0x3b);
+    return new Uint8Array(bytes);
+  }
+
+  // ---------- stato istanza ----------
+  var S = null; // istanza attiva
+
+  function status(msg, kind) {
+    if (!S) return;
+    if (S.opts.onStatus) { try { S.opts.onStatus(msg, kind || 'info'); } catch (e) {} }
+    if (S.toast) {
+      S.toast.textContent = msg;
+      S.toast.style.opacity = '1';
+      S.toast.style.borderColor = kind === 'error' ? 'rgba(255,122,122,.7)' : 'rgba(182,240,156,.55)';
+      clearTimeout(S.toastTimer);
+      S.toastTimer = setTimeout(function () { if (S && S.toast) S.toast.style.opacity = '0'; }, 4200);
+    }
+  }
+
+  async function download(blob, name) {
+    var file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad/.test(navigator.userAgent)) {
+      await navigator.share({ files: [file], title: name });
+    } else {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 6000);
+    }
+    return { name: name, size: blob.size };
+  }
+
+  // ---------- helper materiali / texture (richiedono libs caricate) ----------
+  var T = null; // = libs dopo loadLibs()
+  function mat(color, rough, metal, extra) {
+    var m = new T.THREE.MeshStandardMaterial(Object.assign(
+      { color: color, roughness: rough == null ? 0.55 : rough, metalness: metal == null ? 0.35 : metal }, extra || {}));
+    m.envMapIntensity = 0.9;
+    return m;
+  }
+  var MAT = {};
+  function initMats() {
+    MAT = {
+      blackMetal: mat(0x14181f, 0.42, 0.75),
+      darkPlastic: mat(0x1a1f27, 0.62, 0.15),
+      plastic: mat(0x232a34, 0.55, 0.1),
+      alu: mat(0x9aa4ae, 0.32, 0.95),
+      aluDark: mat(0x3a424c, 0.38, 0.9),
+      copper: mat(0xb87333, 0.3, 1),
+      gold: mat(0xd4af37, 0.28, 1),
+      pcb: mat(0x10151c, 0.6, 0.2),
+      rubber: mat(0x0c0e11, 0.92, 0),
+      white: mat(0xe8edf2, 0.5, 0.05),
+    };
+  }
+  function canvasTex(w, h, draw) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    var t = new T.THREE.CanvasTexture(c);
+    t.colorSpace = T.THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }
+  function textTex(lines, opts) {
+    opts = opts || {};
+    return canvasTex(opts.w || 512, opts.h || 256, function (x, w, h) {
+      x.fillStyle = opts.bg || '#141920'; x.fillRect(0, 0, w, h);
+      if (opts.accent) { x.fillStyle = opts.accent; x.fillRect(0, h - 10, w, 10); }
+      x.textAlign = opts.align || 'left';
+      var tx = opts.align === 'center' ? w / 2 : 26;
+      lines.forEach(function (ln, i) {
+        x.fillStyle = ln.color || '#e8edf2';
+        x.font = (ln.bold ? '700 ' : '') + (ln.size || 34) + 'px system-ui, sans-serif';
+        x.fillText(ln.text, tx, (opts.y || 64) + i * (ln.gap || 46), w - 40);
+      });
+    });
+  }
+  // texture mesh perforata (alpha) per griglie reali del case
+  var _meshTex = null;
+  function meshTex() {
+    if (_meshTex) return _meshTex;
+    _meshTex = canvasTex(256, 256, function (x, w, h) {
+      x.fillStyle = '#20262f'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#05070a';
+      for (var ry = 0; ry < 16; ry++) for (var rx = 0; rx < 16; rx++) {
+        x.beginPath();
+        x.arc(rx * 16 + (ry % 2 ? 12 : 4), ry * 16 + 8, 4.6, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.fillStyle = 'rgba(255,255,255,.06)';
+      for (var ry2 = 0; ry2 < 16; ry2++) for (var rx2 = 0; rx2 < 16; rx2++) {
+        x.beginPath(); x.arc(rx2 * 16 + (ry2 % 2 ? 12 : 4), ry2 * 16 + 6, 4.6, Math.PI, Math.PI * 1.6); x.fill();
+      }
+    });
+    _meshTex.wrapS = _meshTex.wrapT = T.THREE.RepeatWrapping;
+    return _meshTex;
+  }
+  function meshPanel(w, h, thick) {
+    var t = meshTex().clone();
+    t.needsUpdate = true;
+    t.repeat.set(Math.max(2, w / 90), Math.max(2, h / 90));
+    var m = new T.THREE.Mesh(
+      new T.THREE.BoxGeometry(w, h, thick),
+      mat(0xffffff, 0.5, 0.7, { map: t }));
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  }
+  function box(w, h, d, material, x, y, z, rounded) {
+    var geo = rounded
+      ? new T.RoundedBoxGeometry(w, h, d, 3, Math.min(6, Math.min(w, h, d) / 4))
+      : new T.THREE.BoxGeometry(w, h, d);
+    var m = new T.THREE.Mesh(geo, material);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  }
+  function cyl(r1, r2, h, material, x, y, z, seg) {
+    var m = new T.THREE.Mesh(new T.THREE.CylinderGeometry(r1, r2, h, seg || 32), material);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.castShadow = m.receiveShadow = true;
+    return m;
+  }
+  function tube(points, radius, material) {
+    var curve = new T.THREE.CatmullRomCurve3(points.map(function (p) {
+      return new T.THREE.Vector3(p[0], p[1], p[2]);
+    }));
+    var m = new T.THREE.Mesh(new T.THREE.TubeGeometry(curve, 40, radius, 10), material);
+    m.castShadow = true;
+    return m;
+  }
+  function plane(w, h, material, x, y, z) {
+    var m = new T.THREE.Mesh(new T.THREE.PlaneGeometry(w, h), material);
+    m.position.set(x || 0, y || 0, z || 0);
+    m.receiveShadow = true;
+    return m;
+  }
+  function rgbMat(offset, intensity) {
+    var m = new T.THREE.MeshStandardMaterial({
+      color: 0x111111, roughness: 0.4, metalness: 0,
+      emissive: 0x22d3ee, emissiveIntensity: intensity || 2.2,
+    });
+    m.userData.rgbOffset = offset || 0;
+    S.rgbMats.push(m);
+    return m;
+  }
+  function screw(x, y, z, r) {
+    var s = cyl(r || 3.2, r || 3.2, 2.4, MAT.alu, x, y, z, 16);
+    s.rotation.x = Math.PI / 2;
+    return s;
+  }
+
+  // ---------- ventola (faccia +Z, rotore su asse Z) ----------
+  function makeFan(size, opts) {
+    opts = opts || {};
+    var g = new T.THREE.Group();
+    var s = size || 120, half = s / 2, thick = 25;
+    var frameMat = opts.frameMat || MAT.darkPlastic;
+    // telaio: 4 montanti + anello
+    [[0, half - 7, s, 14], [0, -half + 7, s, 14]].forEach(function (b) {
+      g.add(box(b[2], b[3], thick, frameMat, b[0], b[1], 0, true));
+    });
+    [[-half + 7, 0], [half - 7, 0]].forEach(function (b) {
+      g.add(box(14, s - 28, thick, frameMat, b[0], b[1], 0, true));
+    });
+    var ring = new T.THREE.Mesh(new T.THREE.TorusGeometry(half - 9, 5, 12, 48), frameMat);
+    ring.castShadow = true; g.add(ring);
+    // anello RGB
+    if (opts.rgb !== false) {
+      var rgb = new T.THREE.Mesh(new T.THREE.TorusGeometry(half - 4, 2.6, 10, 56), rgbMat(opts.rgbOffset));
+      rgb.position.z = thick / 2 - 2;
+      g.add(rgb);
+      var rgb2 = rgb.clone();
+      rgb2.position.z = -thick / 2 + 2;
+      g.add(rgb2);
+    }
+    // viti angolari
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      g.add(screw(c[0] * (half - 9), c[1] * (half - 9), thick / 2));
+    });
+    // rotore: mozzo + 9 pale
+    var rotor = new T.THREE.Group();
+    var hub = cyl(s * 0.19, s * 0.21, thick - 4, opts.bladeMat || MAT.plastic, 0, 0, 0);
+    hub.rotation.x = Math.PI / 2;
+    rotor.add(hub);
+    var sticker = plane(s * 0.3, s * 0.3, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: 'ratio.', size: 44, bold: true, color: '#b6f09c' }],
+        { w: 256, h: 256, bg: '#171c24', align: 'center', y: 140 }),
+      roughness: 0.6, transparent: true,
+    }), 0, 0, thick / 2 - 1);
+    rotor.add(sticker);
+    var bladeGeo = new T.THREE.BoxGeometry(s * 0.30, s * 0.20, 2.2);
+    // sagoma pala: sposta e ruota i vertici per effetto falce
+    var pos = bladeGeo.attributes.position;
+    for (var i = 0; i < pos.count; i++) {
+      var bx = pos.getX(i);
+      pos.setY(i, pos.getY(i) + bx * 0.55);
+      pos.setZ(i, pos.getZ(i) + bx * 0.18);
+    }
+    bladeGeo.computeVertexNormals();
+    for (var b2 = 0; b2 < 9; b2++) {
+      var pivot = new T.THREE.Group();
+      var blade = new T.THREE.Mesh(bladeGeo, opts.bladeMat || mat(0x2b333f, 0.45, 0.2));
+      blade.position.x = s * 0.30;
+      blade.rotation.x = 0.62; // passo pala
+      blade.castShadow = true;
+      pivot.add(blade);
+      pivot.rotation.z = b2 * Math.PI * 2 / 9;
+      rotor.add(pivot);
+    }
+    g.add(rotor);
+    g.userData.rotor = rotor;
+    S.fans.push({ rotor: rotor, speed: (opts.rpm || 1500) / 60 * Math.PI * 2 * 0.14 * (opts.spin || 1) });
+    return g;
+  }
+
+  // ---------- GPU dettagliata ----------
+  function gpuBrandColor(name) {
+    if (/ROG|Strix/i.test(name)) return '#e60012';
+    if (/MSI|Gaming/i.test(name)) return '#ff2a2a';
+    if (/Aorus|Gigabyte/i.test(name)) return '#f58220';
+    if (/Sapphire|Nitro/i.test(name)) return '#00a0e3';
+    if (/Radeon|AMD/i.test(name)) return '#ed1c24';
+    return '#76b900'; // NVIDIA-ish
+  }
+  function makeGPU(gpu) {
+    // locale: lunghezza X (bracket a -X), altezza Y, spessore Z; ventole su faccia +Z
+    var len = Math.max(170, Math.min(360, gpu.length || 270));
+    var height = 118, thick = Math.round((gpu.slots || 2.5) * 20.3);
+    var g = new T.THREE.Group();
+    var accent = gpuBrandColor(gpu.name || '');
+    var shroudMat = mat(0x1c2129, 0.42, 0.55);
+    // dissipatore a lamelle (visibile sui bordi)
+    for (var i = 0; i < Math.floor(len / 7); i++) {
+      g.add(box(2.2, height - 16, thick - 14, MAT.aluDark, -len / 2 + 12 + i * 7, 0, -2));
+    }
+    // heatpipe rame sul bordo superiore
+    [height / 2 - 12, height / 2 - 22].forEach(function (yy) {
+      var hp = cyl(3.4, 3.4, len - 40, MAT.copper, 0, yy, 0, 16);
+      hp.rotation.z = Math.PI / 2;
+      g.add(hp);
+    });
+    // shroud frontale
+    var shroud = box(len, height, thick * 0.62, shroudMat, 0, 0, thick * 0.19, true);
+    g.add(shroud);
+    // inserti angolari accent
+    [-1, 1].forEach(function (sgn) {
+      var ins = box(46, height - 18, 4, mat(new T.THREE.Color(accent).getHex(), 0.35, 0.6),
+        sgn * (len / 2 - 30), 0, thick / 2 + 1, true);
+      ins.rotation.z = sgn * 0.1;
+      g.add(ins);
+    });
+    // ventole
+    var nf = Math.max(1, Math.min(3, gpu.fans || 2));
+    var fanSize = Math.min(100, (len - 30) / nf - 8);
+    for (var f = 0; f < nf; f++) {
+      var fan = makeFan(fanSize, { rpm: 1800, rgbOffset: f * 0.08 });
+      fan.position.set(-len / 2 + (f + 0.5) * (len / nf), 0, thick / 2 - 6);
+      fan.scale.z = 0.72;
+      g.add(fan);
+    }
+    // backplate con etichetta modello
+    var bpTex = textTex([
+      { text: (gpu.name || 'gpu').replace(/^(ASUS|MSI|Gigabyte|Sapphire|Zotac|Palit|Gainward|PNY|EVGA|XFX|PowerColor|ASRock|Inno3D)\s+/i, ''), size: 40, bold: true, gap: 52 },
+      { text: (gpu.vram || '') + 'gb gddr · ' + (gpu.tdp || '') + 'w · ' + (gpu.connectors || ''), size: 30, color: '#9aa7b4' },
+    ], { w: 1024, h: 256, bg: '#171c24', accent: accent, y: 96 });
+    var bp = box(len - 4, height - 6, 4, mat(0x232a34, 0.38, 0.8), 0, 0, -thick / 2 + 2, true);
+    g.add(bp);
+    var bpLabel = plane(len - 24, height - 28, new T.THREE.MeshStandardMaterial({
+      map: bpTex, roughness: 0.42, metalness: 0.55,
+    }), 0, 0, -thick / 2 - 0.6);
+    bpLabel.rotation.y = Math.PI;
+    g.add(bpLabel);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]].forEach(function (c) {
+      var sc = screw(c[0] * (len / 2 - 16), c[1] * (height / 2 - 14), -thick / 2 - 1);
+      g.add(sc);
+    });
+    // striscia RGB + nome sul bordo lungo (+Y)
+    var sideTex = textTex([{ text: (gpu.name || 'gpu').toLowerCase(), size: 46, bold: true }],
+      { w: 1024, h: 96, bg: '#10141b', y: 62 });
+    var side = plane(len - 30, thick - 8, new T.THREE.MeshStandardMaterial({
+      map: sideTex, emissive: 0xffffff, emissiveMap: sideTex, emissiveIntensity: 0.55, roughness: 0.5,
+    }), 0, height / 2 + 0.6, 0);
+    side.rotation.x = -Math.PI / 2;
+    g.add(side);
+    var strip = box(len - 60, 3.4, 3.4, rgbMat(0.35, 2.6), 0, height / 2 - 4, thick / 2 - 3);
+    g.add(strip);
+    // connettori alimentazione sul bordo superiore
+    var nConn = /2x|12vhpwr|16pin/i.test(gpu.connectors || '') ? 2 : (/none/i.test(gpu.connectors || '') ? 0 : 1);
+    for (var cn = 0; cn < nConn; cn++) {
+      g.add(box(30, 13, 16, MAT.white, len / 2 - 70 - cn * 38, height / 2 + 4, -6, true));
+    }
+    // bracket IO posteriore (-X) con porte
+    var bracket = box(3, height + 26, thick + 22, MAT.alu, -len / 2 - 2, 6, 0);
+    g.add(bracket);
+    for (var p = 0; p < 4; p++) {
+      g.add(box(5, 13, 20, MAT.rubber, -len / 2 - 4, height / 2 - 18 - p * 26, 8));
+      g.add(box(5, 8, 14, MAT.aluDark, -len / 2 - 5, height / 2 - 18 - p * 26, 8));
+    }
+    // connettore PCIe dorato (bordo -Y, verso scheda madre)
+    g.add(box(84, 12, 3, MAT.gold, -len / 2 + 62, -height / 2 - 5, -thick / 2 + 8));
+    g.userData.dims = { len: len, height: height, thick: thick };
+    return g;
+  }
+
+  // ---------- banco RAM (lungo asse Y, sporge +Z) ----------
+  function makeRAMStick(kit, idx) {
+    var g = new T.THREE.Group();
+    var H = 133, W = 42; // lunghezza stick / altezza heatspreader verso vetro
+    var hsMat = mat(idx % 2 ? 0x232a34 : 0x2b333f, 0.35, 0.85);
+    g.add(box(7, H, W - 10, MAT.pcb, 0, 0, 0)); // pcb
+    [-1, 1].forEach(function (sgn) {
+      var plate = box(3.4, H - 8, W - 6, hsMat, sgn * 5, 0, 1, true);
+      g.add(plate);
+      // scanalature heatspreader
+      for (var i = 0; i < 5; i++) {
+        g.add(box(1.6, H - 26, 3, MAT.aluDark, sgn * 7, 0, -12 + i * 7));
+      }
+    });
+    var label = plane(H - 30, 20, new T.THREE.MeshStandardMaterial({
+      map: textTex([
+        { text: (kit.brand || 'ram').toLowerCase(), size: 40, bold: true, gap: 44 },
+        { text: (kit.gen || '') + '-' + (kit.speed || '') + ' cl' + (kit.cl || ''), size: 32, color: '#9aa7b4' },
+      ], { w: 512, h: 128, bg: '#171c24', y: 52, accent: '#22d3ee' }),
+      roughness: 0.55,
+    }), 7.2, 0, 2);
+    label.geometry.rotateZ(Math.PI / 2);
+    label.rotation.y = Math.PI / 2;
+    g.add(label);
+    // diffusore RGB superiore (bordo +Z)
+    g.add(box(9, H - 6, 7, rgbMat(idx * 0.06, 2.4), 0, 0, W / 2 - 2, true));
+    // contatti dorati (bordo -Z verso slot)
+    g.add(box(5, H - 14, 5, MAT.gold, 0, 0, -W / 2 + 1));
+    return g;
+  }
+
+  // ---------- scheda madre (piano XY, faccia +Z) ----------
+  function pcbTexture(mobo, bw, bh) {
+    return canvasTex(1024, Math.round(1024 * bh / bw), function (x, w, h) {
+      x.fillStyle = '#12161e'; x.fillRect(0, 0, w, h);
+      // tracce
+      var seed = 42;
+      var rnd = function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+      x.strokeStyle = 'rgba(70,110,140,.35)'; x.lineWidth = 2;
+      for (var i = 0; i < 260; i++) {
+        var sx = rnd() * w, sy = rnd() * h;
+        x.beginPath(); x.moveTo(sx, sy);
+        x.lineTo(sx + (rnd() - 0.5) * 220, sy);
+        x.lineTo(sx + (rnd() - 0.5) * 220, sy + (rnd() - 0.5) * 160);
+        x.stroke();
+        x.fillStyle = 'rgba(180,160,90,.8)';
+        x.beginPath(); x.arc(sx, sy, 3, 0, Math.PI * 2); x.fill();
+      }
+      // serigrafie
+      x.fillStyle = 'rgba(232,237,242,.92)';
+      x.font = '700 44px system-ui, sans-serif';
+      x.fillText((mobo.name || 'motherboard').toLowerCase(), 34, h - 36, w - 68);
+      x.font = '30px system-ui, sans-serif'; x.fillStyle = 'rgba(154,167,180,.95)';
+      x.fillText((mobo.chipset || '') + ' · ' + (mobo.socket || '') + ' · ' + (mobo.ramGen || '') + ' · pcie ' + (mobo.pcie || ''), 34, 52);
+      x.fillText('ratio.', w - 150, 52);
+      ['cpu_fan', 'sys_fan1', 'atx_24pin', 'sata6g', 'm.2_1', 'pciex16_1', 'usb3.2', 'audio'].forEach(function (s, i2) {
+        x.fillText(s, 40 + (i2 % 4) * (w / 4), h * 0.32 + Math.floor(i2 / 4) * 90);
+      });
+    });
+  }
+  function finnedHeatsink(w, h, d, material) {
+    var g = new T.THREE.Group();
+    g.add(box(w, h, d * 0.45, material || MAT.aluDark, 0, 0, 0, true));
+    var n = Math.max(3, Math.floor(w / 7));
+    for (var i = 0; i < n; i++) {
+      g.add(box(2.4, h - 6, d * 0.55, material || MAT.aluDark, -w / 2 + 5 + i * (w - 10) / (n - 1), 0, d * 0.28));
+    }
+    return g;
+  }
+  function makeMotherboard(mobo, bw, bh, layout) {
+    var g = new T.THREE.Group();
+    var pcb = box(bw, bh, 4, mat(0xffffff, 0.58, 0.25, { map: pcbTexture(mobo, bw, bh) }), 0, 0, 0);
+    g.add(pcb);
+    var F = 4; // z faccia
+    // socket CPU + ritenzione
+    var sx = layout.socket.x, sy = layout.socket.y;
+    g.add(box(52, 52, 5, MAT.plastic, sx, sy, F + 2, true));
+    g.add(box(40, 40, 3, MAT.alu, sx, sy, F + 5, true));
+    // VRM heatsink a L attorno al socket
+    var vrm1 = finnedHeatsink(34, 150, 30); vrm1.position.set(sx - 62, sy + 6, F + 12); g.add(vrm1);
+    var vrm2 = finnedHeatsink(150, 32, 30); vrm2.position.set(sx - 6, sy + 74, F + 12); g.add(vrm2);
+    // condensatori
+    for (var i = 0; i < 9; i++) {
+      var cap = cyl(5, 5, 14, i % 3 ? MAT.aluDark : MAT.blackMetal, sx - 42, sy - 58 + i * 15, F + 7, 16);
+      cap.rotation.x = Math.PI / 2; g.add(cap);
+      var cap2 = cyl(5, 5, 14, MAT.aluDark, sx - 58 + i * 15, sy + 46, F + 7, 16);
+      cap2.rotation.x = Math.PI / 2; g.add(cap2);
+    }
+    // slot RAM
+    var slots = Math.min(8, mobo.ramSlots || 4);
+    for (var r = 0; r < slots; r++) {
+      g.add(box(9, 140, 12, MAT.darkPlastic, layout.ramX + r * 15, sy - 4, F + 6));
+      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, sy + 70, F + 6));
+      g.add(box(11, 12, 14, MAT.plastic, layout.ramX + r * 15, sy - 78, F + 6));
+    }
+    // slot PCIe x16 rinforzato + x1
+    [layout.gpuSlotY, layout.gpuSlotY - 42].forEach(function (yy, i2) {
+      g.add(box(112, 11, 13, i2 ? MAT.darkPlastic : MAT.aluDark, -bw / 2 + 78, yy, F + 6));
+    });
+    // chipset heatsink con logo
+    var chip = finnedHeatsink(64, 64, 22);
+    chip.position.set(bw / 2 - 62, -bh / 2 + 74, F + 9); g.add(chip);
+    var chipLabel = plane(52, 52, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: (mobo.chipset || '').toLowerCase(), size: 52, bold: true, color: '#b6f09c' }],
+        { w: 256, h: 256, bg: '#1a2029', align: 'center', y: 146 }),
+      roughness: 0.5, metalness: 0.6,
+    }), bw / 2 - 62, -bh / 2 + 74, F + 21);
+    g.add(chipLabel);
+    // IO shield + porte (bordo posteriore -X, in alto)
+    var io = box(16, 118, 46, MAT.alu, -bw / 2 + 2, bh / 2 - 70, F + 20, true);
+    g.add(io);
+    for (var p = 0; p < 5; p++) {
+      g.add(box(6, 15, 22, MAT.rubber, -bw / 2 - 6, bh / 2 - 32 - p * 21, F + 22));
+    }
+    var ioLabel = plane(100, 30, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: (mobo.brand || '').toLowerCase(), size: 44, bold: true }],
+        { w: 512, h: 128, bg: '#232a34', y: 80 }),
+      roughness: 0.5, metalness: 0.6,
+    }), -bw / 2 + 11, bh / 2 - 70, F + 20);
+    ioLabel.geometry.rotateZ(Math.PI / 2);
+    ioLabel.rotation.y = Math.PI / 2;
+    g.add(ioLabel);
+    // connettore 24pin + EPS 8pin + SATA + header
+    g.add(box(14, 58, 16, MAT.white, bw / 2 - 14, sy + 18, F + 8, true));
+    g.add(box(30, 13, 15, MAT.white, sx - 66, bh / 2 - 14, F + 8, true));
+    for (var s2 = 0; s2 < 3; s2++) {
+      g.add(box(16, 11, 12, MAT.darkPlastic, bw / 2 - 16, -bh / 2 + 40 + s2 * 22, F + 6));
+    }
+    g.add(box(70, 12, 12, MAT.darkPlastic, -bw / 2 + 60, -bh / 2 + 14, F + 6));
+    // striscia RGB bordo inferiore
+    g.add(box(bw - 30, 3.2, 3.2, rgbMat(0.55, 1.8), 0, -bh / 2 + 5, F + 4));
+    // viti
+    [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].forEach(function (c) {
+      g.add(screw(c[0] * (bw / 2 - 14), c[1] * (bh / 2 - 14), F + 2));
+    });
+    return g;
+  }
+
+  // ---------- dissipatore CPU ----------
+  function makeAirCooler(cooler, caseW) {
+    var g = new T.THREE.Group();
+    var protrude = Math.min(cooler.height || 155, caseW - 62);
+    var W = 118, H = 138; // X / Y della torre, Z = protrude
+    // torre lamelle: piastre XY impilate su Z? no: stack lungo X, aria front->rear
+    var fins = 26;
+    for (var i = 0; i < fins; i++) {
+      g.add(box(1.8, H, protrude - 26, MAT.alu, -W / 2 + 14 + i * (W - 28) / (fins - 1), 0, 6));
+    }
+    // heatpipe rame a U visibili in alto/basso
+    for (var hp = 0; hp < 5; hp++) {
+      var zz = -protrude / 2 + 26 + hp * (protrude - 52) / 4;
+      var pipe = cyl(3.2, 3.2, W - 16, MAT.copper, 0, H / 2 + 3, zz, 14);
+      pipe.rotation.z = Math.PI / 2; g.add(pipe);
+      var pipe2 = cyl(3.2, 3.2, W - 16, MAT.copper, 0, -H / 2 - 3, zz, 14);
+      pipe2.rotation.z = Math.PI / 2; g.add(pipe2);
+    }
+    // top cover con logo
+    var cover = box(W - 8, 8, protrude - 18, MAT.blackMetal, 0, H / 2 + 8, 4, true);
+    g.add(cover);
+    var logo = plane(W - 40, 44, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: (cooler.brand || 'cooler').toLowerCase(), size: 52, bold: true, color: '#e8edf2' }],
+        { w: 512, h: 160, bg: '#141920', align: 'center', y: 100 }),
+      roughness: 0.5,
+    }), 0, H / 2 + 12.4, 4);
+    logo.rotation.x = -Math.PI / 2;
+    g.add(logo);
+    g.add(box(W - 8, 8, protrude - 18, MAT.blackMetal, 0, -H / 2 - 8, 4, true));
+    // base + coldplate
+    g.add(box(56, 56, 12, MAT.copper, 0, 0, -protrude / 2 + 4, true));
+    // ventola frontale (+X) che soffia verso il posteriore
+    var nf = Math.max(1, Math.min(2, cooler.fans || 1));
+    for (var f = 0; f < nf; f++) {
+      var fan = makeFan(120, { rpm: 1600, rgbOffset: 0.15 + f * 0.07 });
+      fan.rotation.y = -Math.PI / 2; // scarico verso il posteriore, aspirazione dal fronte
+      fan.position.set(W / 2 - 2 - f * (W - 6), 0, 4);
+      g.add(fan);
+    }
+    // clip metalliche
+    [-1, 1].forEach(function (sgn) {
+      g.add(box(3, H + 16, 3, MAT.alu, W / 2 + 12, 0, sgn * (protrude / 2 - 16)));
+    });
+    g.userData.protrude = protrude;
+    return g;
+  }
+  function makeAIOBlock(cooler) {
+    var g = new T.THREE.Group();
+    var block = cyl(42, 46, 34, MAT.blackMetal, 0, 0, 0, 40);
+    block.rotation.x = Math.PI / 2; g.add(block);
+    var ringM = new T.THREE.Mesh(new T.THREE.TorusGeometry(34, 3.4, 12, 56), rgbMat(0.2, 2.8));
+    ringM.position.z = 18; g.add(ringM);
+    var cap = cyl(30, 30, 4, mat(0x1c2129, 0.3, 0.7), 0, 0, 18, 40);
+    cap.rotation.x = Math.PI / 2; g.add(cap);
+    var logo = plane(48, 48, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: (cooler.brand || 'aio').toLowerCase(), size: 40, bold: true }],
+        { w: 256, h: 256, bg: '#141920', align: 'center', y: 146 }),
+      roughness: 0.5, transparent: true,
+    }), 0, 0, 20.5);
+    g.add(logo);
+    // raccordi tubi
+    [-16, 16].forEach(function (xx) {
+      var fit = cyl(7, 7, 20, MAT.aluDark, xx, 40, 2, 18);
+      g.add(fit);
+    });
+    return g;
+  }
+  function makeRadiator(cooler) {
+    var len = Math.max(140, Math.min(420, (cooler.radiator || 240) + 30));
+    var g = new T.THREE.Group();
+    // corpo radiatore con texture lamelle
+    var finTex = canvasTex(512, 128, function (x, w, h) {
+      x.fillStyle = '#161b23'; x.fillRect(0, 0, w, h);
+      x.strokeStyle = 'rgba(160,175,190,.55)'; x.lineWidth = 1.4;
+      for (var i = 0; i < w; i += 5) { x.beginPath(); x.moveTo(i, 4); x.lineTo(i + 8, h - 4); x.stroke(); }
+    });
+    finTex.wrapS = T.THREE.RepeatWrapping; finTex.repeat.x = len / 130;
+    g.add(box(len, 28, 122, mat(0xffffff, 0.45, 0.8, { map: finTex }), 0, 0, 0, true));
+    [-1, 1].forEach(function (sgn) {
+      g.add(box(16, 32, 126, MAT.blackMetal, sgn * (len / 2 - 6), 0, 0, true));
+    });
+    var nf = Math.max(1, Math.min(3, cooler.fans || 2));
+    var fs = Math.min(140, (len - 36) / nf - 6);
+    for (var f = 0; f < nf; f++) {
+      var fan = makeFan(fs, { rpm: 1900, rgbOffset: 0.22 + f * 0.07 });
+      fan.rotation.x = Math.PI / 2; // faccia verso il basso (interno case)
+      fan.position.set(-len / 2 + 20 + (f + 0.5) * ((len - 40) / nf), -27, 0);
+      g.add(fan);
+    }
+    g.userData.len = len;
+    return g;
+  }
+
+  // ---------- case / psu / storage ----------
+  function formDims(form) {
+    switch (form) {
+      case 'E-ATX': return { L: 530, H: 530, W: 245, bw: 330, bh: 305 };
+      case 'mATX': return { L: 440, H: 440, W: 215, bw: 244, bh: 244 };
+      case 'ITX': return { L: 390, H: 390, W: 205, bw: 170, bh: 170 };
+      default: return { L: 475, H: 485, W: 222, bw: 244, bh: 305 }; // ATX
+    }
+  }
+  function regExplode(obj, dx, dy, dz) {
+    S.parts.push({ obj: obj, base: obj.position.clone(), dir: new T.THREE.Vector3(dx, dy, dz) });
+    return obj;
+  }
+  function makePSU(psu, D, shroudTop) {
+    var g = new T.THREE.Group();
+    var w = 165, h = 86, d = 150;
+    g.add(box(w, h, d, MAT.blackMetal, 0, 0, 0, true));
+    // ventola PSU (faccia inferiore, griglia a nido d'ape sul retro)
+    var grille = cyl(52, 52, 3, MAT.darkPlastic, -w / 2 - 1, 0, 0, 40);
+    grille.rotation.z = Math.PI / 2; g.add(grille);
+    for (var i = 0; i < 4; i++) {
+      var ring = new T.THREE.Mesh(new T.THREE.TorusGeometry(14 + i * 12, 1.6, 8, 40), MAT.aluDark);
+      ring.rotation.y = Math.PI / 2; ring.position.x = -w / 2 - 3; g.add(ring);
+    }
+    g.add(box(4, 26, 34, MAT.rubber, -w / 2 - 2, 26, 48)); // presa C14
+    g.add(box(4, 14, 22, mat(0xb02020, 0.5, 0.2), -w / 2 - 2, 26, 14)); // interruttore
+    // etichetta laterale (visibile dalla finestra dello shroud)
+    var label = plane(w - 18, h - 16, new T.THREE.MeshStandardMaterial({
+      map: textTex([
+        { text: (psu.name || 'psu').toLowerCase(), size: 38, bold: true, gap: 46 },
+        { text: (psu.watts || '') + 'w · ' + (psu.efficiency || '') + ' · ' + (psu.modular || ''), size: 32, color: '#b6f09c' },
+      ], { w: 768, h: 320, bg: '#141920', y: 110, accent: '#b6f09c' }),
+      roughness: 0.55,
+    }), 0, 0, d / 2 + 1);
+    g.add(label);
+    // connettori modulari sul fronte
+    for (var c = 0; c < 6; c++) {
+      g.add(box(4, 16, 24, MAT.darkPlastic, w / 2 + 1, -24 + Math.floor(c / 3) * 34, -40 + (c % 3) * 36));
+    }
+    g.position.set(-D.L / 2 + 20 + w / 2, -D.H / 2 + h / 2 + 8, -D.W / 2 + 18 + d / 2);
+    return g;
+  }
+  function makeStorage(dev, kind) {
+    var g = new T.THREE.Group();
+    if (kind === 'nvme') {
+      g.add(box(80, 22, 2.6, mat(0x14202c, 0.55, 0.3), 0, 0, 0, true));
+      for (var i = 0; i < 3; i++) g.add(box(18, 16, 2.4, MAT.rubber, -26 + i * 22, 0, 2.4, true));
+      var lab = plane(52, 17, new T.THREE.MeshStandardMaterial({
+        map: textTex([
+          { text: (dev.name || 'nvme').toLowerCase().slice(0, 30), size: 30, bold: true, gap: 34 },
+          { text: (dev.capacity || '') + 'gb · ' + (dev.read || '') + '/' + (dev.write || '') + ' mb/s', size: 26, color: '#9aa7b4' },
+        ], { w: 640, h: 160, bg: '#101820', y: 56, accent: '#22d3ee' }),
+        roughness: 0.5,
+      }), 6, 0, 3.8);
+      g.add(lab);
+      g.add(box(10, 22, 2, MAT.gold, -43, 0, 0));
+      g.add(screw(42, 0, 3, 3));
+    } else if (kind === 'hdd') {
+      g.add(box(147, 26, 102, MAT.aluDark, 0, 0, 0, true));
+      var top = plane(128, 84, new T.THREE.MeshStandardMaterial({
+        map: textTex([
+          { text: (dev.name || 'hdd').toLowerCase().slice(0, 28), size: 36, bold: true, gap: 44 },
+          { text: (dev.capacity || '') + 'gb · 3.5"', size: 32, color: '#9aa7b4' },
+        ], { w: 768, h: 448, bg: '#1a2029', y: 120, accent: '#f59e0b' }),
+        roughness: 0.5, metalness: 0.5,
+      }), 0, 13.4, 0);
+      top.rotation.x = -Math.PI / 2; g.add(top);
+      var motor = cyl(30, 30, 4, MAT.alu, -30, 13, 0, 36); g.add(motor);
+    } else { // sata-ssd 2.5"
+      g.add(box(100, 7, 70, MAT.blackMetal, 0, 0, 0, true));
+      var top2 = plane(90, 60, new T.THREE.MeshStandardMaterial({
+        map: textTex([
+          { text: (dev.name || 'ssd').toLowerCase().slice(0, 26), size: 36, bold: true, gap: 44 },
+          { text: (dev.capacity || '') + 'gb · sata 2.5"', size: 30, color: '#9aa7b4' },
+        ], { w: 640, h: 400, bg: '#141920', y: 130, accent: '#22d3ee' }),
+        roughness: 0.5,
+      }), 0, 3.9, 0);
+      top2.rotation.x = -Math.PI / 2; g.add(top2);
+    }
+    return g;
+  }
+
+  function makeCase(kase, D, shroudTop, boardRight) {
+    var g = new T.THREE.Group();
+    var grilles = (kase && kase.grilles) || {};
+    var frame = MAT.blackMetal;
+    // vassoio scheda madre + pannello opaco lato cavi
+    var tray = box(D.L - 24, D.H - 24, 4, mat(0x181e27, 0.6, 0.5), 0, 0, -D.W / 2 + 20);
+    g.add(tray);
+    var sidePanel = box(D.L - 10, D.H - 10, 4, frame, 0, 0, -D.W / 2 + 2, true);
+    g.add(regExplode(sidePanel, 0, 0, -150));
+    // passacavi gomma sul tray
+    for (var i = 0; i < 3; i++) {
+      g.add(box(26, 74, 6, MAT.rubber, boardRight + 34, D.H / 2 - 110 - i * 110, -D.W / 2 + 24, true));
+    }
+    g.add(box(120, 24, 6, MAT.rubber, boardRight - 40, shroudTop + 16, -D.W / 2 + 24, true));
+    // telaio perimetrale (montanti)
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      g.add(box(14, D.H, 14, frame, c[0] * (D.L / 2 - 7), 0, c[1] * (D.W / 2 - 7)));
+    });
+    [[-1], [1]].forEach(function (c) {
+      g.add(box(D.L, 14, 14, frame, 0, c[0] * (D.H / 2 - 7), D.W / 2 - 7));
+      g.add(box(D.L, 14, 14, frame, 0, c[0] * (D.H / 2 - 7), -D.W / 2 + 7));
+    });
+    // --- frontale: mesh SOLO se il case reale ce l'ha ---
+    var front = new T.THREE.Group();
+    if (grilles.front) {
+      var fm = meshPanel(D.W - 22, D.H - 22, 5);
+      fm.rotation.y = Math.PI / 2;
+      front.add(fm);
+      var flogo = plane(120, 34, new T.THREE.MeshStandardMaterial({
+        map: textTex([{ text: ((kase && kase.brand) || '').toLowerCase(), size: 46, bold: true, color: '#e8edf2' }],
+          { w: 512, h: 128, bg: 'rgba(0,0,0,0)', align: 'center', y: 82 }),
+        transparent: true, roughness: 0.5,
+      }), 4, -D.H / 2 + 52, 0);
+      flogo.rotation.y = Math.PI / 2;
+      front.add(flogo);
+    } else {
+      front.add(box(6, D.H - 18, D.W - 18, mat(0x1a2029, 0.34, 0.65), 0, 0, 0, true));
+      // feritoie intake laterali + striscia RGB verticale
+      [-1, 1].forEach(function (sgn) {
+        for (var s = 0; s < 9; s++) {
+          front.add(box(3, 30, 5, MAT.rubber, 3, -D.H / 2 + 70 + s * 44, sgn * (D.W / 2 - 20)));
+        }
+      });
+      front.add(box(3, D.H - 120, 5, rgbMat(0.05, 2.2), 4, 10, D.W / 2 - 34));
+      var flogo2 = plane(150, 40, new T.THREE.MeshStandardMaterial({
+        map: textTex([{ text: ((kase && kase.brand) || '').toLowerCase(), size: 50, bold: true }],
+          { w: 512, h: 128, bg: '#1a2029', align: 'center', y: 84 }),
+        roughness: 0.45, metalness: 0.5,
+      }), 4, D.H / 2 - 64, 0);
+      flogo2.rotation.y = Math.PI / 2;
+      front.add(flogo2);
+    }
+    front.position.set(D.L / 2 - 3, 0, 0);
+    g.add(regExplode(front, 170, 0, 0));
+    // --- top: mesh solo se reale ---
+    var top = new T.THREE.Group();
+    if (grilles.top) {
+      var tm = meshPanel(D.L - 60, D.W - 30, 4);
+      tm.rotation.x = Math.PI / 2;
+      top.add(tm);
+    } else {
+      top.add(box(D.L - 18, 5, D.W - 18, frame, 0, 0, 0, true));
+    }
+    // cluster IO superiore frontale
+    top.add(box(90, 6, 44, MAT.darkPlastic, D.L / 2 - 80, 3, 0, true));
+    var pwr = cyl(9, 9, 5, MAT.aluDark, D.L / 2 - 108, 6, 0, 24); top.add(pwr);
+    var pwrRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(10, 1.8, 8, 32), rgbMat(0.1, 2));
+    pwrRing.rotation.x = Math.PI / 2; pwrRing.position.set(D.L / 2 - 108, 7, 0); top.add(pwrRing);
+    [-16, 8].forEach(function (dz) { top.add(box(16, 5, 8, MAT.rubber, D.L / 2 - 66, 6, dz)); });
+    top.add(cyl(5, 5, 5, MAT.rubber, D.L / 2 - 44, 6, 0, 18));
+    top.position.set(0, D.H / 2 - 3, 0);
+    g.add(regExplode(top, 0, 150, 0));
+    // --- posteriore ---
+    var rear = new T.THREE.Group();
+    rear.add(box(5, D.H - 18, D.W - 18, frame, 0, 0, 0, true));
+    // griglia ventola posteriore solo se reale
+    if (grilles.rear) {
+      for (var rr = 0; rr < 5; rr++) {
+        var ring2 = new T.THREE.Mesh(new T.THREE.TorusGeometry(16 + rr * 13, 1.7, 8, 44), MAT.aluDark);
+        ring2.rotation.y = Math.PI / 2;
+        ring2.position.set(-4, D.H / 2 - 105, 0);
+        rear.add(ring2);
+      }
+    }
+    // copertura IO + slot PCIe + taglio PSU (inserti scuri)
+    rear.add(box(3, 122, 52, MAT.rubber, -3, D.H / 2 - 102, -D.W / 2 + 52));
+    for (var sl = 0; sl < 7; sl++) {
+      rear.add(box(3, 17, 118, sl % 2 ? MAT.darkPlastic : MAT.aluDark, -3, 28 - sl * 21, -D.W / 2 + 84));
+    }
+    rear.add(box(3, 92, 156, MAT.rubber, -3, -D.H / 2 + 56, -D.W / 2 + 96));
+    rear.position.set(-D.L / 2 + 3, 0, 0);
+    g.add(regExplode(rear, -170, 0, 0));
+    // --- fondo + piedini (+ mesh bottom se reale) ---
+    var bottom = new T.THREE.Group();
+    bottom.add(box(D.L - 18, 5, D.W - 18, frame, 0, 0, 0, true));
+    if (grilles.bottom) {
+      var bm = meshPanel(190, 150, 3);
+      bm.rotation.x = Math.PI / 2;
+      bm.position.set(-D.L / 2 + 120, -3, -10);
+      bottom.add(bm);
+    }
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      bottom.add(cyl(20, 24, 16, MAT.rubber, c[0] * (D.L / 2 - 52), -10, c[1] * (D.W / 2 - 42), 24));
+    });
+    bottom.position.set(0, -D.H / 2 + 3, 0);
+    g.add(regExplode(bottom, 0, -110, 0));
+    // --- pannello vetro temperato ---
+    var glass = new T.THREE.Group();
+    var pane = new T.THREE.Mesh(
+      new T.RoundedBoxGeometry(D.L - 22, D.H - 22, 4, 2, 3),
+      new T.THREE.MeshPhysicalMaterial({
+        color: 0xbfd4e2, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.15,
+        clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4, depthWrite: false,
+      }));
+    pane.renderOrder = 20;
+    glass.add(pane);
+    // cornice vetro + viti a brugola
+    [[0, D.H / 2 - 16, D.L - 22, 12], [0, -D.H / 2 + 16, D.L - 22, 12]].forEach(function (b) {
+      glass.add(box(b[2], b[3], 6, frame, b[0], b[1], 0));
+    });
+    [[-D.L / 2 + 16, 0], [D.L / 2 - 16, 0]].forEach(function (b) {
+      glass.add(box(12, D.H - 22, 6, frame, b[0], b[1], 0));
+    });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) {
+      glass.add(screw(c[0] * (D.L / 2 - 30), c[1] * (D.H / 2 - 30), 5, 5));
+    });
+    glass.position.set(0, 0, D.W / 2 - 2);
+    g.add(regExplode(glass, 0, 0, 210));
+    // --- shroud PSU con finestra etichetta ---
+    var shroud = new T.THREE.Group();
+    var shTopY = shroudTop;
+    shroud.add(box(D.L - 30, 5, D.W - 52, mat(0x1a2029, 0.45, 0.6), 0, shTopY, 14, true));
+    var faceZ = D.W / 2 - 16;
+    var winX0 = -D.L / 2 + 26, winX1 = -D.L / 2 + 196;
+    var faceH = shTopY - (-D.H / 2 + 10);
+    var faceCy = (shTopY + (-D.H / 2 + 10)) / 2;
+    // faccia frontale shroud in segmenti attorno alla finestra
+    shroud.add(box(winX0 - (-D.L / 2 + 14), faceH, 5, MAT.blackMetal, (-D.L / 2 + 14 + winX0) / 2, faceCy, faceZ));
+    shroud.add(box((D.L / 2 - 14) - winX1, faceH, 5, MAT.blackMetal, (winX1 + D.L / 2 - 14) / 2, faceCy, faceZ));
+    shroud.add(box(winX1 - winX0, 12, 5, MAT.blackMetal, (winX0 + winX1) / 2, shTopY - 6, faceZ));
+    shroud.add(box(winX1 - winX0, 10, 5, MAT.blackMetal, (winX0 + winX1) / 2, -D.H / 2 + 15, faceZ));
+    var shLogo = plane(190, 44, new T.THREE.MeshStandardMaterial({
+      map: textTex([{ text: ((kase && kase.name) || 'ratio.').toLowerCase().slice(0, 30), size: 40, bold: true, color: '#9aa7b4' }],
+        { w: 900, h: 160, bg: '#141920', y: 96 }),
+      roughness: 0.5, metalness: 0.5,
+    }), (winX1 + D.L / 2 - 14) / 2, faceCy + 8, faceZ + 3);
+    shroud.add(shLogo);
+    shroud.add(box(150, 3.2, 3.2, rgbMat(0.45, 2), (winX1 + D.L / 2 - 14) / 2, faceCy - 26, faceZ + 3));
+    g.add(regExplode(shroud, 0, 0, 95));
+    return g;
+  }
+
+  // ---------- assemblaggio PC ----------
+  function buildPC(b) {
+    S.fans = []; S.rgbMats = []; S.parts = []; S.emitters = [];
+    var kase = b.kase || { name: 'case atx', brand: 'ratio.', form: 'ATX', grilles: { front: true, top: true, rear: true, bottom: true, side: false }, panelGap: 30 };
+    var mobo = b.mobo || { name: 'motherboard', brand: '', chipset: '', socket: '', ramGen: 'DDR4', ramSlots: 4, pcie: 4, form: kase.form };
+    var D = formDims(kase.form || mobo.form || 'ATX');
+    var md = formDims(mobo.form || kase.form || 'ATX');
+    var bw = Math.min(md.bw, D.L - 150), bh = Math.min(md.bh, D.H - 150);
+    var shroudTop = -D.H / 2 + 102;
+    var boardLeft = -D.L / 2 + 22, boardTop = D.H / 2 - 32;
+    var boardCx = boardLeft + bw / 2, boardCy = boardTop - bh / 2;
+    var boardZ = -D.W / 2 + 26;
+    var socketLocal = { x: -bw / 2 + Math.min(112, bw * 0.46), y: bh / 2 - 98 };
+    var ramXLocal = socketLocal.x + 70;
+    var gpuSlotLocalY = -bh / 2 + 122;
+    var socketW = { x: boardCx + socketLocal.x, y: boardCy + socketLocal.y };
+    var slotWY = boardCy + gpuSlotLocalY;
+
+    var pc = new T.THREE.Group();
+    pc.name = 'ratio-pc';
+    pc.userData.build = {
+      cpu: b.cpu && b.cpu.name, gpu: b.gpu && b.gpu.name, case: kase.name,
+      motherboard: mobo.name, mount: b.mount,
+    };
+
+    pc.add(makeCase(kase, D, shroudTop, boardLeft + bw));
+
+    // scheda madre
+    var moboG = makeMotherboard(mobo, bw, bh, { socket: socketLocal, ramX: ramXLocal, gpuSlotY: gpuSlotLocalY });
+    moboG.position.set(boardCx, boardCy, boardZ);
+    pc.add(regExplode(moboG, 0, 0, -55));
+
+    // RAM: somma banchi dai kit, cap slot scheda
+    var sticks = [];
+    (b.ramKits || []).forEach(function (kit) {
+      for (var i = 0; i < (kit.sticks || 1); i++) sticks.push(kit);
+    });
+    if (!sticks.length) sticks = [{ brand: 'ram', gen: mobo.ramGen, speed: 3200, cl: 16 }, { brand: 'ram', gen: mobo.ramGen, speed: 3200, cl: 16 }];
+    sticks = sticks.slice(0, Math.min(8, mobo.ramSlots || 4));
+    sticks.forEach(function (kit, i) {
+      var stick = makeRAMStick(kit, i);
+      stick.position.set(boardCx + ramXLocal + i * 15, socketW.y - 4, boardZ + 30);
+      pc.add(regExplode(stick, 0, 26 + i * 8, 120 + i * 22));
+    });
+
+    // dissipatore CPU
+    var cooler = b.cooler || { name: 'air cooler', brand: '', type: 'air', height: 155, fans: 1 };
+    var radiatorTopY = null;
+    if (cooler.type === 'aio') {
+      var block = makeAIOBlock(cooler);
+      block.position.set(socketW.x, socketW.y, boardZ + 30);
+      pc.add(regExplode(block, 0, 0, 130));
+      var rad = makeRadiator(cooler);
+      var radLen = rad.userData.len;
+      rad.position.set(Math.max(-D.L / 2 + radLen / 2 + 26, socketW.x - 10), D.H / 2 - 34, -18);
+      radiatorTopY = rad.position.y;
+      pc.add(regExplode(rad, 0, 120, 0));
+      // tubi AIO blocco -> radiatore
+      [-16, 16].forEach(function (dx, i) {
+        var tubeM = tube([
+          [socketW.x + dx, socketW.y + 46, boardZ + 32],
+          [socketW.x + dx + 56, socketW.y + 108, boardZ + 66],
+          [rad.position.x + radLen / 2 - 30, rad.position.y - 34, -18 + (i ? 26 : -26)],
+          [rad.position.x + radLen / 2 - 14, rad.position.y - 6, -18 + (i ? 30 : -30)],
+        ], 8.5, MAT.rubber);
+        pc.add(tubeM);
+      });
+    } else {
+      var tower = makeAirCooler(cooler, D.W);
+      var protrude = tower.userData.protrude;
+      tower.position.set(socketW.x, socketW.y, boardZ + 12 + protrude / 2);
+      pc.add(regExplode(tower, 0, 0, 150));
+    }
+
+    // GPU (principale + eventuale secondaria orizzontale)
+    var gpu = b.gpu || { name: 'gpu', length: 270, fans: 2, slots: 2.5, vram: 8, tdp: 200, connectors: '1x8pin' };
+    var gpuG = makeGPU(gpu);
+    var gd = gpuG.userData.dims;
+    var gpuConnWorld = null;
+    if (b.mount === 'vertical') {
+      var gap = kase.panelGap > 0 ? kase.panelGap : 18;
+      var gz = Math.max(boardZ + gd.thick / 2 + 44, D.W / 2 - gap - gd.thick / 2);
+      gpuG.position.set(-D.L / 2 + 34 + gd.len / 2, shroudTop + gd.height / 2 + 30, gz);
+      pc.add(regExplode(gpuG, 0, 40, 170));
+      // riser PCIe flessibile: slot scheda -> retro GPU
+      var riser = tube([
+        [boardLeft + 80, slotWY, boardZ + 16],
+        [boardLeft + 92, slotWY - 56, boardZ + 58],
+        [gpuG.position.x - gd.len / 2 + 74, gpuG.position.y - gd.height / 2 + 8, gz - gd.thick / 2 - 8],
+      ], 7, mat(0x1c2a3a, 0.6, 0.3));
+      riser.scale.z = 1; pc.add(riser);
+      var riserFlat = box(88, 4, 34, mat(0x1c2a3a, 0.6, 0.3),
+        gpuG.position.x - gd.len / 2 + 74, gpuG.position.y - gd.height / 2 - 2, gz - gd.thick / 2 + 6, true);
+      pc.add(riserFlat);
+      // staffa supporto verticale + piede sullo shroud
+      pc.add(box(6, gd.height + 44, 6, MAT.aluDark, gpuG.position.x + gd.len / 2 - 26,
+        (gpuG.position.y + shroudTop) / 2 + 8, gz + gd.thick / 2 - 8));
+      pc.add(box(64, 6, 44, MAT.blackMetal, gpuG.position.x + gd.len / 2 - 26, shroudTop + 6, gz));
+      gpuConnWorld = [gpuG.position.x + gd.len / 2 - 70, gpuG.position.y + gd.height / 2 + 8, gz - 6];
+    } else {
+      gpuG.rotation.x = Math.PI / 2; // ventole in basso, backplate in alto, lato RGB verso vetro
+      gpuG.position.set(-D.L / 2 + 20 + gd.len / 2, slotWY - gd.thick / 2 + 8, boardZ + 16 + gd.height / 2);
+      pc.add(regExplode(gpuG, 0, 70, 90));
+      gpuConnWorld = [gpuG.position.x + gd.len / 2 - 70, gpuG.position.y + gd.thick / 2 + 6, gpuG.position.z + gd.height / 2 - 16];
+      if (b.gpus && b.gpus[1]) {
+        var gpu2 = makeGPU(b.gpus[1]);
+        gpu2.rotation.x = Math.PI / 2;
+        gpu2.position.set(gpuG.position.x, gpuG.position.y - 86, gpuG.position.z);
+        pc.add(regExplode(gpu2, 0, 30, 130));
+      }
+    }
+
+    // PSU + storage
+    if (b.psu) {
+      var psuG = makePSU(b.psu, D, shroudTop);
+      pc.add(regExplode(psuG, -120, -30, 0));
+    }
+    var counters = {};
+    (b.storages || []).slice(0, 5).forEach(function (dev) {
+      var kind = dev.type === 'nvme' ? 'nvme' : dev.type === 'hdd' ? 'hdd' : 'sata-ssd';
+      var idx = counters[kind] = (counters[kind] || 0) + 1;
+      var st = makeStorage(dev, kind);
+      if (kind === 'nvme') {
+        st.position.set(boardLeft + 128, slotWY + (idx === 1 ? 56 : -64), boardZ + 12);
+        pc.add(regExplode(st, 0, 20, 110));
+      } else if (kind === 'hdd') {
+        st.position.set(D.L / 2 - 128, shroudTop + 18 + (idx - 1) * 30, -6);
+        pc.add(regExplode(st, 60, 70, 40));
+      } else {
+        st.position.set(D.L / 2 - 118, shroudTop + 9 + (idx - 1) * 12, 44);
+        pc.add(regExplode(st, 40, 90, 60));
+      }
+    });
+
+    // ventole case per gruppi (quantità/posizione/direzione)
+    (b.fanGroups || []).forEach(function (grp, gi) {
+      var size = Math.max(80, Math.min(200, grp.fan.size || 120));
+      var inward = { front: [-1, 0, 0], rear: [1, 0, 0], top: [0, -1, 0], bottom: [0, 1, 0], side: [0, 0, 1] }[grp.position];
+      var outward = inward.map(function (v) { return -v; });
+      var dir = grp.direction === 'intake' ? inward : outward;
+      for (var i = 0; i < grp.qty; i++) {
+        var fan = makeFan(size, {
+          rpm: grp.fan.rpm || 1500, rgbOffset: gi * 0.13 + i * 0.05,
+          spin: grp.direction === 'intake' ? 1 : -1,
+        });
+        var t = grp.qty === 1 ? 0.5 : i / (grp.qty - 1);
+        var p;
+        if (grp.position === 'front') {
+          p = [D.L / 2 - 34, shroudTop + size / 2 + 14 + t * (D.H / 2 - size / 2 - 26 - (shroudTop + size / 2 + 14)), -6];
+        } else if (grp.position === 'rear') {
+          p = [-D.L / 2 + 34, D.H / 2 - size / 2 - 34 - i * (size + 8), 0];
+        } else if (grp.position === 'top') {
+          p = [-D.L / 2 + size / 2 + 44 + t * (D.L - size - 110), D.H / 2 - 34, radiatorTopY ? 52 : 0];
+        } else if (grp.position === 'bottom') {
+          p = [-D.L / 2 + size / 2 + 60 + t * (D.L - size - 140), shroudTop + 20, 6];
+        } else { // side: colonna sul tray lato frontale
+          p = [D.L / 2 - 96, shroudTop + size / 2 + 20 + t * (D.H / 2 - size / 2 - 40 - (shroudTop + size / 2 + 20)), -D.W / 2 + 40];
+        }
+        fan.position.set(p[0], p[1], p[2]);
+        fan.quaternion.setFromUnitVectors(
+          new T.THREE.Vector3(0, 0, 1), new T.THREE.Vector3(dir[0], dir[1], dir[2]));
+        pc.add(regExplode(fan, outward[0] * 110, outward[1] * 110, outward[2] * 110));
+        S.emitters.push({
+          pos: new T.THREE.Vector3(p[0], p[1], p[2]),
+          dir: new T.THREE.Vector3(dir[0], dir[1], dir[2]),
+          type: grp.direction, size: size,
+        });
+      }
+    });
+    if (!S.emitters.length) {
+      S.emitters.push(
+        { pos: new T.THREE.Vector3(D.L / 2 - 34, 40, 0), dir: new T.THREE.Vector3(-1, 0, 0), type: 'intake', size: 140 },
+        { pos: new T.THREE.Vector3(-D.L / 2 + 34, D.H / 2 - 110, 0), dir: new T.THREE.Vector3(1, 0, 0), type: 'exhaust', size: 120 });
+    }
+
+    // cavi principali
+    var cableMat = mat(0x11141a, 0.85, 0.05);
+    var cableMat2 = mat(0x1d2530, 0.85, 0.05);
+    // 24pin: scheda -> passacavo -> shroud
+    pc.add(tube([
+      [boardLeft + bw - 14, socketW.y + 18, boardZ + 22],
+      [boardLeft + bw + 30, socketW.y + 6, boardZ + 34],
+      [boardLeft + bw + 40, shroudTop + 66, boardZ + 40],
+      [boardLeft + bw + 26, shroudTop + 4, 30],
+    ], 10, cableMat));
+    // EPS CPU in alto a sinistra
+    pc.add(tube([
+      [socketW.x - 66, boardTop - 14, boardZ + 22],
+      [socketW.x - 96, boardTop - 4, boardZ + 30],
+      [-D.L / 2 + 40, boardTop - 30, boardZ + 26],
+    ], 6.5, cableMat2));
+    // alimentazione GPU dallo shroud
+    if (gpuConnWorld) {
+      pc.add(tube([
+        gpuConnWorld,
+        [gpuConnWorld[0] + 26, gpuConnWorld[1] - 46, gpuConnWorld[2] + 20],
+        [gpuConnWorld[0] + 40, shroudTop + 54, 44],
+        [gpuConnWorld[0] + 30, shroudTop + 4, 40],
+      ], 7.5, cableMat));
+      pc.add(tube([
+        [gpuConnWorld[0] - 38, gpuConnWorld[1], gpuConnWorld[2]],
+        [gpuConnWorld[0] - 6, gpuConnWorld[1] - 52, gpuConnWorld[2] + 24],
+        [gpuConnWorld[0] + 22, shroudTop + 40, 52],
+        [gpuConnWorld[0] + 14, shroudTop + 4, 48],
+      ], 7.5, cableMat2));
+    }
+    // cavo front panel / usb
+    pc.add(tube([
+      [boardLeft + 60, boardCy - bh / 2 + 14, boardZ + 18],
+      [boardLeft + bw - 30, shroudTop + 30, boardZ + 44],
+      [D.L / 2 - 70, shroudTop + 10, 30],
+    ], 4, cableMat2));
+
+    S.dims = D;
+    S.shroudTop = shroudTop;
+    return pc;
+  }
+
+  // ---------- airflow particellare ----------
+  function makeAirflow(D) {
+    var N = 850;
+    var geo = new T.THREE.BufferGeometry();
+    var posArr = new Float32Array(N * 3);
+    var colArr = new Float32Array(N * 3);
+    geo.setAttribute('position', new T.THREE.BufferAttribute(posArr, 3));
+    geo.setAttribute('color', new T.THREE.BufferAttribute(colArr, 3));
+    var sprite = canvasTex(64, 64, function (x) {
+      var gr = x.createRadialGradient(32, 32, 2, 32, 32, 30);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.4, 'rgba(255,255,255,.55)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    });
+    var material = new T.THREE.PointsMaterial({
+      size: 11, map: sprite, vertexColors: true, transparent: true, opacity: 0.85,
+      depthWrite: false, blending: T.THREE.AdditiveBlending, sizeAttenuation: true,
+    });
+    var points = new T.THREE.Points(geo, material);
+    points.name = 'ratio-airflow';
+    points.frustumCulled = false;
+    var parts = [];
+    var cyan = new T.THREE.Color(0x22d3ee), amber = new T.THREE.Color(0xf59e0b),
+      magenta = new T.THREE.Color(0xe879f9), tmpC = new T.THREE.Color();
+    function spawn(p, randomAge) {
+      var emitters = S.emitters;
+      var e = emitters[Math.floor(Math.random() * emitters.length)];
+      p.type = e.type;
+      var r = (Math.random() * 0.42) * e.size, a = Math.random() * Math.PI * 2;
+      // offset nel piano della ventola
+      var up = Math.abs(e.dir.y) > 0.9 ? new T.THREE.Vector3(1, 0, 0) : new T.THREE.Vector3(0, 1, 0);
+      var side = new T.THREE.Vector3().crossVectors(e.dir, up).normalize();
+      var up2 = new T.THREE.Vector3().crossVectors(side, e.dir).normalize();
+      p.pos.copy(e.pos)
+        .addScaledVector(side, Math.cos(a) * r)
+        .addScaledVector(up2, Math.sin(a) * r)
+        .addScaledVector(e.dir, e.type === 'exhaust' ? -26 : 6);
+      p.vel.copy(e.dir).multiplyScalar(95 + Math.random() * 70);
+      p.age = randomAge ? Math.random() * p.life : 0;
+      p.seed = Math.random() * 100;
+    }
+    for (var i = 0; i < N; i++) {
+      var p = {
+        pos: new T.THREE.Vector3(), vel: new T.THREE.Vector3(),
+        age: 0, life: 2.4 + Math.random() * 2.2, type: 'intake', seed: 0,
+      };
+      spawn(p, true);
+      parts.push(p);
+    }
+    var exhaustCentroid = new T.THREE.Vector3();
+    var nEx = 0;
+    S.emitters.forEach(function (e) {
+      if (e.type === 'exhaust') { exhaustCentroid.add(e.pos); nEx++; }
+    });
+    if (nEx) exhaustCentroid.divideScalar(nEx);
+    else exhaustCentroid.set(-D.L / 2, D.H / 2 - 90, 0);
+    var tmpV = new T.THREE.Vector3();
+    function step(dt, time) {
+      for (var i = 0; i < N; i++) {
+        var p = parts[i];
+        p.age += dt;
+        if (p.age > p.life) spawn(p, false);
+        if (p.type === 'intake') {
+          // l'aria fresca viene attirata verso le uscite e si scalda
+          tmpV.copy(exhaustCentroid).sub(p.pos).normalize().multiplyScalar(150 * dt);
+          p.vel.add(tmpV);
+          p.vel.y += 14 * dt; // calore sale
+        }
+        p.vel.x += Math.sin(time * 2.1 + p.seed + p.pos.y * 0.02) * 26 * dt;
+        p.vel.y += Math.cos(time * 1.7 + p.seed + p.pos.x * 0.02) * 20 * dt;
+        p.vel.z += Math.sin(time * 1.9 + p.seed * 2) * 18 * dt;
+        p.vel.multiplyScalar(1 - 0.22 * dt);
+        p.pos.addScaledVector(p.vel, dt);
+        // contenimento morbido nel volume case (escluse le uscite)
+        var m = 26;
+        p.pos.x = Math.max(-D.L / 2 - m, Math.min(D.L / 2 + m, p.pos.x));
+        p.pos.y = Math.max(-D.H / 2 + 8, Math.min(D.H / 2 + m, p.pos.y));
+        p.pos.z = Math.max(-D.W / 2 + 8, Math.min(D.W / 2 - 6, p.pos.z));
+        posArr[i * 3] = p.pos.x; posArr[i * 3 + 1] = p.pos.y; posArr[i * 3 + 2] = p.pos.z;
+        var k = Math.min(1, p.age / p.life);
+        if (p.type === 'intake') tmpC.copy(cyan).lerp(amber, Math.max(0, k - 0.35) / 0.65);
+        else tmpC.copy(amber).lerp(magenta, k);
+        var fade = Math.sin(Math.min(1, k) * Math.PI);
+        colArr[i * 3] = tmpC.r * fade; colArr[i * 3 + 1] = tmpC.g * fade; colArr[i * 3 + 2] = tmpC.b * fade;
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+    }
+    return { points: points, step: step };
+  }
+
+  // ---------- mount / update / dispose ----------
+  function disposeObject(root) {
+    root.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      var mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      mats.forEach(function (m) {
+        ['map', 'emissiveMap', 'alphaMap', 'roughnessMap', 'metalnessMap'].forEach(function (k) {
+          if (m[k]) m[k].dispose();
+        });
+        m.dispose();
+      });
+    });
+    _meshTex = null;
+  }
+  function applyExploded() {
+    var k = S.exploded / 100;
+    S.parts.forEach(function (p) {
+      p.obj.position.copy(p.base).addScaledVector(p.dir, k);
+    });
+    if (S.explodedSlider) S.explodedSlider.value = String(S.exploded);
+    if (S.explodedVal) S.explodedVal.textContent = Math.round(S.exploded) + '%';
+  }
+  function rebuild(build) {
+    S.buildNorm = normalizeBuild(build);
+    if (S.pc) { S.scene.remove(S.pc); disposeObject(S.pc); }
+    if (S.airflowObj) { S.scene.remove(S.airflowObj.points); disposeObject(S.airflowObj.points); }
+    initMats();
+    S.pc = buildPC(S.buildNorm);
+    S.scene.add(S.pc);
+    S.airflowObj = makeAirflow(S.dims);
+    S.airflowObj.points.visible = S.airflowOn;
+    S.scene.add(S.airflowObj.points);
+    applyExploded();
+    // inquadra in base alle dimensioni case
+    var D = S.dims;
+    S.controls.target.set(0, -6, 0);
+    if (!S.cameraFramed) {
+      var dist = Math.max(D.L, D.H) * 1.62;
+      S.camera.position.set(dist * 0.72, dist * 0.42, dist * 0.95);
+      S.cameraFramed = true;
+    }
+  }
+  function resize() {
+    if (!S || S.capturing) return;
+    var w = S.container.clientWidth || 960, h = S.container.clientHeight || 600;
+    S.renderer.setSize(w, h, false);
+    S.camera.aspect = w / h;
+    S.camera.updateProjectionMatrix();
+  }
+  function buildUI(container) {
+    var ui = document.createElement('div');
+    ui.setAttribute('data-ratio-pc3d-ui', '');
+    ui.style.cssText = 'position:absolute;inset:0;pointer-events:none;font-family:system-ui,sans-serif;z-index:5';
+    var toast = document.createElement('div');
+    toast.setAttribute('role', 'status');
+    toast.style.cssText = 'position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:92%;' +
+      'background:rgba(7,9,12,.88);color:#f2f5f7;border:1px solid rgba(182,240,156,.55);border-radius:999px;' +
+      'padding:7px 16px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center';
+    ui.appendChild(toast);
+    S.toast = toast;
+    if (S.opts.ui === false) { container.appendChild(ui); return; }
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;' +
+      'align-items:center;pointer-events:none';
+    var btn = function (label, fn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = label;
+      b.style.cssText = 'pointer-events:auto;background:rgba(13,17,23,.88);color:#f2f5f7;' +
+        'border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 13px;font-size:12.5px;cursor:pointer';
+      b.addEventListener('click', fn);
+      bar.appendChild(b);
+      return b;
+    };
+    S.airflowBtn = btn('airflow', function () { api.setAirflow(!S.airflowOn); });
+    btn('rotazione', function () { api.setAutoRotate(!S.controls.autoRotate); });
+    var lab = document.createElement('label');
+    lab.style.cssText = 'pointer-events:auto;display:flex;gap:6px;align-items:center;background:rgba(13,17,23,.88);' +
+      'color:#f2f5f7;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;font-size:12.5px';
+    lab.innerHTML = '<span>esplosa</span>';
+    var slider = document.createElement('input');
+    slider.type = 'range'; slider.min = '0'; slider.max = '100'; slider.value = String(S.exploded);
+    slider.style.width = '96px';
+    slider.setAttribute('aria-label', 'vista esplosa %');
+    slider.addEventListener('input', function () { api.setExploded(Number(slider.value)); });
+    var val = document.createElement('b'); val.textContent = Math.round(S.exploded) + '%';
+    lab.appendChild(slider); lab.appendChild(val);
+    bar.appendChild(lab);
+    S.explodedSlider = slider; S.explodedVal = val;
+    btn('schermo intero', function () { api.toggleFullscreen(); });
+    btn('.glb', function () { api.exportGLB().catch(function () {}); });
+    btn('.usdz', function () { api.exportUSDZ().catch(function () {}); });
+    btn('sfondo 16:9', function () { api.exportWallpaper('horizontal').catch(function () {}); });
+    btn('sfondo 9:16', function () { api.exportWallpaper('vertical').catch(function () {}); });
+    btn('gif', function () { api.exportGIF().catch(function () {}); });
+    ui.appendChild(bar);
+    container.appendChild(ui);
+  }
+
+  async function mount(container, build, options) {
+    if (!container) throw new Error('RatioPC3D.mount: container mancante');
+    if (S) api.dispose();
+    options = options || {};
+    S = {
+      container: container, opts: options, fans: [], rgbMats: [], parts: [], emitters: [],
+      exploded: Math.max(0, Math.min(100, options.exploded || 0)),
+      airflowOn: !!options.airflow, rgbOn: options.rgb !== false,
+      capturing: false, busy: false, cameraFramed: false, toast: null,
+    };
+    var prevPosition = container.style.position;
+    if (!prevPosition || prevPosition === 'static') container.style.position = 'relative';
+    var loading = document.createElement('div');
+    loading.textContent = 'caricamento pc 3d…';
+    loading.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;color:#9aa7b4;' +
+      'background:#080b0f;font-family:system-ui,sans-serif;font-size:14px;z-index:4';
+    S.loading = loading;
+    if (container.clientHeight < 80) container.style.height = 'min(72vh, 640px)';
+    container.appendChild(loading);
+    try {
+      T = await loadLibs();
+    } catch (e) {
+      loading.textContent = 'pc 3d non disponibile: impossibile caricare three.js da vendor/ (controlla la connessione o i file statici).';
+      throw e;
+    }
+    var THREE = T.THREE;
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    } catch (e) {
+      loading.textContent = 'pc 3d non disponibile: WebGL non supportato da questo browser/dispositivo.';
+      throw e;
+    }
+    S.renderer = renderer;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
+    container.appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+    S.scene = scene;
+    scene.background = new THREE.Color(0x080b0f);
+    scene.fog = new THREE.Fog(0x080b0f, 1600, 3400);
+    var pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture;
+    S.pmrem = pmrem;
+
+    S.camera = new THREE.PerspectiveCamera(38, 1.6, 5, 6000);
+    S.camera.position.set(620, 330, 820);
+    S.controls = new T.OrbitControls(S.camera, renderer.domElement);
+    S.controls.enableDamping = true;
+    S.controls.dampingFactor = 0.07;
+    S.controls.minDistance = 320;
+    S.controls.maxDistance = 2200;
+    S.controls.maxPolarAngle = Math.PI * 0.56;
+    S.controls.autoRotate = !!options.autoRotate;
+    S.controls.autoRotateSpeed = 1.1;
+
+    // luci studio
+    var key = new THREE.DirectionalLight(0xffffff, 2.6);
+    key.position.set(650, 900, 750);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -560; key.shadow.camera.right = 560;
+    key.shadow.camera.top = 560; key.shadow.camera.bottom = -560;
+    key.shadow.camera.far = 3000;
+    key.shadow.bias = -0.0004;
+    scene.add(key);
+    var rim = new THREE.PointLight(0x22d3ee, 850000, 3200, 2);
+    rim.position.set(-800, 320, -500);
+    scene.add(rim);
+    var warm = new THREE.PointLight(0xf59e0b, 480000, 2800, 2);
+    warm.position.set(760, -160, -420);
+    scene.add(warm);
+    scene.add(new THREE.AmbientLight(0x8fa3b8, 0.32));
+
+    // pavimento studio con alone radiale + ombra
+    var floorTex = canvasTex(1024, 1024, function (x, w, h) {
+      var gr = x.createRadialGradient(w / 2, h / 2, 40, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, '#1c2733'); gr.addColorStop(0.55, '#10161f'); gr.addColorStop(1, '#080b0f');
+      x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    });
+    var floor = new THREE.Mesh(new THREE.CircleGeometry(1150, 64),
+      new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.42, metalness: 0.25 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    floor.name = 'ratio-floor';
+    S.floor = floor;
+    scene.add(floor);
+
+    buildUI(container);
+    rebuild(build);
+    floor.position.y = -S.dims.H / 2 - 19;
+    resize();
+    loading.remove();
+    if (S.airflowBtn) S.airflowBtn.style.borderColor = S.airflowOn ? 'rgba(34,211,238,.9)' : 'rgba(255,255,255,.22)';
+
+    if (typeof ResizeObserver !== 'undefined') {
+      S.ro = new ResizeObserver(function () { resize(); });
+      S.ro.observe(container);
+    }
+    S.onFsChange = function () { setTimeout(resize, 60); };
+    document.addEventListener('fullscreenchange', S.onFsChange);
+
+    var clock = new THREE.Clock();
+    var elapsed = 0;
+    renderer.setAnimationLoop(function () {
+      var dt = Math.min(0.05, clock.getDelta());
+      elapsed += dt;
+      S.fans.forEach(function (f) { f.rotor.rotation.z -= f.speed * dt; });
+      if (S.rgbOn) {
+        S.rgbMats.forEach(function (m) {
+          m.emissive.setHSL((elapsed * 0.045 + m.userData.rgbOffset) % 1, 0.92, 0.58);
+        });
+      }
+      if (S.airflowOn && S.airflowObj) S.airflowObj.step(dt, elapsed);
+      if (!S.capturing) S.controls.update();
+      renderer.render(scene, S.camera);
+    });
+    status('pc 3d pronto · trascina per ruotare, rotella/pinch per zoom');
+    return api;
+  }
+
+  function requireMounted() {
+    if (!S || !S.renderer) throw new Error('pc 3d non montato: chiama prima RatioPC3D.mount(...)');
+  }
+  function slug() {
+    var b = S.buildNorm || {};
+    var name = ((b.gpu && b.gpu.name) || 'pc').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 42);
+    return 'ratio-' + (name || 'pc');
+  }
+  function exportClone() {
+    var THREE = T.THREE;
+    var clone = S.pc.clone(true);
+    clone.rotation.y = 0;
+    clone.updateMatrixWorld(true);
+    // fondi le geometrie per materiale: file molto piu' leggeri (specie .usdz)
+    try {
+      var byMat = new Map();
+      clone.traverse(function (o) {
+        if (!o.isMesh || Array.isArray(o.material)) return;
+        var geo = o.geometry.clone();
+        if (!geo.index) geo = T.mergeVertices(geo);
+        Object.keys(geo.attributes).forEach(function (k) {
+          if (['position', 'normal', 'uv'].indexOf(k) < 0) geo.deleteAttribute(k);
+        });
+        if (!geo.attributes.uv) {
+          var n = geo.attributes.position.count;
+          geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+        }
+        geo.applyMatrix4(o.matrixWorld);
+        var key = o.material.uuid;
+        if (!byMat.has(key)) byMat.set(key, { material: o.material, geos: [] });
+        byMat.get(key).geos.push(geo);
+      });
+      var merged = new THREE.Group();
+      merged.name = 'ratio-pc';
+      merged.userData = clone.userData;
+      byMat.forEach(function (entry) {
+        var geo = entry.geos.length === 1 ? entry.geos[0] : T.mergeGeometries(entry.geos, false);
+        if (!geo) return;
+        var mesh = new THREE.Mesh(geo, entry.material);
+        merged.add(mesh);
+      });
+      merged.scale.setScalar(0.001); // mm -> metri (convenzione glTF/USDZ)
+      return merged;
+    } catch (e) {
+      var toRemove = [];
+      clone.traverse(function (o) { if (o.isPoints) toRemove.push(o); });
+      toRemove.forEach(function (o) { o.parent && o.parent.remove(o); });
+      clone.scale.setScalar(0.001);
+      return clone;
+    }
+  }
+  function guardBusy() {
+    requireMounted();
+    if (S.busy) throw new Error('export già in corso');
+    S.busy = true;
+  }
+
+  // compositing sfondo/gif: render webgl + marchio ratio. + specifiche
+  function compositeFrame(w, h) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d');
+    return {
+      canvas: c,
+      draw: function () {
+        x.fillStyle = '#080b0f'; x.fillRect(0, 0, w, h);
+        x.drawImage(S.renderer.domElement, 0, 0, w, h);
+        var gr = x.createLinearGradient(0, h * 0.72, 0, h);
+        gr.addColorStop(0, 'rgba(8,11,15,0)'); gr.addColorStop(1, 'rgba(8,11,15,.88)');
+        x.fillStyle = gr; x.fillRect(0, h * 0.72, w, h * 0.28);
+        var b = S.buildNorm || {};
+        var pad = Math.round(w * 0.045);
+        x.textAlign = 'left';
+        x.fillStyle = '#f2f5f7';
+        x.font = '700 ' + Math.round(Math.min(w, h) * 0.052) + 'px system-ui, sans-serif';
+        x.fillText('ratio.', pad, h - pad - Math.round(Math.min(w, h) * 0.085));
+        x.fillStyle = '#b6f09c';
+        x.beginPath();
+        x.arc(pad + x.measureText('ratio').width + Math.round(Math.min(w, h) * 0.016),
+          h - pad - Math.round(Math.min(w, h) * 0.095), Math.round(Math.min(w, h) * 0.011), 0, Math.PI * 2);
+        x.fill();
+        x.fillStyle = '#c7d2dc';
+        x.font = Math.round(Math.min(w, h) * 0.026) + 'px system-ui, sans-serif';
+        var spec = [b.cpu && b.cpu.name, b.gpu && b.gpu.name].filter(Boolean).join(' · ').toLowerCase();
+        x.fillText(spec, pad, h - pad, w - pad * 2);
+      },
+    };
+  }
+  function beginCapture(w, h) {
+    S.capturing = true;
+    S.savedCam = {
+      aspect: S.camera.aspect, pos: S.camera.position.clone(),
+      target: S.controls.target.clone(), rotY: S.pc.rotation.y,
+    };
+    S.renderer.setPixelRatio(1);
+    S.renderer.setSize(w, h, false);
+    S.camera.aspect = w / h;
+    var dist = Math.max(S.dims.L, S.dims.H) * (h > w ? 2.15 : 1.72);
+    S.camera.position.set(dist * 0.62, dist * 0.36, dist * 0.92);
+    S.camera.lookAt(0, -6, 0);
+    S.camera.updateProjectionMatrix();
+  }
+  function endCapture() {
+    S.pc.rotation.y = S.savedCam.rotY;
+    S.camera.aspect = S.savedCam.aspect;
+    S.camera.position.copy(S.savedCam.pos);
+    S.controls.target.copy(S.savedCam.target);
+    S.camera.updateProjectionMatrix();
+    S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    S.capturing = false;
+    resize();
+  }
+  var nextFrame = function () { return new Promise(function (r) { requestAnimationFrame(r); }); };
+
+  var api = {
+    mount: mount,
+    update: async function (build) {
+      requireMounted();
+      rebuild(build);
+      if (S.floor) S.floor.position.y = -S.dims.H / 2 - 19;
+    },
+    dispose: function () {
+      if (!S) return;
+      var s = S; S = null;
+      try {
+        if (s.renderer) s.renderer.setAnimationLoop(null);
+        if (s.ro) s.ro.disconnect();
+        if (s.onFsChange) document.removeEventListener('fullscreenchange', s.onFsChange);
+        if (s.controls) s.controls.dispose();
+        if (s.scene) disposeObject(s.scene);
+        if (s.pmrem) s.pmrem.dispose();
+        if (s.renderer) { s.renderer.dispose(); s.renderer.domElement.remove(); }
+        if (s.loading) s.loading.remove();
+        var ui = s.container.querySelector('[data-ratio-pc3d-ui]');
+        if (ui) ui.remove();
+      } catch (e) { /* dispose best-effort */ }
+    },
+    setAirflow: function (on) {
+      requireMounted();
+      S.airflowOn = !!on;
+      if (S.airflowObj) S.airflowObj.points.visible = S.airflowOn;
+      if (S.airflowBtn) S.airflowBtn.style.borderColor = S.airflowOn ? 'rgba(34,211,238,.9)' : 'rgba(255,255,255,.22)';
+      status(S.airflowOn ? 'airflow attivo · ciano intake, ambra/magenta exhaust' : 'airflow spento');
+    },
+    setExploded: function (pct) {
+      requireMounted();
+      S.exploded = Math.max(0, Math.min(100, Number(pct) || 0));
+      applyExploded();
+    },
+    setAutoRotate: function (on) {
+      requireMounted();
+      S.controls.autoRotate = !!on;
+      status(on ? 'rotazione automatica attiva' : 'rotazione automatica spenta');
+    },
+    setRGB: function (on) {
+      requireMounted();
+      S.rgbOn = !!on;
+      if (!S.rgbOn) S.rgbMats.forEach(function (m) { m.emissive.set(0x22d3ee); });
+    },
+    toggleFullscreen: async function () {
+      requireMounted();
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (S.container.requestFullscreen) await S.container.requestFullscreen();
+        else status('schermo intero non supportato su questo browser (iPhone Safari)', 'error');
+      } catch (e) {
+        status('schermo intero non riuscito: ' + e.message, 'error');
+      }
+      setTimeout(resize, 80);
+    },
+    exportGLB: async function () {
+      guardBusy();
+      try {
+        status('genero file 3d .glb…');
+        var buf = await new T.GLTFExporter().parseAsync(exportClone(), { binary: true });
+        var out = await download(new Blob([buf], { type: 'model/gltf-binary' }), slug() + '.glb');
+        status('scaricato ' + out.name + ' (' + Math.round(out.size / 1024) + ' kb)');
+        return out;
+      } catch (e) {
+        status('export .glb fallito: ' + e.message, 'error');
+        throw e;
+      } finally { if (S) S.busy = false; }
+    },
+    exportUSDZ: async function () {
+      guardBusy();
+      try {
+        status('genero file 3d .usdz (ar ios)…');
+        var bytes = await new T.USDZExporter().parse(exportClone());
+        var out = await download(new Blob([bytes], { type: 'model/vnd.usdz+zip' }), slug() + '.usdz');
+        status('scaricato ' + out.name + ' (' + Math.round(out.size / 1024) + ' kb)');
+        return out;
+      } catch (e) {
+        status('export .usdz fallito: ' + e.message, 'error');
+        throw e;
+      } finally { if (S) S.busy = false; }
+    },
+    exportWallpaper: async function (orient) {
+      guardBusy();
+      var vertical = orient === 'vertical';
+      var w = vertical ? 1080 : 1920, h = vertical ? 1920 : 1080;
+      try {
+        var comp = compositeFrame(w, h);
+        beginCapture(w, h);
+        var mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+          .find(function (m) { return window.MediaRecorder && MediaRecorder.isTypeSupported(m); });
+        if (!mime || !comp.canvas.captureStream) {
+          // fallback onesto: still png alla risoluzione richiesta
+          S.pc.rotation.y = 0.5;
+          S.renderer.render(S.scene, S.camera);
+          comp.draw();
+          var blobPng = await new Promise(function (r) { comp.canvas.toBlob(r, 'image/png'); });
+          var outPng = await download(blobPng, slug() + '-sfondo-' + w + 'x' + h + '.png');
+          status('questo browser non registra webm: scaricato sfondo png ' + w + '×' + h);
+          return outPng;
+        }
+        status('registro sfondo animato ' + w + '×' + h + ' (6s, loop)…');
+        var stream = comp.canvas.captureStream(30);
+        var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+        var chunks = [];
+        rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        var done = new Promise(function (r) { rec.onstop = r; });
+        rec.start(200);
+        var DUR = 6000, t0 = performance.now();
+        while (performance.now() - t0 < DUR) {
+          var k = (performance.now() - t0) / DUR;
+          S.pc.rotation.y = k * Math.PI * 2;
+          await nextFrame();
+          comp.draw();
+          if (Math.round(k * 10) !== Math.round((k - 0.016) * 10)) {
+            status('registro sfondo animato ' + w + '×' + h + ' · ' + Math.round(k * 100) + '%');
+          }
+        }
+        rec.stop();
+        await done;
+        var blob = new Blob(chunks, { type: 'video/webm' });
+        var out = await download(blob, slug() + '-sfondo-' + w + 'x' + h + '.webm');
+        status('scaricato ' + out.name + ' (' + (out.size / 1048576).toFixed(1) + ' mb) · loop 6s');
+        return out;
+      } catch (e) {
+        status('export sfondo fallito: ' + e.message, 'error');
+        throw e;
+      } finally {
+        if (S && S.capturing) endCapture();
+        if (S) S.busy = false;
+      }
+    },
+    exportGIF: async function () {
+      guardBusy();
+      var w = 640, h = 360, FRAMES = 36;
+      try {
+        status('genero gif animata…');
+        var comp = compositeFrame(w, h);
+        beginCapture(w, h);
+        var frames = [];
+        for (var i = 0; i < FRAMES; i++) {
+          S.pc.rotation.y = i / FRAMES * Math.PI * 2;
+          S.renderer.render(S.scene, S.camera);
+          comp.draw();
+          frames.push(comp.canvas.getContext('2d').getImageData(0, 0, w, h).data);
+          if (i % 6 === 5) {
+            status('genero gif · frame ' + (i + 1) + '/' + FRAMES);
+            await nextFrame();
+          }
+        }
+        endCapture();
+        var bytes = gifEncode(frames, w, h, 8); // 12,5 fps, loop
+        var out = await download(new Blob([bytes], { type: 'image/gif' }), slug() + '.gif');
+        status('scaricata ' + out.name + ' (' + Math.round(out.size / 1024) + ' kb)');
+        return out;
+      } catch (e) {
+        status('export gif fallito: ' + e.message, 'error');
+        throw e;
+      } finally {
+        if (S && S.capturing) endCapture();
+        if (S) S.busy = false;
+      }
+    },
+    _internals: { normalizeBuild: normalizeBuild, gifEncode: gifEncode, vendorBase: VENDOR,
+      // hook per test headless (non usare in produzione)
+      _test: {
+        setLibs: function (l) { T = l; },
+        setState: function (v) { S = v; },
+        getState: function () { return S; },
+        initMats: initMats, buildPC: buildPC, makeAirflow: makeAirflow, exportClone: exportClone,
+      } },
+  };
+
+  if (typeof window !== 'undefined') window.RatioPC3D = api;
+})();

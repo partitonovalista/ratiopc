@@ -1,0 +1,2466 @@
+// ratio. — logica client (vanilla JS, nessuna dipendenza)
+'use strict';
+const CAT = window.RATIO_CATALOG || {};
+const I18N = window.RATIO_I18N || { it: {} };
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// Ambienti senza scrollIntoView (anteprime/test): i tasti che scorrono
+// alla sezione devono comunque dare il loro effetto visibile (toast/modale)
+// invece di lanciare e sembrare morti.
+if (window.Element && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = function () {};
+}
+
+// Storage che non esplode mai: in anteprima file singolo / iframe sandbox
+// localStorage può lanciare SecurityError e uccidere tutto lo script.
+const store = (() => {
+  const mem = {};
+  return {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return k in mem ? mem[k] : null; } },
+    set(k, v) { mem[k] = String(v); try { localStorage.setItem(k, v); } catch (e) { /* solo memoria */ } },
+    remove(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* ok */ } },
+  };
+})();
+
+// Se catalog.js / i18n.js mancano (file singolo), lo strumento deve
+// comunque funzionare: catalogo minimo coerente + testi italiani base.
+const FALLBACK_CATALOG = {
+  cpus: [
+    { id: 'fb-i7-6700', name: 'Intel Core i7-6700', brand: 'Intel', socket: 'LGA1151', cores: 4, threads: 8, base: 3.4, boost: 4.0, tdp: 65, score: 300 },
+    { id: 'fb-r5-5600', name: 'AMD Ryzen 5 5600', brand: 'AMD', socket: 'AM4', cores: 6, threads: 12, base: 3.5, boost: 4.4, tdp: 65, score: 520 },
+    { id: 'fb-i5-12400f', name: 'Intel Core i5-12400F', brand: 'Intel', socket: 'LGA1700', cores: 6, threads: 12, base: 2.5, boost: 4.4, tdp: 65, score: 540 },
+  ],
+  gpus: [
+    { id: 'fb-2070s', name: 'ASUS ROG Strix RTX 2070 Super', brand: 'ASUS', vram: 8, tdp: 215, length: 300, fans: 3, connectors: '2x8pin', score: 520 },
+    { id: 'fb-4060', name: 'NVIDIA GeForce RTX 4060', brand: 'NVIDIA', vram: 8, tdp: 115, length: 240, fans: 2, connectors: '1x8pin', score: 560 },
+    { id: 'fb-7800xt', name: 'AMD Radeon RX 7800 XT', brand: 'AMD', vram: 16, tdp: 263, length: 287, fans: 3, connectors: '2x8pin', score: 760 },
+  ],
+  motherboards: [
+    { id: 'fb-z170', name: 'ASRock Z170 Extreme4', brand: 'ASRock', socket: 'LGA1151', chipset: 'Z170', form: 'ATX', ramGen: 'DDR4', ramSlots: 4, pcie: 3 },
+    { id: 'fb-b550', name: 'MSI B550 Tomahawk', brand: 'MSI', socket: 'AM4', chipset: 'B550', form: 'ATX', ramGen: 'DDR4', ramSlots: 4, pcie: 4 },
+    { id: 'fb-b660', name: 'ASUS Prime B660-Plus D4', brand: 'ASUS', socket: 'LGA1700', chipset: 'B660', form: 'ATX', ramGen: 'DDR4', ramSlots: 4, pcie: 4 },
+  ],
+  ram: [
+    { id: 'fb-lpx16', name: 'Corsair Vengeance LPX 16GB DDR4-2666', brand: 'Corsair', gen: 'DDR4', capacity: 16, sticks: 2, speed: 2666, cl: 16 },
+    { id: 'fb-lpx8', name: 'Corsair Vengeance LPX 8GB DDR4-2666', brand: 'Corsair', gen: 'DDR4', capacity: 8, sticks: 1, speed: 2666, cl: 16 },
+    { id: 'fb-lpx32', name: 'Corsair Vengeance LPX 32GB DDR4-3600', brand: 'Corsair', gen: 'DDR4', capacity: 32, sticks: 2, speed: 3600, cl: 18 },
+  ],
+  psus: [
+    { id: 'fb-550m', name: 'Corsair Vengeance 550M', brand: 'Corsair', watts: 550, efficiency: '80+ Bronze', modular: 'semi' },
+    { id: 'fb-750', name: 'Seasonic Focus GX-750', brand: 'Seasonic', watts: 750, efficiency: '80+ Gold', modular: 'full' },
+  ],
+  cases: [
+    { id: 'fb-p300a', name: 'Phanteks Eclipse P300A Mesh', brand: 'Phanteks', form: 'ATX', maxGpu: 360, maxCooler: 160, grilles: { front: true, top: true, rear: true, bottom: true, side: false }, fansIncluded: 1, verticalGpu: false, panelGap: 20 },
+    { id: 'fb-4000d', name: 'Corsair 4000D Airflow', brand: 'Corsair', form: 'ATX', maxGpu: 360, maxCooler: 170, grilles: { front: true, top: true, rear: true, bottom: true, side: false }, fansIncluded: 2, verticalGpu: true, panelGap: 35 },
+  ],
+  coolers: [
+    { id: 'fb-212', name: 'Cooler Master Hyper 212', brand: 'Cooler Master', type: 'air', height: 152, fans: 1 },
+    { id: 'fb-aio240', name: 'Arctic Liquid Freezer II 240', brand: 'Arctic', type: 'aio', radiator: 240, fans: 2 },
+  ],
+  storage: [
+    { id: 'fb-nvme', name: 'Samsung 970 EVO Plus 500GB', brand: 'Samsung', type: 'nvme', capacity: 500, read: 3500, write: 3200 },
+    { id: 'fb-ssd', name: 'Crucial MX500 500GB', brand: 'Crucial', type: 'sata-ssd', capacity: 500, read: 560, write: 510 },
+    { id: 'fb-hdd', name: 'WD Blue 1TB HDD', brand: 'WD', type: 'hdd', capacity: 1024, read: 150, write: 150 },
+  ],
+  fans: [
+    { id: 'fb-fan120', name: 'Arctic P12 PWM', brand: 'Arctic', size: 120, cfm: 56, rpm: 1800 },
+    { id: 'fb-fan140', name: 'Noctua NF-A14 PWM', brand: 'Noctua', size: 140, cfm: 82, rpm: 1500 },
+  ],
+  games: [
+    { id: 'fb-warzone', name: 'Call of Duty: Warzone', brand: 'Activision', cpuDemand: 85, gpuDemand: 90, vram: 10 },
+    { id: 'fb-fc', name: 'EA Sports FC 26', brand: 'EA', cpuDemand: 55, gpuDemand: 45, vram: 6 },
+    { id: 'fb-cyberpunk', name: 'Cyberpunk 2077', brand: 'CD Projekt Red', cpuDemand: 70, gpuDemand: 100, vram: 12 },
+  ],
+};
+let catalogFallbackUsed = false;
+for (const [k, v] of Object.entries(FALLBACK_CATALOG)) {
+  if (!Array.isArray(CAT[k]) || !CAT[k].length) { CAT[k] = v; catalogFallbackUsed = true; }
+}
+const FALLBACK_IT = {
+  tagline: 'build pc 3d · fps estimator', heroTitle: 'il tuo pc, misurato in millisecondi.',
+  heroSub: 'scegli i componenti, scopri il bottleneck reale e gli fps stimati.',
+  modeBasic: 'modalità basic', modeAdvanced: 'modalità advanced',
+  stepComponents: '1 · componenti', stepVerdict: '2 · il verdetto, in millisecondi', step3d: '3 · pc 3d',
+  cpu: 'processore (CPU)', gpu: 'scheda video (GPU)', motherboard: 'scheda madre', ram: 'memoria RAM',
+  psu: 'alimentatore', case_: 'case', cooler: 'dissipatore', storage: 'archiviazione', fans: 'ventole case',
+  game: 'gioco', resolution: 'risoluzione', refresh: 'refresh monitor (Hz)', search: 'cerca modello…',
+  addAnother: 'aggiungi un altro', remove: 'rimuovi', gpuMount: 'montaggio scheda video',
+  mountHorizontal: 'orizzontale', mountVertical: 'verticale', fanGroup: 'gruppo ventole',
+  quantity: 'quantità', position: 'posizione', direction: 'direzione', intake: 'immissione', exhaust: 'espulsione',
+  posFront: 'frontale', posRear: 'posteriore', posTop: 'superiore', posBottom: 'inferiore', posSide: 'laterale',
+  estimatedFps: 'fps stimati', interval: 'intervallo', confidence: 'confidenza',
+  frameTimeCpu: 'frame time CPU', frameTimeGpu: 'frame time GPU', bottleneck: 'bottleneck',
+  cpuBound: 'limitato dalla CPU', gpuBound: 'limitato dalla GPU', balanced: 'bilanciato',
+  verdictCpu: 'la CPU limita i frame: la GPU aspetta.', verdictGpu: 'la GPU limita i frame: la CPU ha margine.',
+  verdictGood: 'build bilanciata per questo scenario.', low1: '1% low', low01: '0.1% low',
+  compatibility: 'compatibilità', compatible: 'compatibile', incompatible: 'incompatibile',
+  shareProfile: 'condividi profilo', downloadTxt: 'scarica .txt', downloadJson: 'scarica .json', cardPng: 'card png',
+  copied: 'copiato negli appunti ✓', saved: 'salvato ✓', errorGeneric: 'qualcosa non ha funzionato, riprova',
+  advancedTitle: 'laboratorio tecnico', csvTitle: 'log CSV reale (CapFrameX / PresentMon / RTSS)',
+  csvHint: 'trascina o scegli un file CSV: percentili esatti dai tuoi dati.',
+  csvFrames: 'frame analizzati', csvAvg: 'fps medi',
+  vramPressure: 'pressione VRAM', ramBandwidth: 'banda RAM', pcieLink: 'link PCIe', mainThread: 'thread principale',
+  framePacing: 'frame pacing', powerHeadroom: 'margine alimentatore', airflowScore: 'punteggio airflow',
+  gpuTemp: 'temp. GPU stimata', cpuTemp: 'temp. CPU stimata',
+  airflow: 'airflow', exploded: 'vista esplosa', fullscreen: 'schermo intero',
+  rotateHint: 'trascina per ruotare · rotella o pinch per zoom',
+  proTitle: 'ratio. pro', proInactive: 'passa a Pro', proActive: 'Pro attivo',
+  proFeatures: 'pc 3d con airflow · build salvate · export 3d e sfondi · diagnostica completa',
+  proLifetime: 'lifetime', proMonthly: 'mensile', oneTime: 'una tantum', perMonth: '/mese',
+  buyGumroad: 'acquista su Gumroad', haveKey: 'hai già una chiave licenza?', activate: 'attiva Pro',
+  invalidKey: 'chiave o credenziali non valide', exportProOnly: 'funzione riservata a ratio. Pro',
+  account: 'account', login: 'accedi', register: 'registrati', logout: 'esci',
+  email: 'email', password: 'password', newPassword: 'nuova password',
+  forgotPassword: 'password dimenticata?', resetCode: 'codice di recupero', resetSent: 'codice inviato (se l’email esiste)',
+  deleteAccount: 'elimina account', myBuilds: 'le mie build', buildName: 'nome build',
+  saveBuild: 'salva build', noBuilds: 'nessuna build salvata', wear: 'usura', health: 'salute',
+  privacy: 'privacy', cookies: 'cookie', terms: 'termini', withdrawal: 'recesso e rimborsi', accept: 'accetta',
+  cookieBanner: 'usiamo solo cookie tecnici necessari (sessione e preferenze).',
+  noRefunds: 'nessun rimborso volontario: restano fermi i diritti inderogabili di legge e le regole Gumroad.',
+  footerNote: 'ratio. — analisi tecnica indipendente.',
+};
+I18N.it = { ...FALLBACK_IT, ...(I18N.it || {}) };
+
+const CATS = [
+  ['cpus', 'cpu'], ['gpus', 'gpu'], ['motherboards', 'motherboard'], ['ram', 'ram'],
+  ['psus', 'psu'], ['cases', 'case_'], ['coolers', 'cooler'], ['storage', 'storage'],
+];
+const state = {
+  lang: new URLSearchParams(location.search).get('lang') || store.get('ratio_lang') || 'it',
+  mode: 'basic',
+  sel: {},          // cat -> id principale
+  extras: {},       // cat -> [id,...]
+  mount: 'horizontal',
+  fanGroups: [],    // {fanId, qty, position, direction}
+  wear: {},         // storage id -> 0..100
+  pro: store.get('ratio_pro') === '1',
+  user: null,
+  airflow: false,
+  exploded: 0,
+};
+if (!I18N[state.lang]) state.lang = 'it';
+const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.it[k] || k;
+const byId = (cat, id) => (CAT[cat] || []).find((x) => x.id === id);
+const deviceId = (() => {
+  let d = store.get('ratio_device');
+  if (!d) { d = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('ratio_device', d); }
+  return d;
+})();
+
+// ---------- FX: anteprime illustrate, reveal, micro-interazioni ----------
+// Tutto vive in app.js (stili iniettati + DOM creato qui): nessun altro file toccato.
+const FX_REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+function hashStr(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) | 0; return Math.abs(h); }
+
+(function injectFxStyles() {
+  if (document.getElementById('ratio-fx-styles')) return;
+  const st = document.createElement('style');
+  st.id = 'ratio-fx-styles';
+  st.textContent = `
+  #topbar{transition:padding .35s ease,background .35s ease,box-shadow .35s ease,border-color .35s ease}
+  #topbar .logo{transition:font-size .35s ease}
+  #topbar.scrolled{padding-top:calc(.32rem + env(safe-area-inset-top));padding-bottom:.32rem;
+    background:rgba(7,9,12,.97);box-shadow:0 10px 34px rgba(0,0,0,.55),0 1px 0 rgba(182,240,156,.14);backdrop-filter:blur(10px)}
+  #topbar.scrolled .logo{font-size:1.22rem}
+  #topbar.scrolled #mainnav a{font-size:.85rem}
+  .reveal{opacity:1;transform:none;transition:opacity .7s ease var(--reveal-delay,0ms),transform .7s cubic-bezier(.22,.8,.3,1) var(--reveal-delay,0ms),filter .7s ease var(--reveal-delay,0ms)}
+  html.reveal-armed .reveal:not(.in-view){opacity:0;transform:translateY(26px)}
+  .reveal.in-view{opacity:1;transform:none}
+  html.reveal-failsafe .reveal{opacity:1!important;transform:none!important;filter:none!important}
+  .reveal.reveal-instant{transition:none}
+  .picker{transition:transform .35s ease}
+  .picker:hover{transform:translateY(-3px)}
+  .picker.reveal:hover{transform:translateY(-3px)}
+  .comp-preview{position:relative;display:block;width:100%;margin:.35rem 0 .55rem;padding:0;overflow:hidden;cursor:zoom-in;
+    background:#0a0f14;border:1px solid var(--line);border-radius:14px;color:var(--text);font:inherit;text-align:start;
+    transition:border-color .3s ease,box-shadow .3s ease,transform .3s ease}
+  .comp-preview:hover,.comp-preview:focus-visible{border-color:var(--accent);outline:none;
+    box-shadow:0 8px 28px rgba(0,0,0,.5),0 0 0 1px var(--accent),0 0 22px rgba(182,240,156,.16)}
+  .comp-preview:active{transform:scale(.985)}
+  .comp-preview svg{display:block;width:100%;height:auto;aspect-ratio:16/9;transition:transform .55s cubic-bezier(.22,.8,.3,1)}
+  .comp-preview:hover svg{transform:scale(1.045)}
+  .comp-preview-name{display:block;padding:.45rem .65rem;font-size:.83rem;font-weight:650;line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--panel2);border-top:1px solid var(--line)}
+  .comp-preview-zoom{position:absolute;top:.45rem;inset-inline-end:.45rem;width:1.55rem;height:1.55rem;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;background:rgba(7,9,12,.78);color:var(--lime);
+    border:1px solid rgba(182,240,156,.45);font-size:.85rem;pointer-events:none;transition:transform .3s ease}
+  .comp-preview:hover .comp-preview-zoom{transform:scale(1.15) rotate(8deg)}
+  .comp-preview.mini{width:96px;flex:0 0 96px;margin:0;aspect-ratio:auto;min-height:0}
+  .comp-preview.mini .comp-preview-name{display:none}
+  .comp-preview.fan-prev{width:168px;flex:0 0 168px;margin:0;aspect-ratio:auto;min-height:0}
+  .gauge-ring{transition:background .35s ease}
+  /* lock Pro: testo visibile ma mai sopra i controlli (airflow/esplosa/fullscreen
+     e drag canvas restano cliccabili anche senza Pro, anteprima canvas) */
+  #viewerWrap .viewer-lock{pointer-events:none}
+  #viewerWrap .viewer-lock button{pointer-events:auto}
+  #viewerWrap .viewer-tools,#viewerWrap .airflow-legend{z-index:6}
+  #airflowBtn.active{border-color:var(--accent,#b6f09c);color:var(--accent,#b6f09c)}
+  .extra{align-items:center}
+  #compPreviewOverlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+    padding:1rem;background:rgba(3,5,8,.82);backdrop-filter:blur(8px)}
+  #compPreviewOverlay[hidden]{display:none}
+  .comp-overlay-card{width:min(760px,94vw);max-height:92vh;overflow:auto;background:var(--panel);
+    border:1px solid var(--line);border-radius:20px;padding:1rem;box-shadow:0 30px 80px rgba(0,0,0,.65);
+    animation:fxPop .38s cubic-bezier(.22,.9,.3,1.15)}
+  .comp-overlay-card svg{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
+  .comp-overlay-card h3{margin:.9rem 0 .25rem;font-size:1.25rem}
+  .comp-overlay-card .spec{color:var(--muted);margin:0 0 .8rem}
+  .comp-overlay-top{display:flex;justify-content:flex-end;margin-bottom:.6rem}
+  @keyframes fxPop{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes fxNotice{0%{opacity:0;transform:translateY(6px) scale(.96)}60%{opacity:1;transform:translateY(-1px) scale(1.03)}100%{opacity:1;transform:none}}
+  .notice{display:inline-block}
+  .notice.notice-pop{animation:fxNotice .45s cubic-bezier(.22,.9,.3,1.2)}
+  .compat.compat-pop{animation:fxNotice .45s ease}
+  .pill,.mode-btn,.seg button{position:relative;overflow:hidden;transition:transform .18s ease,border-color .25s ease,background .25s ease,box-shadow .25s ease,color .25s ease}
+  .pill:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .pill:active,.mode-btn:active,.seg button:active{transform:scale(.95)}
+  .pill:focus-visible,.mode-btn:focus-visible,.seg button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  .fx-ripple{position:absolute;border-radius:50%;pointer-events:none;background:rgba(182,240,156,.35);
+    transform:translate(-50%,-50%) scale(0);animation:fxRipple .55s ease-out forwards}
+  body[data-mode="advanced"] .fx-ripple{background:rgba(34,211,238,.35)}
+  @keyframes fxRipple{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+  select,input{transition:border-color .25s ease,box-shadow .25s ease}
+  select:focus,input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(182,240,156,.16)}
+  body[data-mode="advanced"] select:focus,body[data-mode="advanced"] input:focus{box-shadow:0 0 0 3px rgba(34,211,238,.18)}
+  .bar i{transition:width .65s cubic-bezier(.22,.8,.3,1);will-change:width}
+  .ms-row .bar i{box-shadow:0 0 12px rgba(182,240,156,.35)}
+  .ms-row.is-bound b{color:var(--accent)}
+  .ms-row.is-bound .bar i{background:linear-gradient(90deg,var(--cyan),var(--accent));box-shadow:0 0 16px rgba(34,211,238,.55)}
+  #fpsValue{display:inline-block;transition:color .45s ease}
+  #fpsValue.fx-tick{animation:fxTick .45s cubic-bezier(.22,.9,.3,1.2)}
+  @keyframes fxTick{0%{transform:scale(1.045)}100%{transform:scale(1)}}
+  body.mode-switching .hero,body.mode-switching .panel{animation:fxModeIn .5s ease}
+  body.mode-switching #advancedBox{animation:fxModeIn .55s cubic-bezier(.22,.8,.3,1)}
+  @keyframes fxModeIn{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .plan,.diag{transition:transform .3s ease,border-color .3s ease}
+  .plan:hover,.diag:hover{transform:translateY(-3px);border-color:var(--accent)}
+  .modal-card{animation:fxPop .35s cubic-bezier(.22,.9,.3,1.1)}
+  .cookie:not([hidden]){animation:fxNotice .5s ease}
+  .build-list li{animation:fxNotice .4s ease}
+  #ratioToasts{position:fixed;z-index:120;inset-inline:0;bottom:calc(1rem + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;gap:.5rem;pointer-events:none;padding:0 1rem}
+  .ratio-toast{pointer-events:auto;display:flex;align-items:center;gap:.7rem;max-width:min(560px,94vw);
+    background:rgba(10,15,21,.96);color:var(--text,#f2f5f7);border:1px solid var(--accent,#b6f09c);
+    border-radius:999px;padding:.6rem .65rem .6rem 1.05rem;font-size:.93rem;line-height:1.35;
+    box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 24px rgba(182,240,156,.14);animation:fxToastIn .4s cubic-bezier(.22,.9,.3,1.2)}
+  body[data-mode="advanced"] .ratio-toast{border-color:var(--cyan,#22d3ee);box-shadow:0 16px 44px rgba(0,0,0,.6),0 0 24px rgba(34,211,238,.16)}
+  .ratio-toast.warn{border-color:#f59e0b}.ratio-toast.bad{border-color:#ff7a7a}
+  .ratio-toast.out{opacity:0;transform:translateY(10px) scale(.96);transition:opacity .3s ease,transform .3s ease}
+  .ratio-toast button{flex:none;border:1px solid var(--line,#2c3e52);background:var(--panel2,#11161f);color:var(--text,#f2f5f7);
+    border-radius:50%;width:1.7rem;height:1.7rem;cursor:pointer;font:inherit;line-height:1}
+  .ratio-toast button:hover{border-color:var(--accent,#b6f09c)}
+  @keyframes fxToastIn{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+  #ratioModal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;
+    padding:1rem;background:rgba(3,5,8,.82);backdrop-filter:blur(8px)}
+  #ratioModal[hidden]{display:none}
+  .ratio-modal-card{width:min(560px,94vw);max-height:90vh;overflow:auto;background:var(--panel,#0d1117);
+    border:1px solid var(--line,#2c3e52);border-radius:20px;padding:1.15rem;box-shadow:0 30px 80px rgba(0,0,0,.65);
+    animation:fxPop .38s cubic-bezier(.22,.9,.3,1.15);color:var(--text,#f2f5f7)}
+  .ratio-modal-card h3{margin:.1rem 2rem .55rem 0;font-size:1.2rem}
+  .ratio-modal-card p{color:var(--muted,#9aa7b4);line-height:1.5}
+  .ratio-modal-top{display:flex;justify-content:flex-end}
+  .ratio-modal-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+  .ratio-modal-actions a{text-decoration:none}
+  .ratio-modal-card textarea,.ratio-modal-card input[type="text"]{width:100%;box-sizing:border-box;background:var(--panel2,#11161f);
+    color:var(--text,#f2f5f7);border:1px solid var(--line,#2c3e52);border-radius:12px;padding:.65rem .8rem;font:inherit}
+  .ratio-modal-card textarea{min-height:9rem;resize:vertical}
+  .ratio-demo-banner{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;border:1px dashed var(--cyan,#22d3ee);
+    border-radius:14px;padding:.8rem 1rem;margin:0 0 1rem;background:rgba(34,211,238,.06);color:var(--muted,#9aa7b4)}
+  .ratio-demo-banner b{color:var(--text,#f2f5f7)}
+  .fx-shake{animation:fxShake .45s ease}
+  @keyframes fxShake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+  .fx-pulse-target{animation:fxPulseTarget 1.1s ease 2}
+  @keyframes fxPulseTarget{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px var(--accent,#b6f09c),0 0 34px rgba(182,240,156,.35)}}
+  .csv-drop.drag{border-color:var(--accent,#b6f09c);background:rgba(182,240,156,.07)}
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1!important;transform:none!important;transition:none!important}
+    .comp-preview svg,.comp-preview,.pill,.mode-btn,.seg button,.picker,.plan,.diag{transition:none!important}
+    .comp-overlay-card,.modal-card,.cookie,.build-list li,.notice.notice-pop,#fpsValue.fx-tick,
+    body.mode-switching .hero,body.mode-switching .panel,body.mode-switching #advancedBox{animation:none!important}
+    .bar i{transition:none!important}
+  }`;
+  (document.head || document.documentElement).appendChild(st);
+})();
+
+// --- SVG illustrato per categoria (lime/ciano su scuro, dati reali del modello) ---
+let svgUid = 0;
+const KIND = { cpus: 'cpu', gpus: 'gpu', motherboards: 'motherboard', ram: 'ram', psus: 'psu', cases: 'case', coolers: 'cooler', storage: 'storage', fans: 'fan' };
+function fanBlades(cx, cy, r, accent, spin) {
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#0d141d" stroke="${accent}" stroke-width="2.5"/>`;
+  for (let i = 0; i < 7; i++) {
+    s += `<path d="M ${cx} ${cy} q ${r * 0.55} ${-r * 0.28} ${r * 0.82} ${r * 0.18} q ${-r * 0.5} ${r * 0.3} ${-r * 0.82} ${-r * 0.18}" fill="rgba(154,167,180,.5)" transform="rotate(${spin + i * 51.4} ${cx} ${cy})"/>`;
+  }
+  return s + `<circle cx="${cx}" cy="${cy}" r="${r * 0.3}" fill="#16202c" stroke="${accent}" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${r * 0.1}" fill="${accent}"/>`;
+}
+function compSvg(cat, x) {
+  const kind = KIND[cat] || 'cpu';
+  const name = x ? x.name : '—';
+  const seed = hashStr(name);
+  const A = seed % 2 ? '#b6f09c' : '#22d3ee';       // accento principale
+  const B = seed % 2 ? '#22d3ee' : '#b6f09c';       // accento secondario
+  const spin = seed % 50;
+  const uid = 'fxg' + (++svgUid);
+  const dark = '#131c27', mid = '#1c2938', line = '#2c3e52';
+  let art = '';
+  if (kind === 'cpu') {
+    let pins = '';
+    for (let i = 0; i < 9; i++) {
+      const p = 118 + i * 10.5;
+      pins += `<line x1="${p}" y1="30" x2="${p}" y2="42" stroke="${B}" stroke-width="2.4"/><line x1="${p}" y1="138" x2="${p}" y2="150" stroke="${B}" stroke-width="2.4"/>` +
+        `<line x1="98" y1="${48 + i * 10.5}" x2="110" y2="${48 + i * 10.5}" stroke="${B}" stroke-width="2.4"/><line x1="210" y1="${48 + i * 10.5}" x2="222" y2="${48 + i * 10.5}" stroke="${B}" stroke-width="2.4"/>`;
+    }
+    const cores = Math.min(16, Math.max(2, (x && x.cores) || 4));
+    const cols = Math.ceil(Math.sqrt(cores));
+    let dots = '';
+    for (let i = 0; i < cores; i++) dots += `<rect x="${136 + (i % cols) * 13}" y="${64 + Math.floor(i / cols) * 13}" width="9" height="9" rx="2" fill="${i % 3 ? A : B}" opacity=".9"/>`;
+    art = pins + `<rect x="110" y="40" width="100" height="100" rx="10" fill="${mid}" stroke="${A}" stroke-width="2.5"/>
+      <rect x="128" y="56" width="64" height="64" rx="7" fill="${dark}" stroke="${line}"/>${dots}
+      <path d="M110 52 l12 -12 M222 128 l-12 12" stroke="${B}" stroke-width="3"/>
+      <text x="160" y="134" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.socket || '')} · ${esc(x && x.cores || '')}C/${esc(x && x.threads || '')}T</text>`;
+  } else if (kind === 'gpu') {
+    const fans = Math.min(3, Math.max(1, (x && x.fans) || 2));
+    const w = Math.max(180, Math.min(272, ((x && x.length) || 240) * 0.85));
+    const x0 = 160 - w / 2;
+    let f = '';
+    for (let i = 0; i < fans; i++) f += fanBlades(x0 + w * (i + 0.5) / fans, 96, Math.min(34, w / fans * 0.36), i % 2 ? B : A, spin + i * 24);
+    art = `<rect x="${x0 - 8}" y="52" width="10" height="92" rx="3" fill="${line}"/>
+      <rect x="${x0}" y="58" width="${w}" height="78" rx="12" fill="${mid}" stroke="${A}" stroke-width="2.5"/>
+      <rect x="${x0}" y="58" width="${w}" height="14" rx="7" fill="${dark}"/>
+      <rect x="${x0 + w - 58}" y="46" width="42" height="12" rx="3" fill="${dark}" stroke="${B}"/>
+      <path d="M ${x0 + 14} 66 h ${w * 0.4}" stroke="${B}" stroke-width="3" stroke-linecap="round"/>${f}
+      <text x="160" y="154" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.vram || '')}GB · ${esc(x && x.length || '')}mm · ${esc(x && x.tdp || '')}W</text>`;
+  } else if (kind === 'motherboard') {
+    const slots = Math.min(4, Math.max(2, (x && x.ramSlots) || 4));
+    let ram = '', pcie = '';
+    for (let i = 0; i < slots; i++) ram += `<rect x="${196 + i * 13}" y="38" width="7" height="76" rx="2" fill="${i % 2 ? B : A}" opacity=".85"/>`;
+    for (let i = 0; i < 3; i++) pcie += `<rect x="86" y="${104 + i * 13}" width="${i ? 92 : 132}" height="7" rx="2" fill="${i ? line : A}"/>`;
+    art = `<rect x="72" y="26" width="182" height="128" rx="10" fill="#10202b" stroke="${A}" stroke-width="2.5"/>
+      <rect x="96" y="42" width="52" height="52" rx="6" fill="${dark}" stroke="${B}" stroke-width="2"/>
+      <rect x="110" y="56" width="24" height="24" rx="4" fill="${mid}" stroke="${line}"/>
+      ${ram}${pcie}
+      <circle cx="168" cy="66" r="13" fill="${dark}" stroke="${B}"/><circle cx="168" cy="66" r="5" fill="${B}"/>
+      <rect x="78" y="34" width="14" height="30" rx="3" fill="${line}"/><rect x="78" y="68" width="14" height="18" rx="3" fill="${line}"/>
+      <text x="163" y="148" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.chipset || '')} · ${esc(x && x.form || '')} · ${esc(x && x.ramGen || '')}</text>`;
+  } else if (kind === 'ram') {
+    const sticks = Math.min(4, Math.max(1, (x && x.sticks) || 2));
+    let s = '';
+    for (let i = 0; i < sticks; i++) {
+      const sx = 160 - sticks * 34 + i * 68;
+      let chips = '';
+      for (let j = 0; j < 4; j++) chips += `<rect x="${sx + 8}" y="${52 + j * 19}" width="34" height="14" rx="3" fill="${dark}" stroke="${line}"/>`;
+      s += `<rect x="${sx}" y="34" width="50" height="104" rx="7" fill="${mid}" stroke="${i % 2 ? B : A}" stroke-width="2.4"/>
+        <path d="M ${sx} 46 l 50 -10 v 14 l -50 10z" fill="${i % 2 ? B : A}" opacity=".8"/>${chips}
+        <rect x="${sx + 4}" y="138" width="42" height="7" fill="#d9b45b"/>`;
+    }
+    art = s + `<text x="160" y="162" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.capacity || '')}GB · ${esc(x && x.gen || '')}-${esc(x && x.speed || '')} CL${esc(x && x.cl || '')}</text>`;
+  } else if (kind === 'psu') {
+    let cables = '';
+    for (let i = 0; i < 4; i++) cables += `<path d="M 238 ${66 + i * 16} q 42 ${-8 + i * 7} 58 ${6 + i * 9}" fill="none" stroke="${i % 2 ? B : A}" stroke-width="3.4" stroke-linecap="round"/>`;
+    art = `<rect x="66" y="40" width="174" height="102" rx="12" fill="${mid}" stroke="${A}" stroke-width="2.5"/>
+      ${fanBlades(118, 91, 36, A, spin)}
+      <rect x="168" y="58" width="56" height="42" rx="6" fill="${dark}" stroke="${line}"/>
+      <text x="196" y="86" text-anchor="middle" font-size="19" font-weight="700" fill="${B}" font-family="monospace">${esc(x && x.watts || '')}W</text>
+      <text x="196" y="120" text-anchor="middle" font-size="10.5" fill="#9aa7b4" font-family="monospace">${esc(trunc(x && x.efficiency || '', 16))}</text>${cables}`;
+  } else if (kind === 'case') {
+    const gr = (x && x.grilles) || {};
+    let dots = '';
+    if (gr.front) for (let r = 0; r < 9; r++) for (let c = 0; c < 2; c++) dots += `<circle cx="${124 + c * 11}" cy="${44 + r * 12}" r="2.6" fill="${B}" opacity=".85"/>`;
+    let top = '';
+    if (gr.top) for (let i = 0; i < 6; i++) top += `<line x1="${150 + i * 12}" y1="27" x2="${156 + i * 12}" y2="27" stroke="${A}" stroke-width="3"/>`;
+    art = `<path d="M118 34 L142 20 H222 L204 34 Z" fill="${dark}" stroke="${line}"/>${top}
+      <rect x="112" y="32" width="96" height="122" rx="9" fill="${mid}" stroke="${A}" stroke-width="2.5"/>
+      <rect x="112" y="32" width="30" height="122" rx="9" fill="#0c141f"/>
+      ${gr.front ? dots : `<line x1="127" y1="48" x2="127" y2="140" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`}
+      <rect x="150" y="44" width="50" height="98" rx="6" fill="rgba(34,211,238,.08)" stroke="${line}"/>
+      <rect x="156" y="86" width="38" height="13" rx="3" fill="${B}" opacity=".75"/>
+      <circle cx="168" cy="64" r="11" fill="none" stroke="${A}" stroke-width="2.4"/>
+      <rect x="156" y="118" width="38" height="16" rx="3" fill="${dark}" stroke="${line}"/>
+      <line x1="124" y1="154" x2="124" y2="162" stroke="${line}" stroke-width="5"/><line x1="196" y1="154" x2="196" y2="162" stroke="${line}" stroke-width="5"/>
+      <text x="262" y="82" text-anchor="middle" font-size="12" fill="#9aa7b4" font-family="monospace">${esc(x && x.form || '')}</text>
+      <text x="262" y="102" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">GPU ≤${esc(x && x.maxGpu || '')}mm</text>`;
+  } else if (kind === 'cooler') {
+    if (x && x.type === 'aio') {
+      const fans = Math.min(3, Math.max(1, x.fans || 2));
+      let f = '';
+      for (let i = 0; i < fans; i++) f += fanBlades(160 + (i - (fans - 1) / 2) * 72, 56, 30, i % 2 ? B : A, spin + i * 30);
+      art = `<rect x="${160 - fans * 38}" y="22" width="${fans * 76}" height="68" rx="11" fill="${mid}" stroke="${A}" stroke-width="2.5"/>${f}
+        <path d="M 196 90 q 26 30 -8 44 M 178 90 q 8 34 -22 44" fill="none" stroke="${B}" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="150" cy="140" r="19" fill="${dark}" stroke="${A}" stroke-width="2.5"/><circle cx="150" cy="140" r="7" fill="${A}"/>
+        <text x="228" y="146" font-size="11" fill="#9aa7b4" font-family="monospace">AIO ${esc(x.radiator || '')}mm</text>`;
+    } else {
+      let fins = '';
+      for (let i = 0; i < 9; i++) fins += `<line x1="${118 + i * 11}" y1="34" x2="${118 + i * 11}" y2="132" stroke="${line}" stroke-width="4"/>`;
+      art = `<rect x="110" y="30" width="102" height="106" rx="9" fill="${mid}" stroke="${A}" stroke-width="2.5"/>${fins}
+        ${fanBlades(161, 83, 38, A, spin)}
+        <path d="M 128 136 q 4 16 22 18 M 161 136 v 18 M 194 136 q -4 16 -22 18" fill="none" stroke="#d9b45b" stroke-width="4" stroke-linecap="round"/>
+        <text x="252" y="88" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.height || '')}mm</text>`;
+    }
+  } else if (kind === 'storage') {
+    if (x && x.type === 'nvme') {
+      let chips = '';
+      for (let i = 0; i < 4; i++) chips += `<rect x="${78 + i * 46}" y="76" width="38" height="30" rx="4" fill="${dark}" stroke="${i % 2 ? B : line}"/>`;
+      art = `<rect x="42" y="66" width="238" height="52" rx="9" fill="#0e2418" stroke="${A}" stroke-width="2.5"/>${chips}
+        <rect x="42" y="80" width="24" height="24" fill="#d9b45b"/>
+        <circle cx="268" cy="92" r="6" fill="none" stroke="${B}" stroke-width="2.4"/>
+        <text x="160" y="142" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">NVMe · ${esc(x.capacity || '')}GB · ${esc(x.read || '')}/${esc(x.write || '')} MB/s</text>`;
+    } else {
+      const hdd = x && /hdd/i.test(x.type || '');
+      art = `<rect x="78" y="42" width="166" height="96" rx="12" fill="${mid}" stroke="${A}" stroke-width="2.5"/>
+        ${hdd ? `<circle cx="140" cy="90" r="34" fill="${dark}" stroke="${B}" stroke-width="2.4"/><circle cx="140" cy="90" r="11" fill="${line}"/><path d="M 140 90 L 196 62" stroke="${A}" stroke-width="4" stroke-linecap="round"/>`
+              : `<rect x="96" y="60" width="130" height="34" rx="6" fill="${dark}" stroke="${line}"/><path d="M 104 82 h 96" stroke="${B}" stroke-width="3" stroke-linecap="round"/>`}
+        <rect x="96" y="116" width="52" height="10" rx="3" fill="#d9b45b"/>
+        <text x="204" y="126" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.capacity || '')}GB</text>`;
+    }
+  } else { // fan
+    art = `<rect x="96" y="24" width="128" height="128" rx="20" fill="${mid}" stroke="${A}" stroke-width="2.5"/>
+      ${fanBlades(160, 88, 54, A, spin)}
+      ${[[112, 40], [208, 40], [112, 136], [208, 136]].map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="5" fill="${dark}" stroke="${B}" stroke-width="2"/>`).join('')}
+      <text x="160" y="168" text-anchor="middle" font-size="11" fill="#9aa7b4" font-family="monospace">${esc(x && x.size || '')}mm · ${esc(x && x.cfm || '')} CFM · ${esc(x && x.rpm || '')} rpm</text>`;
+  }
+  return `<svg viewBox="0 0 320 180" role="img" aria-label="${esc(name)}" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="${uid}" cx="50%" cy="32%" r="85%">
+      <stop offset="0%" stop-color="#16222f"/><stop offset="100%" stop-color="#07090c"/></radialGradient></defs>
+    <rect width="320" height="180" fill="url(#${uid})"/>
+    <path d="M0 156 H320" stroke="${line}" stroke-width="1" opacity=".55"/>
+    <circle cx="${40 + seed % 240}" cy="${26 + seed % 30}" r="34" fill="${A}" opacity=".07"/>
+    ${art}
+    <text x="14" y="22" font-size="11" font-weight="700" fill="${A}" font-family="monospace">${esc(trunc((x && x.brand) || '', 22))}</text>
+    <text x="306" y="22" text-anchor="end" font-size="10" letter-spacing="2" fill="#9aa7b4" font-family="monospace">${kind.toUpperCase()}</text>
+  </svg>`;
+}
+function previewHtml(cat, x, cls) {
+  if (!x) return '';
+  return `<button type="button" class="comp-preview picker-preview ${cls || ''}" data-cat="${esc(cat)}" aria-label="${esc(x.name)}" title="${esc(x.name)}">
+    ${compSvg(cat, x)}<span class="comp-preview-zoom" aria-hidden="true">⤢</span>
+    <span class="comp-preview-name">${esc(x.name)}</span></button>`;
+}
+let previewReturnFocus = null;
+function openPreview(cat, x) {
+  if (!x) return;
+  let ov = document.getElementById('compPreviewOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'compPreviewOverlay'; ov.hidden = true;
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="comp-overlay-card">
+      <div class="comp-overlay-top"><button type="button" class="pill small" id="compPreviewClose">✕</button></div>
+      <div id="compPreviewArt"></div><h3 id="compPreviewName"></h3><p class="spec" id="compPreviewSpec"></p>
+      <button type="button" class="pill small" id="compPreviewDownload">scarica illustrazione .svg</button></div>`;
+    document.body.appendChild(ov);
+    const close = () => { ov.hidden = true; if (previewReturnFocus) previewReturnFocus.focus(); };
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    ov.querySelector('#compPreviewClose').addEventListener('click', close);
+    ov.querySelector('#compPreviewDownload').addEventListener('click', () => {
+      const svg = ov.querySelector('#compPreviewArt svg');
+      const name = (ov.querySelector('#compPreviewName').textContent || 'componente')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.svg';
+      if (svg) saveFile(name, new Blob([svg.outerHTML], { type: 'image/svg+xml' }), null);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) close(); });
+  }
+  previewReturnFocus = document.activeElement;
+  ov.querySelector('#compPreviewArt').innerHTML = compSvg(cat, x);
+  ov.querySelector('#compPreviewName').textContent = x.name;
+  ov.querySelector('#compPreviewSpec').textContent =
+    cat === 'fans' ? `${x.size}mm · ${x.cfm} CFM · ${x.rpm} rpm` : specLine(cat, x);
+  ov.hidden = false;
+  ov.querySelector('#compPreviewClose').focus();
+}
+
+// --- scroll reveal (si riattiva salendo e scendendo) ---
+// Anti-anteprima-vuota: il contenuto nasce VISIBILE (CSS). Solo qui,
+// dopo aver creato IntersectionObserver e marcato .in-view ciò che è
+// già a schermo, aggiungiamo html.reveal-armed che nasconde il resto
+// fuori schermo. Failsafe: se IO non risponde entro ~900ms (o manca),
+// html.reveal-failsafe mostra tutto. Il timer in index.html copre
+// anche il caso in cui app.js non parta proprio entro ~1s.
+let revealObs = null;
+let revealLive = false;
+let revealSyncQueued = false;
+function inViewport(el) {
+  const r = el.getBoundingClientRect();
+  return r.bottom > -window.innerHeight * 0.04 && r.top < window.innerHeight * 1.04;
+}
+function syncReveal() {
+  // Fallback manuale (scroll/resize/pageshow): su iPhone IO può
+  // ritardare o perdere eventi con pannelli altissimi; questo
+  // ricalcolo garantisce .in-view corretto in entrambe le direzioni.
+  $$('.reveal').forEach((el) => el.classList.toggle('in-view', inViewport(el)));
+}
+function queueSyncReveal() {
+  if (revealSyncQueued) return;
+  revealSyncQueued = true;
+  requestAnimationFrame(() => { revealSyncQueued = false; syncReveal(); });
+}
+function revealFailsafe() {
+  const root = document.documentElement;
+  root.classList.remove('reveal-armed', 'reveal-arming');
+  root.classList.add('reveal-failsafe');
+  $$('.reveal').forEach((el) => el.classList.add('in-view'));
+}
+function addReveal(el, delay) {
+  if (!el || el.classList.contains('reveal')) return;
+  el.classList.add('reveal');
+  if (delay) el.style.setProperty('--reveal-delay', delay + 'ms');
+  // già a schermo (o failsafe attivo): visibile subito, niente flash
+  if (FX_REDUCED || document.documentElement.classList.contains('reveal-failsafe') || inViewport(el)) {
+    el.classList.add('in-view', 'reveal-instant');
+    requestAnimationFrame(() => el.classList.remove('reveal-instant'));
+  }
+  if (revealObs) revealObs.observe(el);
+}
+function observeReveals(root) {
+  if (revealObs) $$('.reveal', root || document).forEach((el) => revealObs.observe(el));
+  queueSyncReveal();
+}
+function initReveal() {
+  const root = document.documentElement;
+  if (FX_REDUCED || !('IntersectionObserver' in window)) {
+    $$('.hero > *, .panel, .plan, footer').forEach((el) => el.classList.add('reveal', 'in-view'));
+    root.classList.add('reveal-live');
+    root.classList.remove('reveal-failsafe');
+    if (window.__ratioRevealFailsafe) clearTimeout(window.__ratioRevealFailsafe);
+    return;
+  }
+  try {
+    revealObs = new IntersectionObserver((entries) => {
+      if (!revealLive) {
+        revealLive = true;
+        root.classList.add('reveal-live');
+        if (window.__ratioRevealFailsafe) clearTimeout(window.__ratioRevealFailsafe);
+      }
+      for (const en of entries) en.target.classList.toggle('in-view', en.isIntersecting);
+    }, { threshold: 0, rootMargin: '4% 0px 4% 0px' });
+  } catch (err) {
+    revealFailsafe();
+    return;
+  }
+  $$('.hero > *').forEach((el, i) => addReveal(el, i * 90));
+  $$('.panel, footer').forEach((el) => addReveal(el));
+  $$('.plan').forEach((el, i) => addReveal(el, i * 110));
+  observeReveals(document);
+  syncReveal(); // ciò che è a schermo è .in-view PRIMA di armare
+  // Arma senza transizioni: fuori schermo si nasconde di colpo
+  // (invisibile comunque), a schermo resta visibile. Niente flash.
+  /* Pages: contenuto visibile di default, reveal solo decorativo */ root.classList.add('reveal-live');
+  root.classList.remove('reveal-failsafe');
+  void root.offsetHeight;
+  requestAnimationFrame(() => { root.classList.remove('reveal-arming'); syncReveal(); });
+  // Watchdog: IO muto entro ~900ms = mostra tutto, mai pagina vuota.
+  setTimeout(() => { if (!revealLive) revealFailsafe(); else syncReveal(); }, 900);
+  window.addEventListener('scroll', queueSyncReveal, { passive: true });
+  window.addEventListener('resize', queueSyncReveal, { passive: true });
+  window.addEventListener('orientationchange', queueSyncReveal, { passive: true });
+  window.addEventListener('pageshow', queueSyncReveal); // ritorno da bfcache iPhone
+}
+
+// --- conteggio animato (FPS / ms / low) ---
+const numAnims = new Map();
+function animateText(el, target, format) {
+  if (!el || !isFinite(target)) return;
+  const from = parseFloat(el.dataset.fxValue || '0') || 0;
+  el.dataset.fxValue = target;
+  if (FX_REDUCED || from === target) { el.textContent = format(target); return; }
+  cancelAnimationFrame(numAnims.get(el));
+  const start = performance.now(), dur = 560;
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const v = from + (target - from) * eased;
+    el.dataset.fxValue = v;
+    el.textContent = format(v);
+    if (p < 1) numAnims.set(el, requestAnimationFrame(step));
+    else { el.dataset.fxValue = target; el.textContent = format(target); }
+  };
+  numAnims.set(el, requestAnimationFrame(step));
+}
+function popNotice(el) {
+  if (!el || FX_REDUCED || !el.textContent.trim()) return;
+  el.classList.remove('notice-pop'); void el.offsetWidth; el.classList.add('notice-pop');
+}
+// --- toast animati + modale generica: ogni tasto dà un esito visibile ---
+function toast(msg, kind) {
+  if (!msg || !document.body) return;
+  let box = document.getElementById('ratioToasts');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'ratioToasts'; box.setAttribute('aria-live', 'polite');
+    document.body.appendChild(box);
+  }
+  while (box.children.length >= 3) box.firstChild.remove();
+  const el = document.createElement('div');
+  el.className = 'ratio-toast' + (kind ? ' ' + kind : '');
+  const span = document.createElement('span'); span.textContent = msg;
+  const close = document.createElement('button');
+  close.type = 'button'; close.textContent = '✕'; close.setAttribute('aria-label', 'chiudi');
+  const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), FX_REDUCED ? 0 : 320); };
+  close.addEventListener('click', dismiss);
+  el.append(span, close); box.appendChild(el);
+  setTimeout(dismiss, 4200);
+}
+function notice(el, msg, kind) {
+  if (el) { el.textContent = msg; popNotice(el); }
+  toast(msg, kind);
+}
+function shake(el) {
+  if (!el || FX_REDUCED) return;
+  el.classList.remove('fx-shake'); void el.offsetWidth; el.classList.add('fx-shake');
+}
+function pulseTarget(el) {
+  if (!el || FX_REDUCED) return;
+  el.classList.remove('fx-pulse-target'); void el.offsetWidth; el.classList.add('fx-pulse-target');
+  setTimeout(() => el.classList.remove('fx-pulse-target'), 2400);
+}
+let modalReturnFocus = null;
+// Link esterni (Gumroad): in anteprima iframe i popup possono essere bloccati
+// in silenzio -> se window.open fallisce, modale con URL selezionabile.
+function openExternal(url) {
+  let w = null;
+  try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; }
+  if (w) { toast('apertura Gumroad in una nuova scheda… dopo l’acquisto incolla qui la chiave licenza'); return true; }
+  openModal({
+    title: 'apri Gumroad',
+    bodyHtml: `<p>il browser ha bloccato la nuova scheda in questa anteprima.
+      copia questo indirizzo e aprilo tu:</p>
+      <input type="text" readonly id="extUrl" value="${esc(url)}">`,
+    actions: [
+      { label: 'chiudi' },
+      { label: 'seleziona indirizzo', accent: true, keepOpen: true, onClick: (ov) => {
+        const i = ov.querySelector('#extUrl'); i.focus(); i.select();
+        toast('indirizzo selezionato: copia con Ctrl/Cmd+C');
+      } },
+    ],
+  });
+  return false;
+}
+function openModal({ title, bodyHtml, actions }) {
+  let ov = document.getElementById('ratioModal');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'ratioModal'; ov.hidden = true;
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="ratio-modal-card">
+      <div class="ratio-modal-top"><button type="button" class="pill small" id="ratioModalClose">✕</button></div>
+      <h3 id="ratioModalTitle"></h3><div id="ratioModalBody"></div>
+      <div class="ratio-modal-actions" id="ratioModalActions"></div></div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', (e) => { if (e.target === ov) closeModal(); });
+    ov.querySelector('#ratioModalClose').addEventListener('click', closeModal);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) closeModal(); });
+  }
+  modalReturnFocus = document.activeElement;
+  ov.querySelector('#ratioModalTitle').textContent = title || 'ratio.';
+  ov.querySelector('#ratioModalBody').innerHTML = bodyHtml || '';
+  const act = ov.querySelector('#ratioModalActions');
+  act.innerHTML = '';
+  for (const a of actions || [{ label: 'ok' }]) {
+    const el = document.createElement(a.href ? 'a' : 'button');
+    el.className = 'pill' + (a.accent ? ' accent' : '');
+    el.textContent = a.label;
+    if (a.href) { el.href = a.href; if (a.target) { el.target = a.target; el.rel = 'noopener'; } if (a.download) el.download = a.download; }
+    else el.type = 'button';
+    el.addEventListener('click', (e) => {
+      if (a.href && /^https?:/.test(a.href) && !a.download) {
+        e.preventDefault();
+        if (!openExternal(a.href)) return; // popup bloccato: modale con URL copiabile
+      }
+      const r = a.onClick ? a.onClick(ov) : undefined;
+      if (!a.keepOpen && r !== false) closeModal();
+    });
+    act.appendChild(el);
+  }
+  ov.hidden = false;
+  const first = ov.querySelector('#ratioModalBody input, #ratioModalBody textarea') || ov.querySelector('#ratioModalClose');
+  if (first) first.focus();
+  return ov;
+}
+function closeModal() {
+  const ov = document.getElementById('ratioModal');
+  if (ov) ov.hidden = true;
+  if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
+}
+function initFx() {
+  initReveal();
+  // header compatto allo scroll
+  const bar = $('#topbar');
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => { ticking = false; if (bar) bar.classList.toggle('scrolled', window.scrollY > 24); });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  // ripple/feedback pulsanti (delegato: copre anche quelli creati dopo)
+  document.addEventListener('pointerdown', (e) => {
+    if (FX_REDUCED) return;
+    const btn = e.target.closest && e.target.closest('.pill,.mode-btn,.seg button');
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const rip = document.createElement('span');
+    rip.className = 'fx-ripple';
+    const d = Math.max(r.width, r.height) * 2.1;
+    rip.style.width = rip.style.height = d + 'px';
+    rip.style.left = (e.clientX - r.left) + 'px';
+    rip.style.top = (e.clientY - r.top) + 'px';
+    btn.appendChild(rip);
+    setTimeout(() => rip.remove(), 600);
+  });
+  // notice animate quando il testo cambia
+  if ('MutationObserver' in window) {
+    const mo = new MutationObserver((muts) => {
+      for (const m of muts) popNotice(m.target.nodeType === 1 ? m.target : m.target.parentElement);
+    });
+    $$('.notice').forEach((el) => mo.observe(el, { childList: true, characterData: true, subtree: true }));
+  }
+}
+
+function defaults() {
+  const pick = (cat, match, fallbackIdx = 0) => {
+    const list = CAT[cat] || [];
+    const found = list.find(match);
+    return (found || list[fallbackIdx] || {}).id;
+  };
+  state.sel = {
+    cpus: pick('cpus', (x) => /i7-6700(?!K)/.test(x.name)),
+    gpus: pick('gpus', (x) => /2070 Super/.test(x.name) && /Strix/.test(x.name)),
+    motherboards: pick('motherboards', (x) => /Z170 Extreme4/.test(x.name)),
+    ram: pick('ram', (x) => /Vengeance LPX/.test(x.name) && x.capacity === 16 && x.speed === 2666),
+    psus: pick('psus', (x) => /Vengeance 550M/.test(x.name)),
+    cases: pick('cases', (x) => /P300A/.test(x.name)),
+    coolers: pick('coolers', (x) => /Hyper 212/.test(x.name)),
+    storage: pick('storage', (x) => x.type === 'nvme'),
+  };
+  const extraRam = (CAT.ram || []).find((x) => /Vengeance LPX/.test(x.name) && x.capacity === 8);
+  state.extras = extraRam ? { ram: [extraRam.id] } : {};
+  state.fanGroups = [];
+  const fan = (CAT.fans || [])[0];
+  if (fan) state.fanGroups = [
+    { fanId: fan.id, qty: 3, position: 'front', direction: 'intake' },
+    { fanId: fan.id, qty: 1, position: 'rear', direction: 'exhaust' },
+    { fanId: fan.id, qty: 1, position: 'top', direction: 'exhaust' },
+  ];
+}
+function allSelected(cat) {
+  return [state.sel[cat], ...(state.extras[cat] || [])].filter(Boolean).map((id) => byId(cat, id)).filter(Boolean);
+}
+const main = (cat) => byId(cat, state.sel[cat]);
+
+// ---------- i18n / modalità ----------
+function applyLang() {
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+  $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  $('#langSelect').value = state.lang;
+  store.set('ratio_lang', state.lang);
+  buildPickers(); buildFanConfig(); update();
+}
+let modeSwitchTimer = null;
+function setMode(mode) {
+  const changed = state.mode !== mode;
+  state.mode = mode;
+  document.body.dataset.mode = mode;
+  if (changed && !FX_REDUCED) {
+    document.body.classList.remove('mode-switching'); void document.body.offsetWidth;
+    document.body.classList.add('mode-switching');
+    clearTimeout(modeSwitchTimer);
+    modeSwitchTimer = setTimeout(() => document.body.classList.remove('mode-switching'), 600);
+  }
+  $('#modeBasicBtn').classList.toggle('active', mode === 'basic');
+  $('#modeAdvancedBtn').classList.toggle('active', mode === 'advanced');
+  $('#modeBasicBtn').setAttribute('aria-pressed', String(mode === 'basic'));
+  $('#modeAdvancedBtn').setAttribute('aria-pressed', String(mode === 'advanced'));
+  const btn = mode === 'basic' ? $('#modeBasicBtn') : $('#modeAdvancedBtn');
+  const cur = $('#modeCursor');
+  const place = () => { cur.style.left = btn.offsetLeft + 'px'; cur.style.width = btn.offsetWidth + 'px'; };
+  place(); requestAnimationFrame(place);
+}
+
+// ---------- selettori componenti ----------
+function specLine(cat, x) {
+  if (!x) return '';
+  switch (cat) {
+    case 'cpus': return `${x.cores}C/${x.threads}T · ${x.boost} GHz · ${x.tdp}W · ${x.socket}`;
+    case 'gpus': return `${x.vram}GB VRAM · ${x.tdp}W · ${x.length}mm · ${x.fans} fan · ${x.connectors}`;
+    case 'motherboards': return `${x.chipset} · ${x.socket} · ${x.form} · ${x.ramGen} · PCIe ${x.pcie}`;
+    case 'ram': return `${x.capacity}GB (${x.sticks}×${x.capacity / x.sticks}) · ${x.gen}-${x.speed} CL${x.cl}`;
+    case 'psus': return `${x.watts}W · ${x.efficiency} · ${x.modular}`;
+    case 'cases': return `${x.form} · GPU ≤${x.maxGpu}mm · cooler ≤${x.maxCooler}mm`;
+    case 'coolers': return x.type === 'aio' ? `AIO ${x.radiator}mm · ${x.fans} fan` : `${x.height}mm · ${x.fans} fan`;
+    case 'storage': return `${x.type} · ${x.capacity}GB · ${x.read}/${x.write} MB/s`;
+    case 'fans': return `${x.size}mm · ${x.cfm} CFM · ${x.rpm} rpm`;
+    default: return '';
+  }
+}
+function optionsHtml(cat, selectedId, filter) {
+  return (CAT[cat] || [])
+    .filter((x) => !filter || x.name.toLowerCase().includes(filter))
+    .map((x) => `<option value="${esc(x.id)}"${x.id === selectedId ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+}
+function buildPickers() {
+  const wrap = $('#pickers');
+  wrap.innerHTML = '';
+  for (const [cat, labelKey] of CATS) {
+    const div = document.createElement('div');
+    div.className = 'picker';
+    div.dataset.cat = cat;
+    div.innerHTML = `<div class="picker-head"><label>${t(labelKey)}</label><span class="picker-badge">${(KIND[cat] || cat).toUpperCase()}</span></div>
+      ${previewHtml(cat, main(cat))}
+      <input class="search" type="search" placeholder="${t('search')}" aria-label="${t('search')}">
+      <select aria-label="${t(labelKey)}">${optionsHtml(cat, state.sel[cat])}</select>
+      <div class="spec">${specLine(cat, main(cat))}</div>
+      <div class="extras"></div>
+      <button type="button" class="pill small add-extra">+ ${t('addAnother')}</button> <button type="button" class="pill small manual-add">+ manuale</button>`;
+    const search = div.querySelector('.search');
+    const select = div.querySelector('select');
+    const prev = div.querySelector('.comp-preview');
+    if (prev) prev.addEventListener('click', () => openPreview(cat, main(cat)));
+    const specEl = div.querySelector('.spec');
+    search.addEventListener('input', () => {
+      const f = search.value.trim().toLowerCase();
+      if (specEl) {
+        const n = (CAT[cat] || []).filter((x) => !f || x.name.toLowerCase().includes(f)).length;
+        specEl.textContent = f ? `${n} modelli per “${search.value.trim()}”` : specLine(cat, main(cat));
+      }
+      select.innerHTML = optionsHtml(cat, state.sel[cat], f);
+      if (![...select.options].some((o) => o.value === state.sel[cat])) {
+        // mantieni la selezione corrente visibile in cima, anche con 0 risultati
+        const cur = main(cat);
+        if (cur) select.insertAdjacentHTML('afterbegin', `<option value="${esc(cur.id)}" selected>${esc(cur.name)}</option>`);
+      }
+      if (f && select.options.length <= 1) {
+        select.insertAdjacentHTML('beforeend', `<option value="" disabled>— nessun altro modello per “${esc(search.value.trim())}” —</option>`);
+      }
+    });
+    select.addEventListener('change', () => {
+      state.sel[cat] = select.value; buildPickers();
+      const a = update();
+      const again = document.querySelector(`.picker[data-cat="${cat}"] select`);
+      if (again) again.focus();
+      toast(`${main(cat) ? main(cat).name : cat} → ${Math.round(a.fps)} fps stimati`);
+    });
+    div.querySelector('.add-extra').addEventListener('click', () => {
+      (state.extras[cat] = state.extras[cat] || []).push(state.sel[cat]);
+      buildPickers(); update();
+      toast(`${t(labelKey)}: +1 (${allSelected(cat).length} totali) — cambia il modello nel nuovo selettore`);
+    });
+
+    div.querySelector('.manual-add').addEventListener('click', () => {
+      const ov = openModal({
+        title: `${t(labelKey)} · modello manuale`,
+        bodyHtml: `<p>per rarità non in catalogo: le specifiche tecniche partono dal modello
+          selezionato ora (${esc(main(cat) ? main(cat).name : '—')}), cambia solo il nome.</p>
+          <input type="text" id="manualName" placeholder="nome modello" autocomplete="off">`,
+        actions: [
+          { label: 'annulla' },
+          { label: 'aggiungi e seleziona', accent: true, onClick: (modal) => {
+            const input = modal.querySelector('#manualName');
+            const name = (input.value || '').trim();
+            if (!name) { shake(input); toast('scrivi prima il nome del modello', 'warn'); return false; }
+            const tpl = JSON.parse(JSON.stringify(main(cat) || (CAT[cat] || [])[0] || {}));
+            tpl.id = 'manual-' + cat + '-' + Date.now().toString(36);
+            tpl.name = name; tpl.manual = true;
+            (CAT[cat] = CAT[cat] || []).push(tpl);
+            CAT[cat].sort((a, b) => a.name.localeCompare(b.name));
+            state.sel[cat] = tpl.id; buildPickers(); update();
+            toast(`“${name}” aggiunto e selezionato ✓`);
+          } },
+        ],
+      });
+      const input = ov.querySelector('#manualName');
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); ov.querySelectorAll('.ratio-modal-actions .pill')[1].click(); }
+      });
+    });
+    const extrasBox = div.querySelector('.extras');
+    (state.extras[cat] || []).forEach((id, i) => {
+      const row = document.createElement('div');
+      row.className = 'extra row gap';
+      row.innerHTML = `${previewHtml(cat, byId(cat, id), 'mini')}<select style="flex:1;min-width:0" aria-label="${t(labelKey)}">${optionsHtml(cat, id)}</select>
+        <button type="button" class="pill small remove-extra">${t('remove')}</button>`;
+      const ep = row.querySelector('.comp-preview');
+      if (ep) ep.addEventListener('click', () => openPreview(cat, byId(cat, state.extras[cat][i])));
+      row.querySelector('select').addEventListener('change', (e) => {
+        state.extras[cat][i] = e.target.value; buildPickers();
+        const a = update();
+        toast(`${byId(cat, e.target.value) ? byId(cat, e.target.value).name : cat} → ${Math.round(a.fps)} fps stimati`);
+      });
+      row.querySelector('.remove-extra').addEventListener('click', () => {
+        state.extras[cat].splice(i, 1); buildPickers(); update(); toast(t('remove') + ' ✓');
+      });
+      extrasBox.appendChild(row);
+      if (cat === 'storage') extrasBox.appendChild(wearRow(id));
+    });
+    if (cat === 'storage') div.appendChild(wearRow(state.sel.storage));
+    wrap.appendChild(div);
+  }
+  const gs = $('#gameSelect');
+  const curGame = gs.value;
+  gs.innerHTML = (CAT.games || []).map((g) => `<option value="${g.id}">${g.name}</option>`).join('');
+  if (curGame) gs.value = curGame;
+  else { const wz = (CAT.games || []).find((g) => /Warzone/i.test(g.name)); if (wz) gs.value = wz.id; }
+  $$('.picker', wrap).forEach((el, i) => addReveal(el, (i % 4) * 80));
+  observeReveals(wrap);
+}
+function wearRow(id) {
+  const row = document.createElement('label');
+  row.className = 'field';
+  const v = state.wear[id] || 0;
+  row.innerHTML = `<span>${t('wear')} · ${t('health')} ${100 - v}%</span>
+    <input type="range" min="0" max="100" value="${v}">`;
+  row.querySelector('input').addEventListener('input', (e) => {
+    state.wear[id] = Number(e.target.value);
+    row.querySelector('span').textContent = `${t('wear')} · ${t('health')} ${100 - state.wear[id]}%`;
+    update();
+  });
+  row.querySelector('input').addEventListener('change', () =>
+    toast(`${t('wear')} ${state.wear[id] || 0}% · ${t('health')} ${100 - (state.wear[id] || 0)}%`));
+  return row;
+}
+
+// ---------- ventole configurabili ----------
+function buildFanConfig() {
+  const box = $('#fanConfig');
+  box.innerHTML = `<h3>${t('fans')}</h3>`;
+  state.fanGroups.forEach((g, i) => {
+    const div = document.createElement('div');
+    div.className = 'fan-group';
+    const posOpts = ['front', 'rear', 'top', 'bottom', 'side']
+      .map((p) => `<option value="${p}"${g.position === p ? ' selected' : ''}>${t('pos' + p[0].toUpperCase() + p.slice(1))}</option>`).join('');
+    div.innerHTML = `
+      ${previewHtml('fans', byId('fans', g.fanId), 'fan-prev')}
+      <label class="field"><span>${t('fanGroup')}</span>
+        <select class="fg-fan">${(CAT.fans || []).map((f) => `<option value="${f.id}"${f.id === g.fanId ? ' selected' : ''}>${f.name} · ${f.size}mm · ${f.cfm} CFM</option>`).join('')}</select></label>
+      <label class="field"><span>${t('quantity')}</span><input class="fg-qty" type="number" min="1" max="10" value="${g.qty}" style="width:5rem"></label>
+      <label class="field"><span>${t('position')}</span><select class="fg-pos">${posOpts}</select></label>
+      <label class="field"><span>${t('direction')}</span>
+        <select class="fg-dir">
+          <option value="intake"${g.direction === 'intake' ? ' selected' : ''}>${t('intake')}</option>
+          <option value="exhaust"${g.direction === 'exhaust' ? ' selected' : ''}>${t('exhaust')}</option>
+        </select></label>
+      <button type="button" class="pill small remove-fan-group">${t('remove')}</button>`;
+    const fp = div.querySelector('.comp-preview');
+    if (fp) fp.addEventListener('click', () => openPreview('fans', byId('fans', g.fanId)));
+    div.querySelector('.fg-fan').addEventListener('change', (e) => {
+      g.fanId = e.target.value;
+      if (fp) { const f = byId('fans', g.fanId); fp.innerHTML = compSvg('fans', f) +
+        '<span class="comp-preview-zoom" aria-hidden="true">⤢</span><span class="comp-preview-name">' + esc(f ? f.name : '') + '</span>';
+        fp.setAttribute('aria-label', f ? f.name : ''); fp.title = f ? f.name : ''; }
+      const a = update();
+      toast(`${byId('fans', g.fanId) ? byId('fans', g.fanId).name : t('fans')} · airflow ${a.airflowScore}/100`);
+    });
+    div.querySelector('.fg-qty').addEventListener('input', (e) => { g.qty = Math.max(1, Math.min(10, Number(e.target.value) || 1)); update(); });
+    div.querySelector('.fg-qty').addEventListener('change', (e) => { e.target.value = g.qty; toast(`${t('fans')}: ${state.fanGroups.reduce((n, x) => n + x.qty, 0)} ventole case`); });
+    div.querySelector('.fg-pos').addEventListener('change', (e) => {
+      g.position = e.target.value; const a = update();
+      toast(`${t('position')}: ${e.target.selectedOptions[0].textContent} · intake ${a.intakeCfm} / exhaust ${a.exhaustCfm} CFM`);
+    });
+    div.querySelector('.fg-dir').addEventListener('change', (e) => {
+      g.direction = e.target.value; const a = update();
+      toast(`${t('direction')}: ${e.target.selectedOptions[0].textContent} · intake ${a.intakeCfm} / exhaust ${a.exhaustCfm} CFM`);
+    });
+    div.querySelector('.remove-fan-group').addEventListener('click', () => {
+      state.fanGroups.splice(i, 1); buildFanConfig(); update();
+      toast(state.fanGroups.length ? t('remove') + ' ✓' : 'nessun gruppo ventole: airflow a zero, aggiungine uno qui sotto', state.fanGroups.length ? '' : 'warn');
+    });
+    box.appendChild(div);
+  });
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'pill small'; add.textContent = '+ ' + t('addAnother');
+  add.addEventListener('click', () => {
+    const fan = (CAT.fans || [])[0];
+    if (!fan) { toast('catalogo ventole non caricato in questa anteprima', 'warn'); return; }
+    state.fanGroups.push({ fanId: fan.id, qty: 1, position: 'front', direction: 'intake' });
+    buildFanConfig(); update();
+    toast(`gruppo ventole aggiunto (${state.fanGroups.length}) — imposta posizione e direzione`);
+  });
+  box.appendChild(add);
+  $$('.fan-group', box).forEach((el, i) => addReveal(el, (i % 3) * 70));
+  observeReveals(box);
+}
+
+// ---------- motore di analisi ----------
+function analyze() {
+  const cpu = main('cpus'), gpu = main('gpus'), mobo = main('motherboards'),
+    psu = main('psus'), kase = main('cases'), cooler = main('coolers');
+  const rams = allSelected('ram'), storages = allSelected('storage'), gpus = allSelected('gpus');
+  const game = byId('games', $('#gameSelect').value) || (CAT.games || [])[0] || { cpuDemand: 50, gpuDemand: 50, vram: 6, name: '—' };
+  const [rw, rh] = $('#resSelect').value.split('x').map(Number);
+  const resFactor = (rw * rh) / (1920 * 1080);
+  const refresh = Number($('#refreshSelect').value);
+
+  const ramGB = rams.reduce((s, r) => s + r.capacity, 0);
+  const ramSticks = rams.reduce((s, r) => s + r.sticks, 0);
+  const ramSpeed = rams.length ? Math.min(...rams.map((r) => r.speed)) : 0;
+  const ramGen = rams[0] ? rams[0].gen : null;
+
+  // airflow dai gruppi ventole + dissipatore + GPU
+  let intakeCfm = 0, exhaustCfm = 0, caseFanCount = 0;
+  for (const g of state.fanGroups) {
+    const f = byId('fans', g.fanId); if (!f) continue;
+    const grille = kase && kase.grilles ? kase.grilles[g.position] : false;
+    const eff = f.cfm * g.qty * (grille ? 0.85 : 0.55); // mesh/pannello chiuso strozzano
+    if (g.direction === 'intake') intakeCfm += eff; else exhaustCfm += eff;
+    caseFanCount += g.qty;
+  }
+  const coolerFans = cooler ? cooler.fans : 0;
+  const gpuFans = gpus.reduce((s, g) => s + g.fans, 0);
+  const balance = intakeCfm + exhaustCfm > 0 ? 1 - Math.abs(intakeCfm - exhaustCfm) / (intakeCfm + exhaustCfm) : 0;
+  let airflowScore = Math.round(Math.min(100, (intakeCfm + exhaustCfm) / 3.2) * (0.55 + 0.45 * balance));
+
+  // montaggio GPU
+  const gap = kase ? (kase.panelGap ?? 30) : 30;
+  let mountPenalty = 0, gpuTempDelta = 0;
+  if (state.mount === 'vertical') {
+    if (gap < 15) { mountPenalty = 14; gpuTempDelta = 11; }
+    else if (gap < 30) { mountPenalty = 6; gpuTempDelta = 5; }
+    else if (gap < 45) { mountPenalty = 2; gpuTempDelta = 3; }
+    airflowScore = Math.max(0, airflowScore - mountPenalty);
+  }
+
+  // frame time stimati (ms) dal punteggio relativo e dalla domanda del gioco
+  const cpuFt = cpu ? (1000 / (cpu.score * 2.6)) * (0.55 + game.cpuDemand / 100) * (ramSpeed >= 3200 ? 0.97 : ramSpeed <= 2400 ? 1.05 : 1) : 16;
+  const gpuFt = gpu ? (1000 / (gpu.score * 2.9)) * (0.5 + game.gpuDemand / 100) * Math.pow(resFactor, 0.82) : 16;
+  const frameMs = Math.max(cpuFt, gpuFt) * 1.04; // overhead sistema
+  const fps = 1000 / frameMs;
+  const bound = cpuFt > gpuFt * 1.12 ? 'cpu' : gpuFt > cpuFt * 1.12 ? 'gpu' : 'balanced';
+  const uncertainty = bound === 'balanced' ? 0.09 : 0.07;
+  const low1 = fps * (bound === 'cpu' ? 0.78 : 0.86);
+  const low01 = fps * (bound === 'cpu' ? 0.62 : 0.74);
+
+  const totalWatts = (cpu ? cpu.tdp : 0) + gpus.reduce((s, g) => s + g.tdp, 0) + 90;
+  const psuWatts = allSelected('psus').reduce((s, p) => s + p.watts, 0);
+  const headroom = psuWatts ? Math.round((psuWatts / totalWatts - 1) * 100) : 0;
+  const gpuTemp = Math.round(52 + (gpu ? gpu.tdp / 14 : 10) - airflowScore / 9 + gpuTempDelta);
+  const cpuTemp = Math.round(48 + (cpu ? cpu.tdp / 6 : 10) - airflowScore / 14 - (cooler && cooler.type === 'aio' ? 7 : 0));
+  const vramUse = Math.min(100, Math.round((game.vram * Math.pow(resFactor, 0.5)) / (gpu ? gpu.vram : 8) * 100));
+  const bandwidth = ramSpeed ? Math.round(ramSpeed * 8 * Math.min(2, Math.max(1, ramSticks / 2)) / 100) / 10 : 0;
+  const wearMax = storages.reduce((s, d) => Math.max(s, state.wear[d.id] || 0), 0);
+
+  // compatibilità
+  const errors = [], warns = [];
+  if (cpu && mobo && cpu.socket !== mobo.socket) errors.push(`socket CPU ${cpu.socket} ≠ scheda madre ${mobo.socket}`);
+  if (mobo && ramGen && mobo.ramGen !== ramGen) errors.push(`RAM ${ramGen} ≠ scheda madre ${mobo.ramGen}`);
+  if (mobo && ramSticks > mobo.ramSlots) errors.push(`${ramSticks} banchi RAM > ${mobo.ramSlots} slot`);
+  const formRank = { ITX: 1, mATX: 2, ATX: 3, 'E-ATX': 4 };
+  if (mobo && kase && formRank[mobo.form] > formRank[kase.form]) errors.push(`${mobo.form} non entra in case ${kase.form}`);
+  if (gpu && kase && gpu.length > kase.maxGpu) errors.push(`GPU ${gpu.length}mm > case max ${kase.maxGpu}mm`);
+  if (cooler && kase && cooler.type === 'air' && cooler.height > kase.maxCooler) errors.push(`dissipatore ${cooler.height}mm > case max ${kase.maxCooler}mm`);
+  if (psuWatts && psuWatts < totalWatts) errors.push(`alimentatore ${psuWatts}W < fabbisogno ~${totalWatts}W`);
+  if (state.mount === 'vertical' && kase && !kase.verticalGpu) warns.push('il case non dichiara supporto verticale nativo: serve riser + staffa');
+  if (state.mount === 'vertical' && gap < 15) errors.push(`GPU verticale a ~${gap}mm dal pannello: ventole soffocate`);
+  else if (state.mount === 'vertical' && gap < 30) warns.push(`GPU verticale a ~${gap}mm dal pannello: temperature più alte`);
+  if (headroom >= 0 && headroom < 25) warns.push(`margine alimentatore basso (${headroom}%)`);
+  if (ramGB && ramGB < 16) warns.push(`${ramGB}GB RAM: sotto i 16GB consigliati`);
+  if (vramUse >= 100) warns.push('VRAM satura a questa risoluzione/dettagli');
+  if (wearMax >= 80) warns.push(`archiviazione usurata al ${wearMax}%: velocità effettiva e 1% low ne risentono`);
+  if (fps > refresh * 1.15) warns.push(`fps sopra il refresh ${refresh}Hz: valuta un cap per il frame pacing`);
+
+  return {
+    cpu, gpu, mobo, psu, kase, cooler, rams, storages, game, refresh,
+    ramGB, ramSticks, ramSpeed, intakeCfm: Math.round(intakeCfm), exhaustCfm: Math.round(exhaustCfm),
+    caseFanCount, coolerFans, gpuFans, airflowScore, gap, gpuTempDelta,
+    cpuFt, gpuFt, fps, bound, uncertainty, low1, low01,
+    totalWatts, psuWatts, headroom, gpuTemp, cpuTemp, vramUse, bandwidth, wearMax,
+    errors, warns,
+  };
+}
+
+function update() { sync3dSoon();
+  const a = analyze();
+  const fpsEl = $('#fpsValue');
+  const prevFps = parseFloat(fpsEl.dataset.fxValue || '0') || 0;
+  const ring = document.querySelector('.gauge-ring');
+  animateText(fpsEl, a.fps, (v) => {
+    if (ring) {
+      const pct = Math.max(2, Math.min(100, v / Math.max(1, a.refresh) * 100));
+      ring.style.background = `conic-gradient(var(--accent,#b6f09c) 0 ${pct}%,rgba(255,255,255,.07) ${pct}% 100%)`;
+    }
+    return String(Math.round(v));
+  });
+  if (!FX_REDUCED && Math.abs(prevFps - a.fps) >= 1) {
+    fpsEl.classList.remove('fx-tick'); void fpsEl.offsetWidth; fpsEl.classList.add('fx-tick');
+  }
+  $('#fpsInterval').textContent =
+    `${t('interval')} ${Math.round(a.fps * (1 - a.uncertainty))}–${Math.round(a.fps * (1 + a.uncertainty))} fps · ${a.game.name}`;
+  $('#fpsConfidence').textContent = `${t('confidence')} ${a.bound === 'balanced' ? '±9%' : '±7%'}`;
+  animateText($('#cpuMs'), a.cpuFt, (v) => v.toFixed(2) + ' ms');
+  animateText($('#gpuMs'), a.gpuFt, (v) => v.toFixed(2) + ' ms');
+  const maxMs = Math.max(a.cpuFt, a.gpuFt, 1);
+  // barre ms fluide: larghezza via rAF + transition CSS, riga bottleneck evidenziata
+  requestAnimationFrame(() => {
+    $('#cpuBar').style.width = (a.cpuFt / maxMs * 100) + '%';
+    $('#gpuBar').style.width = (a.gpuFt / maxMs * 100) + '%';
+  });
+  const cpuRow = $('#cpuBar').closest('.ms-row'), gpuRow = $('#gpuBar').closest('.ms-row');
+  if (cpuRow) cpuRow.classList.toggle('is-bound', a.bound === 'cpu');
+  if (gpuRow) gpuRow.classList.toggle('is-bound', a.bound === 'gpu');
+  const pct = Math.round(Math.abs(a.cpuFt - a.gpuFt) / maxMs * 100);
+  $('#bottleneckLine').textContent =
+    `${t('bottleneck')}: ${a.bound === 'cpu' ? t('cpuBound') : a.bound === 'gpu' ? t('gpuBound') : t('balanced')}${a.bound !== 'balanced' ? ' (' + pct + '%)' : ''}`;
+  $('#verdictText').textContent = a.bound === 'cpu' ? t('verdictCpu') : a.bound === 'gpu' ? t('verdictGpu') : t('verdictGood');
+  animateText($('#low1'), a.low1, (v) => Math.round(v) + ' fps');
+  animateText($('#low01'), a.low01, (v) => Math.round(v) + ' fps');
+
+  const gauge = document.querySelector('.gauge-card');
+  if (gauge && !gauge.dataset.bound) {
+    gauge.dataset.bound = '1'; gauge.style.cursor = 'pointer';
+    gauge.title = 'tocca per il dettaglio fps';
+    gauge.addEventListener('click', () => {
+      const cur = analyze();
+      toast(`${Math.round(cur.fps)} fps stimati · intervallo ${Math.round(cur.fps * (1 - cur.uncertainty))}–${Math.round(cur.fps * (1 + cur.uncertainty))} · 1% low ${Math.round(cur.low1)} · ${t('bottleneck')}: ${cur.bound}`);
+    });
+  }
+  const box = $('#compatBox');
+  const compatSig = a.errors.join('|') + '#' + a.warns.join('|');
+  const compatChanged = box.dataset.sig !== undefined && box.dataset.sig !== compatSig;
+  box.dataset.sig = compatSig;
+  box.className = 'compat ' + (a.errors.length ? 'bad' : a.warns.length ? 'warn' : 'ok');
+  if (compatChanged && !FX_REDUCED) {
+    box.classList.remove('compat-pop'); void box.offsetWidth; box.classList.add('compat-pop');
+  }
+  box.innerHTML = `<b>${t('compatibility')}: ${a.errors.length ? t('incompatible') : t('compatible')}</b>` +
+    (a.errors.length || a.warns.length
+      ? `<ul>${[...a.errors, ...a.warns].map((s) => `<li>${s}</li>`).join('')}</ul>` : '');
+
+  const diag = [
+    [t('vramPressure'), a.vramUse + '%'],
+    [t('ramBandwidth'), a.bandwidth + ' GB/s'],
+    [t('pcieLink'), a.mobo ? 'PCIe ' + a.mobo.pcie : '—'],
+    [t('mainThread'), Math.min(100, Math.round(a.cpuFt / Math.max(a.cpuFt, a.gpuFt) * 100)) + '%'],
+    [t('framePacing'), a.fps > a.refresh ? `${a.refresh}Hz cap consigliato` : 'ok'],
+    [t('powerHeadroom'), a.headroom + '%'],
+    [t('airflowScore'), a.airflowScore + '/100'],
+    [t('gpuTemp'), '~' + a.gpuTemp + '°C'],
+    [t('cpuTemp'), '~' + a.cpuTemp + '°C'],
+    ['intake / exhaust', `${a.intakeCfm} / ${a.exhaustCfm} CFM`],
+    ['fan case/cooler/GPU', `${a.caseFanCount} / ${a.coolerFans} / ${a.gpuFans}`],
+    ['RAM', `${a.ramGB}GB · ${a.ramSticks} banchi · ${a.ramSpeed} MT/s`],
+  ];
+  $('#diagGrid').innerHTML = diag.map(([k, v]) => `<div class="diag"><span>${k}</span><b>${v}</b></div>`).join('');
+  $('#airflowSummary').textContent =
+    ` · intake ${a.intakeCfm} CFM · exhaust ${a.exhaustCfm} CFM · ${t('airflowScore')} ${a.airflowScore}/100`;
+  drawViewer(a);
+  return a;
+}
+
+// ---------- export / condivisione ----------
+function profileText(a) {
+  const lines = [
+    'ratio. — profilo', '',
+    ...CATS.map(([cat, k]) => `${t(k)}: ${allSelected(cat).map((x) => x.name).join(' + ') || '—'}`),
+    `${t('game')}: ${a.game.name}`,
+    `${t('gpuMount')}: ${t(state.mount === 'vertical' ? 'mountVertical' : 'mountHorizontal')}`,
+    '', `${t('estimatedFps')}: ${Math.round(a.fps)} (${Math.round(a.fps * (1 - a.uncertainty))}–${Math.round(a.fps * (1 + a.uncertainty))})`,
+    `${t('frameTimeCpu')}: ${a.cpuFt.toFixed(2)} ms · ${t('frameTimeGpu')}: ${a.gpuFt.toFixed(2)} ms`,
+    `${t('bottleneck')}: ${a.bound}`,
+    `${t('compatibility')}: ${a.errors.length ? t('incompatible') : t('compatible')}`,
+    ...a.errors.map((e) => '  ✗ ' + e), ...a.warns.map((w) => '  ! ' + w),
+    '', 'ratiopc.it',
+  ];
+  return lines.join('\n');
+}
+async function saveFile(name, blob, noticeEl, note) {
+  if (!blob) { notice(noticeEl, t('errorGeneric'), 'bad'); return false; }
+  try {
+    const file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad/.test(navigator.userAgent)) {
+      await navigator.share({ files: [file], title: name });
+      notice(noticeEl, `${t('saved')} · ${name}`);
+      return true;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') { toast('condivisione annullata'); return false; }
+    // share non riuscito: si continua col download classico
+  }
+  let url = null;
+  try {
+    url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    notice(noticeEl, `${t('saved')} · ${name}${note ? ' · ' + note : ''}`);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    let embedded = false;
+    try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+    if (embedded) {
+      // in anteprima iframe il download può essere bloccato senza dirlo:
+      // link manuale di riserva, dichiarato
+      openModal({
+        title: name,
+        bodyHtml: '<p>download avviato. se in questa anteprima non è partito, usa il pulsante qui sotto.</p>',
+        actions: [
+          { label: 'ok, è partito' },
+          { label: 'scarica ' + name, accent: true, href: url, download: name, target: '_blank' },
+        ],
+      });
+    }
+    return true;
+  } catch (e) {
+    // download automatico bloccato (iframe/anteprima): link manuale in modale
+    try {
+      const href = url || URL.createObjectURL(blob);
+      openModal({
+        title: name,
+        bodyHtml: '<p>il download automatico è bloccato in questa anteprima: usa il pulsante qui sotto.</p>',
+        actions: [
+          { label: 'chiudi' },
+          { label: 'scarica ' + name, accent: true, href, download: name, target: '_blank' },
+        ],
+      });
+      if (noticeEl) noticeEl.textContent = name;
+      return true;
+    } catch (e2) {
+      notice(noticeEl, t('errorGeneric'), 'bad');
+      return false;
+    }
+  }
+}
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    throw new Error('clipboard non disponibile');
+  } catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand && document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (e2) { return false; }
+  }
+}
+function cardPng(a) {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
+  const x = c.getContext('2d');
+  if (!x) return Promise.resolve(null); // canvas non disponibile: saveFile avvisa
+  x.fillStyle = '#07090c'; x.fillRect(0, 0, 1200, 630);
+  x.fillStyle = '#b6f09c'; x.font = 'bold 64px sans-serif'; x.fillText('ratio.', 60, 110);
+  x.fillStyle = '#f2f5f7'; x.font = '40px sans-serif';
+  x.fillText(`${a.cpu ? a.cpu.name : ''}`, 60, 210);
+  x.fillText(`${a.gpu ? a.gpu.name : ''}`, 60, 270);
+  x.fillStyle = '#22d3ee'; x.font = 'bold 150px sans-serif';
+  x.fillText(Math.round(a.fps) + ' fps', 60, 460);
+  x.fillStyle = '#9aa7b4'; x.font = '34px sans-serif';
+  x.fillText(`${a.game.name} · ${t('bottleneck')}: ${a.bound} · ratiopc.it`, 60, 550);
+  return new Promise((res) => {
+    try {
+      c.toBlob((b) => {
+        if (b) return res(b);
+        try {
+          const bin = atob(c.toDataURL('image/png').split(',')[1]);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          res(new Blob([bytes], { type: 'image/png' }));
+        } catch (e) { res(null); }
+      }, 'image/png');
+    } catch (e) { res(null); }
+  });
+}
+
+
+// ---------- pc 3d webgl (pc3d.js / three.js) + fallback canvas ----------
+let pc3dMounted = false, pc3dTimer = null, pc3dFailedAt = 0, pc3dFallbackAnnounced = false;
+function pc3dAvailable() { return !!(window.RatioPC3D && typeof RatioPC3D.mount === 'function'); }
+function announceFallback3d() {
+  if (pc3dFallbackAnnounced) return;
+  pc3dFallbackAnnounced = true;
+  toast('3D avanzato (three.js) non caricato in questa anteprima: attivo il modello canvas animato', 'warn');
+}
+function sync3dSoon() {
+  if (!state.pro) return;
+  if (pc3dFailedAt && Date.now() - pc3dFailedAt < 20000) return; // niente retry a raffica
+  clearTimeout(pc3dTimer); pc3dTimer = setTimeout(sync3d, 250);
+}
+async function sync3d() {
+  if (!state.pro) return false;
+  const el = document.getElementById('viewer3d'); if (!el) return false;
+  if (!pc3dAvailable()) { announceFallback3d(); drawViewer(analyze()); return false; }
+  if (pc3dFailedAt && Date.now() - pc3dFailedAt < 20000) { drawViewer(analyze()); return false; }
+  try {
+    if (!pc3dMounted) {
+      await RatioPC3D.mount(el, currentBuildData(), { airflow: state.airflow, exploded: state.exploded, ui: false,
+        onStatus: (m) => { const n = $('#exportNotice'); if (n) n.textContent = m; } });
+      pc3dMounted = true; pc3dFailedAt = 0;
+      const fb = $('#viewer'); if (fb) fb.remove();
+      stopViewerLoop();
+    } else await RatioPC3D.update(currentBuildData());
+    RatioPC3D.setAirflow(state.airflow); RatioPC3D.setExploded(state.exploded);
+    return true;
+  } catch (e) {
+    pc3dMounted = false; pc3dFailedAt = Date.now();
+    announceFallback3d();
+    drawViewer(analyze());
+    return false;
+  }
+}
+
+// ---------- viewer 3D legacy (fallback) ----------
+const view = { yaw: -0.6, pitch: 0.42, zoom: 1, dragging: false, lx: 0, ly: 0, particles: [] };
+function project(p, w, h) {
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  let [x, y, z] = p;
+  [x, z] = [x * cy - z * sy, x * sy + z * cy];
+  [y, z] = [y * cp - z * sp, y * sp + z * cp];
+  const s = Math.min(w, h) * 0.92 * view.zoom / (1 + z * 0.0016);
+  return [w / 2 + x * s / 300, h / 2 - y * s / 300, z];
+}
+function boxFaces(cx, cy, cz, dx, dy, dz, color, label) {
+  const x0 = cx - dx / 2, x1 = cx + dx / 2, y0 = cy - dy / 2, y1 = cy + dy / 2, z0 = cz - dz / 2, z1 = cz + dz / 2;
+  const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  const faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]];
+  const shades = [0.55, 1, 0.75, 0.9, 0.82, 0.62];
+  return faces.map((f, i) => ({ pts: f.map((j) => v[j]), color, shade: shades[i], label: i === 1 ? label : null }));
+}
+function shadeColor(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.min(255, (n >> 16) * f), g = Math.min(255, ((n >> 8) & 255) * f), b = Math.min(255, (n & 255) * f);
+  return `rgb(${r | 0},${g | 0},${b | 0})`;
+}
+function sceneBoxes(a) {
+  const ex = state.exploded / 100 * 90;
+  const boxes = [];
+  const kase = a.kase || { grilles: {} };
+  // telaio case: pannelli (griglie solo se reali)
+  boxes.push(...boxFaces(0, 0, -95 - ex, 210, 440, 6, '#161c25', kase.name || 'case')); // fondo
+  boxes.push(...boxFaces(0, -222, 0, 210, 6, 200, '#11161f')); // base
+  boxes.push(...boxFaces(0, 222 + ex * 0.4, 0, 210, 6, 200, kase.grilles && kase.grilles.top ? '#1d2733' : '#11161f'));
+  boxes.push(...boxFaces(108 + ex, 0, 0, 5, 440, 200, kase.grilles && kase.grilles.front ? '#1d2733' : '#18202b')); // frontale
+  boxes.push(...boxFaces(-108 - ex, 0, 0, 5, 440, 200, kase.grilles && kase.grilles.rear ? '#1d2733' : '#11161f')); // posteriore
+  // scheda madre
+  boxes.push(...boxFaces(-20, 10, -86, 300, 330, 6, '#1b2a3a', a.mobo ? a.mobo.name : ''));
+  // RAM
+  const sticks = Math.min(8, a.ramSticks || 2);
+  for (let i = 0; i < sticks; i++) {
+    boxes.push(...boxFaces(58 + i * 16, 120, -70 + ex * 0.5, 8, 150, 34, i % 2 ? '#27364a' : '#31455e'));
+  }
+  // dissipatore CPU
+  if (a.cooler && a.cooler.type === 'aio') {
+    boxes.push(...boxFaces(-30, 95, -72, 70, 70, 26, '#222b38', a.cooler.name));
+    boxes.push(...boxFaces(0, 205 + ex * 0.3, -40, Math.min(360, a.cooler.radiator || 240) * 0.8, 26, 120, '#1a222e'));
+  } else {
+    boxes.push(...boxFaces(-30, 95, -45 + ex * 0.4, 95, 150, 80, '#2a3442', a.cooler ? a.cooler.name : ''));
+  }
+  // GPU orizzontale / verticale
+  const gpuLen = a.gpu ? a.gpu.length * 0.82 : 240;
+  if (state.mount === 'vertical') {
+    boxes.push(...boxFaces(-5, -55, 38 + ex * 0.7, gpuLen, 125, 42, '#3a2b4d', a.gpu ? a.gpu.name : 'GPU'));
+    boxes.push(...boxFaces(-5, -128, 10, gpuLen * 0.7, 10, 60, '#222b38')); // riser/supporto
+  } else {
+    boxes.push(...boxFaces(-5, -38, -30 + ex * 0.5, gpuLen, 42, 128, '#3a2b4d', a.gpu ? a.gpu.name : 'GPU'));
+  }
+  // alimentatore
+  boxes.push(...boxFaces(-30, -185, -30, 170, 72, 150, '#1c242f', a.psu ? a.psu.name : ''));
+  // storage
+  a.storages.slice(0, 3).forEach((d, i) => {
+    if (d.type === 'nvme') boxes.push(...boxFaces(20, 20 - i * 26, -80, 80, 8, 22, '#14532d'));
+    else boxes.push(...boxFaces(72, -150 + i * 30, 30, 70, 24, 100, '#243040'));
+  });
+  return boxes;
+}
+function fanCircles(a) {
+  const circles = [];
+  const posMap = {
+    front: (i, n) => [104, -140 + i * (280 / Math.max(1, n - 1 || 1)), 0, 'x'],
+    rear: (i) => [-104, 130 - i * 130, 0, 'x'],
+    top: (i, n) => [-90 + i * (180 / Math.max(1, n - 1 || 1)), 216, 0, 'y'],
+    bottom: (i, n) => [-90 + i * (180 / Math.max(1, n - 1 || 1)), -216, 0, 'y'],
+    side: (i, n) => [-60 + i * (120 / Math.max(1, n - 1 || 1)), 40, -88, 'z'],
+  };
+  for (const g of state.fanGroups) {
+    const f = byId('fans', g.fanId); if (!f) continue;
+    for (let i = 0; i < g.qty; i++) {
+      const [x, y, z, axis] = posMap[g.position](i, g.qty);
+      circles.push({ x, y, z, r: f.size * 0.42, axis, dir: g.direction, cfm: f.cfm });
+    }
+  }
+  // ventole GPU
+  const n = a.gpu ? a.gpu.fans : 2;
+  for (let i = 0; i < n; i++) {
+    if (state.mount === 'vertical') circles.push({ x: -70 + i * 70, y: -55, z: 62, r: 34, axis: 'z', dir: 'gpu', cfm: 40 });
+    else circles.push({ x: -70 + i * 70, y: -62, z: -30, r: 34, axis: 'y', dir: 'gpu', cfm: 40 });
+  }
+  return circles;
+}
+function drawScene(ctx, w, h, a) {
+  ctx.clearRect(0, 0, w, h);
+  const grad = ctx.createRadialGradient(w / 2, h * 0.35, 60, w / 2, h / 2, w * 0.7);
+  grad.addColorStop(0, '#14202c'); grad.addColorStop(1, '#080b0f');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+  const faces = sceneBoxes(a).map((f) => {
+    const pts = f.pts.map((p) => project(p, w, h));
+    return { ...f, pts, depth: pts.reduce((s, p) => s + p[2], 0) / pts.length };
+  }).sort((p, q) => q.depth - p.depth);
+
+  for (const f of faces) {
+    ctx.beginPath();
+    f.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fillStyle = shadeColor(f.color, f.shade);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.stroke();
+    if (f.label) {
+      const cx = f.pts.reduce((s, p) => s + p[0], 0) / 4, cy = f.pts.reduce((s, p) => s + p[1], 0) / 4;
+      ctx.fillStyle = 'rgba(242,245,247,.85)'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(String(f.label).slice(0, 34), cx, cy);
+    }
+  }
+  // ventole: anelli + pale
+  const time = performance.now() / 90;
+  for (const c of fanCircles(a)) {
+    const [cx, cy] = project([c.x, c.y, c.z], w, h);
+    const r = c.r * Math.min(w, h) * 0.92 * view.zoom / 300;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = c.dir === 'intake' ? 'rgba(34,211,238,.9)' : c.dir === 'exhaust' ? 'rgba(245,158,11,.9)' : 'rgba(182,240,156,.9)';
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.28, 0, Math.PI * 2); ctx.fillStyle = 'rgba(20,26,34,.9)'; ctx.fill();
+    for (let b = 0; b < 7; b++) {
+      const ang = time + b * Math.PI * 2 / 7;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.quadraticCurveTo(cx + Math.cos(ang + 0.5) * r * 0.6, cy + Math.sin(ang + 0.5) * r * 0.6,
+        cx + Math.cos(ang) * r * 0.92, cy + Math.sin(ang) * r * 0.92);
+      ctx.strokeStyle = 'rgba(220,230,240,.35)'; ctx.lineWidth = Math.max(2, r * 0.16); ctx.stroke();
+    }
+  }
+  if (state.airflow) drawAirflow(ctx, w, h, a);
+  if (a.errors.length) {
+    ctx.fillStyle = 'rgba(255,122,122,.95)'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(t('incompatible'), w / 2, 36);
+  }
+}
+let viewerVisible = true, viewerObs = null;
+function ensureViewerCanvas() {
+  let canvas = $('#viewer');
+  if (canvas) return canvas;
+  const host = document.getElementById('viewer3d');
+  if (!host) return null;
+  canvas = document.createElement('canvas');
+  canvas.id = 'viewer'; canvas.width = 960; canvas.height = 600;
+  canvas.style.width = '100%'; canvas.style.height = '100%';
+  canvas.setAttribute('aria-label', 'anteprima 3d della build (canvas)');
+  host.appendChild(canvas);
+  bindViewerCanvas(canvas);
+  if ('IntersectionObserver' in window && !viewerObs) {
+    viewerObs = new IntersectionObserver((en) => { viewerVisible = en[0].isIntersecting; }, { threshold: 0.05 });
+    viewerObs.observe(host);
+  }
+  return canvas;
+}
+function bindViewerCanvas(canvas) {
+  if (canvas.dataset.bound) return;
+  canvas.dataset.bound = '1';
+  canvas.addEventListener('pointerdown', (e) => {
+    view.dragging = true; view.lx = e.clientX; view.ly = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ok */ }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!view.dragging) return;
+    view.yaw += (e.clientX - view.lx) * 0.008;
+    view.pitch = Math.max(-1.2, Math.min(1.2, view.pitch + (e.clientY - view.ly) * 0.006));
+    view.lx = e.clientX; view.ly = e.clientY;
+    drawViewer(analyze());
+  });
+  const end = () => { view.dragging = false; };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    view.zoom = Math.max(0.5, Math.min(2.4, view.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+    drawViewer(analyze());
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => {
+    view.yaw = -0.6; view.pitch = 0.42; view.zoom = 1;
+    drawViewer(analyze()); toast('vista 3d reimpostata');
+  });
+}
+function drawViewer(a) {
+  if (pc3dMounted) { sync3dSoon(); return; }
+  const canvas = ensureViewerCanvas(); if (!canvas) return;
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  drawScene(ctx, canvas.width, canvas.height, a || analyze());
+  startViewerLoop();
+}
+function drawAirflow(ctx, w, h, a) {
+  if (!view.particles.length) {
+    for (let i = 0; i < 260; i++) view.particles.push({ x: 150, y: -180 + Math.random() * 360, z: -60 + Math.random() * 120, s: 0.6 + Math.random() });
+  }
+  const speed = 1 + (a.intakeCfm + a.exhaustCfm) / 160;
+  for (const p of view.particles) {
+    p.x -= 2.2 * speed * p.s;
+    p.y += Math.sin((p.x + p.z) / 40) * 0.7 + (p.x < -40 ? 1.1 : 0); // l'aria calda sale verso l'uscita
+    if (p.x < -190) { p.x = 150; p.y = -180 + Math.random() * 360; p.z = -60 + Math.random() * 120; }
+    const hot = p.x < 10;
+    const [sx, sy] = project([p.x, p.y, p.z], w, h);
+    const [tx, ty] = project([p.x + 16 * p.s, p.y, p.z], w, h);
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(sx, sy);
+    ctx.strokeStyle = hot ? 'rgba(245,158,11,.75)' : 'rgba(34,211,238,.8)';
+    ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+let rafId = null;
+function startViewerLoop() {
+  if (rafId || pc3dMounted || FX_REDUCED) return;
+  const loop = () => {
+    rafId = null;
+    if (pc3dMounted) return;
+    if (viewerVisible && !document.hidden) {
+      if (!view.dragging) view.yaw += state.airflow ? 0.0035 : 0.0016;
+      const canvas = $('#viewer');
+      if (canvas) { const ctx = canvas.getContext('2d'); if (ctx) drawScene(ctx, canvas.width, canvas.height, analyze()); }
+    }
+    rafId = requestAnimationFrame(loop);
+  };
+  rafId = requestAnimationFrame(loop);
+}
+function stopViewerLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+function animateViewer() { startViewerLoop(); }
+
+// ---------- API (mai eccezioni: in anteprima si passa al demo locale) ----------
+// api() non lancia mai: rete assente / server statico / risposta non-JSON
+// diventano { status:0|404.., unavailable:true } e i tasti usano il
+// fallback locale invece di restare muti.
+async function api(path, opts = {}) {
+  if (location.protocol === 'file:' || /(^|\.)github\.io$/.test(location.hostname)) {
+    return { status: 0, data: {}, unavailable: true };
+  }
+  try {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+    const r = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', ...opts,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: ctrl ? ctrl.signal : undefined,
+    }).finally(() => { if (timer) clearTimeout(timer); });
+    const text = await r.text().catch(() => '');
+    let data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
+    const unavailable = [404, 405, 501].includes(r.status) || (text && !text.trim().startsWith('{'));
+    return { status: r.status, data, unavailable: !!unavailable };
+  } catch (e) {
+    return { status: 0, data: {}, unavailable: true };
+  }
+}
+
+// --- account demo locale (solo questo browser, dichiarato in UI) ---
+const demoHash = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return 'h' + (h >>> 0).toString(36); };
+function demoUsers() { try { return JSON.parse(store.get('ratio_demo_users') || '{}'); } catch (e) { return {}; } }
+function demoSaveUsers(u) { store.set('ratio_demo_users', JSON.stringify(u)); }
+function demoSessionEmail() { return store.get('ratio_demo_session') || null; }
+function demoSetSession(email) {
+  if (email) store.set('ratio_demo_session', email); else store.remove('ratio_demo_session');
+}
+function demoUser(email) {
+  const u = demoUsers()[email];
+  return u ? { email, pro: !!u.pro, plan: u.plan || 'demo', demo: true } : null;
+}
+function demoRegister(email, password) {
+  const users = demoUsers();
+  if (users[email]) return { ok: false, msg: 'account demo già esistente: accedi con la stessa email' };
+  users[email] = { pass: demoHash(password), pro: false, builds: [] };
+  demoSaveUsers(users); demoSetSession(email);
+  return { ok: true };
+}
+function demoLogin(email, password) {
+  const u = demoUsers()[email];
+  if (!u) return { ok: false, msg: 'nessun account demo con questa email: registrati prima (demo locale)' };
+  if (u.pass !== demoHash(password)) return { ok: false, msg: 'password demo non corretta' };
+  demoSetSession(email);
+  return { ok: true };
+}
+function ensureDemoBanner() {
+  const panel = $('#accountPanel');
+  if (!panel || document.getElementById('ratioDemoBanner')) return;
+  const div = document.createElement('div');
+  div.className = 'ratio-demo-banner'; div.id = 'ratioDemoBanner';
+  div.innerHTML = `<span><b>anteprima locale:</b> se il server account non risponde, registrazione,
+    accesso, recupero password e build salvate funzionano in <b>demo su questo browser</b>
+    (niente email reali, niente sincronizzazione).</span>`;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'pill small'; btn.textContent = 'entra con account demo';
+  btn.addEventListener('click', () => {
+    const email = 'demo@ratio.local';
+    const users = demoUsers();
+    if (!users[email]) { users[email] = { pass: demoHash('demo-ratio'), pro: false, builds: [] }; demoSaveUsers(users); }
+    demoSetSession(email);
+    state.user = demoUser(email);
+    renderAccount();
+    notice($('#authNotice'), 'account demo locale attivo: salva una build qui sotto');
+    const name = $('#buildName'); if (name) name.focus();
+  });
+  div.appendChild(btn);
+  const forms = $('#authForms');
+  panel.insertBefore(div, forms || null);
+}
+function renderAccount() {
+  ensureDemoBanner();
+  $('#authForms').hidden = !!state.user;
+  $('#accountArea').hidden = !state.user;
+  if (state.user) {
+    $('#accountEmail').textContent = state.user.email + (state.user.demo ? ' · demo locale' : '');
+    $('#accountPro').textContent = (state.pro || state.user.pro)
+      ? t('proActive') + (state.user.plan ? ' (' + state.user.plan + ')' : '')
+      : t('proInactive');
+    loadBuilds();
+  }
+  refreshProUi();
+}
+function refreshProUi() {
+  const lock = $('#viewerLock'); if (lock) lock.hidden = state.pro;
+  const btn = $('#proBtn'); if (btn) btn.textContent = state.pro ? t('proActive') : t('proInactive');
+  store.set('ratio_pro', state.pro ? '1' : '0');
+  if (state.pro) sync3dSoon(); else drawViewer(analyze());
+}
+async function refreshMe() {
+  // prima il demo locale (esito immediato), poi il server se risponde
+  const demoEmail = demoSessionEmail();
+  if (demoEmail && demoUser(demoEmail)) state.user = demoUser(demoEmail);
+  renderAccount();
+  const { data, unavailable } = await api('api/me');
+  if (!unavailable && data && 'user' in data) {
+    if (data.user) { state.user = data.user; if (data.user.pro) state.pro = true; }
+    else if (!state.user || !state.user.demo) state.user = null;
+    renderAccount();
+  }
+}
+async function loadBuilds() {
+  const list = $('#buildList'); if (!list) return;
+  list.innerHTML = '';
+  const render = (builds) => {
+    list.innerHTML = '';
+    if (!builds.length) { list.innerHTML = `<li>${t('noBuilds')} — salva la build attuale qui sopra</li>`; return; }
+    for (const b of builds) {
+      const li = document.createElement('li');
+      li.innerHTML = `<b>${esc(b.name)}</b><span class="muted">${new Date(b.updatedAt).toLocaleString()}</span>`;
+      const open = document.createElement('button'); open.type = 'button'; open.className = 'pill small'; open.textContent = 'apri ↗';
+      open.addEventListener('click', () => {
+        applyBuild(b.data);
+        notice($('#buildNotice'), `build “${b.name}” caricata ✓`);
+        const v = document.getElementById('verdetto'); if (v) v.scrollIntoView({ behavior: 'smooth' });
+      });
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'pill small danger'; del.textContent = t('remove');
+      del.addEventListener('click', async () => {
+        if (state.user && state.user.demo) {
+          const users = demoUsers(); const u = users[state.user.email];
+          if (u) { u.builds = (u.builds || []).filter((x) => x.id !== b.id); demoSaveUsers(users); }
+        } else {
+          const r = await api('api/builds/' + b.id, { method: 'DELETE' });
+          if (r.unavailable) { notice($('#buildNotice'), 'server non raggiungibile: build non eliminata', 'warn'); return; }
+        }
+        toast(`build “${b.name}” eliminata`);
+        loadBuilds();
+      });
+      li.append(open, del); list.appendChild(li); addReveal(li);
+    }
+    observeReveals(list);
+  };
+  if (state.user && state.user.demo) {
+    const u = demoUsers()[state.user.email];
+    render((u && u.builds) || []);
+    return;
+  }
+  const { status, data, unavailable } = await api('api/builds');
+  if (unavailable) { list.innerHTML = '<li>server build non raggiungibile in anteprima: usa l’account demo locale qui sopra</li>'; return; }
+  if (status === 403) { list.innerHTML = `<li>${t('exportProOnly')}</li>`; return; }
+  render(data.builds || []);
+}
+function currentBuildData() {
+  return { sel: state.sel, extras: state.extras, mount: state.mount, fanGroups: state.fanGroups, wear: state.wear, game: $('#gameSelect').value };
+}
+function applyBuild(d) {
+  if (!d) return;
+  state.sel = { ...state.sel, ...(d.sel || {}) };
+  state.extras = d.extras || {};
+  state.mount = d.mount || 'horizontal';
+  state.fanGroups = d.fanGroups || state.fanGroups;
+  state.wear = d.wear || {};
+  $$('#mountSeg button').forEach((b) => b.classList.toggle('active', b.dataset.mount === state.mount));
+  buildPickers(); buildFanConfig();
+  if (d.game) $('#gameSelect').value = d.game;
+  update();
+}
+
+
+// ---------- export fallback (three.js assente: file veri dal canvas) ----------
+// GLB minimo valido dalle stesse scatole della scena canvas.
+function buildGlbBlob(a) {
+  const faces = sceneBoxes(a);
+  const pos = [], nor = [], col = [], idx = [];
+  const hexRgb = (hex, f) => {
+    const n = parseInt(hex.slice(1), 16);
+    return [Math.min(1, (n >> 16) / 255 * f), Math.min(1, ((n >> 8) & 255) / 255 * f), Math.min(1, (n & 255) / 255 * f)];
+  };
+  for (const f of faces) {
+    const base = pos.length / 3;
+    const [p0, p1, p2] = f.pts;
+    const u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+    const v = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+    let nrm = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const len = Math.hypot(...nrm) || 1; nrm = nrm.map((x) => x / len);
+    const c = hexRgb(f.color, f.shade);
+    for (const pt of f.pts) {
+      pos.push(pt[0] * 0.01, pt[1] * 0.01, pt[2] * 0.01);
+      nor.push(...nrm); col.push(...c);
+    }
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const posArr = new Float32Array(pos), norArr = new Float32Array(nor),
+    colArr = new Float32Array(col), idxArr = new Uint32Array(idx);
+  const bin = new Uint8Array(posArr.byteLength + norArr.byteLength + colArr.byteLength + idxArr.byteLength);
+  let off = 0;
+  for (const arr of [posArr, norArr, colArr, idxArr]) {
+    bin.set(new Uint8Array(arr.buffer), off); off += arr.byteLength;
+  }
+  const min = [0, 1, 2].map((i) => Math.min(...pos.filter((_, j) => j % 3 === i)));
+  const max = [0, 1, 2].map((i) => Math.max(...pos.filter((_, j) => j % 3 === i)));
+  const gltf = {
+    asset: { version: '2.0', generator: 'ratio. canvas fallback' },
+    scene: 0, scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0, name: 'ratio-pc' }],
+    meshes: [{ name: 'ratio-pc', primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, indices: 3, material: 0 }] }],
+    materials: [{ pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: 0.1, roughnessFactor: 0.8 } }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: posArr.length / 3, type: 'VEC3', min, max },
+      { bufferView: 1, componentType: 5126, count: norArr.length / 3, type: 'VEC3' },
+      { bufferView: 2, componentType: 5126, count: colArr.length / 3, type: 'VEC3' },
+      { bufferView: 3, componentType: 5125, count: idxArr.length, type: 'SCALAR' },
+    ],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: posArr.byteLength },
+      { buffer: 0, byteOffset: posArr.byteLength, byteLength: norArr.byteLength },
+      { buffer: 0, byteOffset: posArr.byteLength + norArr.byteLength, byteLength: colArr.byteLength },
+      { buffer: 0, byteOffset: posArr.byteLength + norArr.byteLength + colArr.byteLength, byteLength: idxArr.byteLength },
+    ],
+    buffers: [{ byteLength: bin.byteLength }],
+  };
+  const jsonBytes = new TextEncoder().encode(JSON.stringify(gltf));
+  const pad4 = (n) => (4 - (n % 4)) % 4;
+  const total = 12 + 8 + jsonBytes.length + pad4(jsonBytes.length) + 8 + bin.length + pad4(bin.length);
+  const out = new DataView(new ArrayBuffer(total));
+  const bytes = new Uint8Array(out.buffer);
+  out.setUint32(0, 0x46546C67, true); out.setUint32(4, 2, true); out.setUint32(8, total, true);
+  let o = 12;
+  out.setUint32(o, jsonBytes.length + pad4(jsonBytes.length), true); out.setUint32(o + 4, 0x4E4F534A, true); o += 8;
+  bytes.set(jsonBytes, o); bytes.fill(0x20, o + jsonBytes.length, o + jsonBytes.length + pad4(jsonBytes.length));
+  o += jsonBytes.length + pad4(jsonBytes.length);
+  out.setUint32(o, bin.length + pad4(bin.length), true); out.setUint32(o + 4, 0x004E4942, true); o += 8;
+  bytes.set(bin, o);
+  return new Blob([bytes], { type: 'model/gltf-binary' });
+}
+// USDZ: zip "stored" con USDA (cubi colorati) — apribile in AR su iOS.
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const chunks = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+    // allinea i dati a 64 byte (requisito USDZ) con extra field
+    const headerLen = 30 + name.length;
+    const pad = (64 - ((offset + headerLen + 4) % 64)) % 64;
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true);
+    local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true);
+    local.setUint16(26, name.length, true); local.setUint16(28, pad + 4, true);
+    const extra = new Uint8Array(pad + 4);
+    new DataView(extra.buffer).setUint16(0, 0x1986, true);
+    new DataView(extra.buffer).setUint16(2, pad, true);
+    chunks.push(new Uint8Array(local.buffer), name, extra, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint32(16, crc, true); cen.setUint32(20, data.length, true); cen.setUint32(24, data.length, true);
+    cen.setUint16(28, name.length, true); cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), name);
+    offset += 30 + name.length + extra.length + data.length;
+  }
+  const centralSize = central.reduce((n, c) => n + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], { type: 'model/vnd.usdz+zip' });
+}
+function buildUsdzBlob(a) {
+  const cube = (name, tx, ty, tz, sx, sy, sz, color) => `
+    def Cube "${name}" {
+        double size = 1
+        color3f[] primvars:displayColor = [(${color})]
+        double3 xformOp:translate = (${tx}, ${ty}, ${tz})
+        float3 xformOp:scale = (${sx}, ${sy}, ${sz})
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+    }`;
+  const gpu = state.mount === 'vertical'
+    ? cube('gpu', 0, 0.55, 0.38, 2.6, 1.25, 0.42, '0.35, 0.2, 0.55')
+    : cube('gpu', 0, 0.72, -0.3, 2.6, 0.42, 1.28, '0.35, 0.2, 0.55');
+  const usda = `#usda 1.0
+(
+    defaultPrim = "ratioPC"
+    metersPerUnit = 0.1
+    upAxis = "Y"
+)
+def Xform "ratioPC" {
+${cube('case', 0, 1.1, -0.95, 2.1, 4.4, 0.08, '0.09, 0.11, 0.15')}
+${cube('motherboard', -0.2, 1.2, -0.86, 3.0, 3.3, 0.06, '0.11, 0.2, 0.3')}
+${cube('cooler', -0.3, 2.05, -0.45, 0.95, 1.5, 0.8, '0.2, 0.25, 0.32')}
+${gpu}
+${cube('psu', -0.3, 0.25, -0.3, 1.7, 0.72, 1.5, '0.12, 0.15, 0.19')}
+${cube('ram', 0.7, 2.3, -0.7, 0.5, 1.5, 0.34, '0.15, 0.85, 0.65')}
+}
+`;
+  return zipStore([{ name: 'ratio-pc.usda', data: new TextEncoder().encode(usda) }]);
+}
+// GIF89a minimo: palette fissa 3-3-2 + LZW.
+function encodeGif(frames, w, h, delayCs) {
+  const out = [];
+  const push = (...b) => out.push(...b);
+  const push16 = (v) => push(v & 255, (v >> 8) & 255);
+  push(...new TextEncoder().encode('GIF89a'));
+  push16(w); push16(h); push(0xF7, 0, 0);
+  for (let i = 0; i < 256; i++) {
+    push(((i >> 5) & 7) * 36, ((i >> 2) & 7) * 36, (i & 3) * 85);
+  }
+  push(0x21, 0xFF, 11, ...new TextEncoder().encode('NETSCAPE2.0'), 3, 1, 0, 0, 0);
+  for (const frame of frames) {
+    push(0x21, 0xF9, 4, 0); push16(delayCs); push(0, 0);
+    push(0x2C); push16(0); push16(0); push16(w); push16(h); push(0);
+    const idx = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      idx[i] = ((frame[i * 4] >> 5) << 5) | ((frame[i * 4 + 1] >> 5) << 2) | (frame[i * 4 + 2] >> 6);
+    }
+    // LZW, min code size 8
+    const bytes = [];
+    let bitBuf = 0, bitLen = 0, codeSize = 9, nextCode = 258;
+    let dict = new Map();
+    const emit = (code) => {
+      bitBuf |= code << bitLen; bitLen += codeSize;
+      while (bitLen >= 8) { bytes.push(bitBuf & 255); bitBuf >>= 8; bitLen -= 8; }
+    };
+    emit(256);
+    let prefix = idx[0];
+    for (let i = 1; i < idx.length; i++) {
+      const k = idx[i], key = prefix * 256 + k;
+      if (dict.has(key)) { prefix = dict.get(key); continue; }
+      emit(prefix);
+      if (nextCode < 4096) {
+        dict.set(key, nextCode++);
+        if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+      } else {
+        emit(256); dict = new Map(); nextCode = 258; codeSize = 9;
+      }
+      prefix = k;
+    }
+    emit(prefix); emit(257);
+    if (bitLen > 0) bytes.push(bitBuf & 255);
+    push(8);
+    for (let i = 0; i < bytes.length; i += 255) {
+      const chunk = bytes.slice(i, i + 255);
+      push(chunk.length, ...chunk);
+    }
+    push(0);
+  }
+  push(0x3B);
+  return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+}
+function renderSceneCanvas(w, h, a, zoomBoost) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('canvas 2d non disponibile');
+  const oldZoom = view.zoom;
+  view.zoom = Math.min(2.4, oldZoom * (zoomBoost || 1));
+  drawScene(ctx, w, h, a);
+  view.zoom = oldZoom;
+  return c;
+}
+async function exportFallback(kind) {
+  const a = analyze();
+  const noticeEl = $('#exportNotice');
+  if (kind === 'glb') return saveFile('ratio-pc.glb', buildGlbBlob(a), noticeEl, 'modello semplificato da anteprima canvas');
+  if (kind === 'usdz') return saveFile('ratio-pc.usdz', buildUsdzBlob(a), noticeEl, 'modello semplificato da anteprima canvas');
+  if (kind === 'wall' || kind === 'wallV') {
+    const vert = kind === 'wallV';
+    const c = renderSceneCanvas(vert ? 1080 : 1920, vert ? 1920 : 1080, a, vert ? 1.7 : 1.2);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#b6f09c'; ctx.font = `bold ${vert ? 72 : 64}px sans-serif`;
+    ctx.fillText('ratio.', 60, vert ? 140 : 110);
+    ctx.fillStyle = '#f2f5f7'; ctx.font = `${vert ? 44 : 38}px sans-serif`;
+    ctx.fillText(`${Math.round(a.fps)} fps · ${a.game.name}`, 60, vert ? 215 : 175);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    return saveFile(vert ? 'ratio-sfondo-smartphone.png' : 'ratio-sfondo-pc.png', blob, noticeEl, 'png statico da anteprima: lo sfondo animato arriva col 3D completo');
+  }
+  if (kind === 'gif') {
+    const w = 480, h = 270, frames = [], oldYaw = view.yaw, wasAirflow = state.airflow;
+    state.airflow = true;
+    for (let i = 0; i < 14; i++) {
+      view.yaw = oldYaw + i * (Math.PI * 2 / 14);
+      const c = renderSceneCanvas(w, h, a, 1.05);
+      frames.push(c.getContext('2d').getImageData(0, 0, w, h).data);
+    }
+    view.yaw = oldYaw; state.airflow = wasAirflow;
+    drawViewer(a);
+    return saveFile('ratio-pc.gif', encodeGif(frames, w, h, 9), noticeEl, 'gif da anteprima canvas');
+  }
+  return false;
+}
+
+// ---------- CSV ----------
+function parseCsv(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 3) return null;
+  const header = lines[0].split(/[,;\t]/).map((s) => s.trim().toLowerCase());
+  let col = header.findIndex((h) => /frametime|frame time|msbetweenpresents|frame_time/.test(h));
+  if (col < 0) col = header.findIndex((h) => /fps/.test(h));
+  const isFps = col >= 0 && /fps/.test(header[col]);
+  if (col < 0) col = 0;
+  const vals = [];
+  for (let i = 1; i < lines.length; i++) {
+    const parts = lines[i].split(/[,;\t]/);
+    const v = parseFloat(String(parts[col]).replace(',', '.'));
+    if (isFinite(v) && v > 0) vals.push(isFps ? 1000 / v : v);
+  }
+  if (vals.length < 10) return null;
+  vals.sort((x, y) => x - y);
+  const pct = (p) => vals[Math.min(vals.length - 1, Math.floor(vals.length * p))];
+  const avgMs = vals.reduce((s, v) => s + v, 0) / vals.length;
+  return {
+    frames: vals.length, avgFps: 1000 / avgMs,
+    p50: 1000 / pct(0.5), low1: 1000 / pct(0.99), low01: 1000 / pct(0.999),
+  };
+}
+
+// ---------- legale (8 lingue, legal.js) ----------
+function legalHtml(key){
+  const L = (window.RatioLegal || {})[state.lang] || (window.RatioLegal || {}).it || {};
+  const d = L[key];
+  if (d) return '<h3>' + d.title + '</h3>' + d.body;
+  const titles = { privacy: 'privacy', cookies: 'cookie', terms: 'termini', withdrawal: 'recesso e rimborsi' };
+  return `<h3>${titles[key] || key}</h3>
+    <p>testo legale completo non caricato in questa anteprima file singolo.</p>
+    <p>in sintesi: ratio. usa solo cookie tecnici (sessione e preferenze), le build e
+    l’account demo restano in questo browser, Pro è un contenuto digitale fruibile subito
+    dopo l’attivazione (nessun rimborso volontario, fermi i diritti inderogabili di legge
+    e le regole Gumroad). versione ufficiale su <b>ratiopc.it</b>.</p>`;
+}
+
+// ---------- avvio ----------
+let initDone = false;
+function goPro(msg) {
+  const pro = document.getElementById('pro');
+  if (pro) { pro.scrollIntoView({ behavior: 'smooth' }); pulseTarget(pro); }
+  toast(msg || (state.pro ? 'ratio. Pro è già attivo ✓' : 'ratio. Pro: lifetime €29.99 o mensile €5.99 su Gumroad, poi attiva la chiave qui sotto'));
+}
+function busy(form, on) {
+  if (!form) return;
+  $$('button[type="submit"], button:not([type])', form).forEach((b) => {
+    if (on) { b.dataset.label = b.textContent; b.disabled = true; b.textContent = '…'; }
+    else { b.disabled = false; if (b.dataset.label) b.textContent = b.dataset.label; }
+  });
+}
+function init() {
+  if (initDone) return;
+  initDone = true;
+  defaults();
+  ensureViewerCanvas();
+  ensureDemoBanner();
+  $('#heroStats').innerHTML = [
+    `${(CAT.cpus || []).length} CPU`, `${(CAT.gpus || []).length} GPU`,
+    `${(CAT.cases || []).length} case`, `${(CAT.games || []).length} giochi`,
+    `${(CAT.fans || []).length} ventole`, '8 lingue',
+  ].map((x) => `<span role="button" tabindex="0" title="vai ai componenti">${x}</span>`).join('');
+  $$('#heroStats span').forEach((el) => {
+    el.style.cursor = 'pointer';
+    const go = () => {
+      document.getElementById('componenti').scrollIntoView({ behavior: 'smooth' });
+      toast(`catalogo: ${el.textContent} — scegli i componenti qui sotto`);
+    };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+
+  $('#langSelect').addEventListener('change', (e) => {
+    state.lang = e.target.value; applyLang(); refreshProUi(); renderAccount();
+    const label = e.target.selectedOptions[0] ? e.target.selectedOptions[0].textContent : state.lang;
+    toast(window.RATIO_I18N || state.lang === 'it'
+      ? `lingua: ${label} ✓`
+      : `traduzioni non caricate in anteprima: resto in italiano (selezionato: ${label})`, window.RATIO_I18N || state.lang === 'it' ? '' : 'warn');
+  });
+  const modeToast = (mode) => toast(mode === 'basic'
+    ? 'modalità basic (lime): verdetto pulito'
+    : 'modalità advanced (ciano): laboratorio tecnico + log CSV sotto il verdetto');
+  $('#modeBasicBtn').addEventListener('click', () => { setMode('basic'); modeToast('basic'); });
+  $('#modeAdvancedBtn').addEventListener('click', () => { setMode('advanced'); modeToast('advanced'); });
+  window.addEventListener('resize', () => setMode(state.mode));
+  $$('#mountSeg button').forEach((b) => b.addEventListener('click', () => {
+    state.mount = b.dataset.mount;
+    $$('#mountSeg button').forEach((x) => {
+      x.classList.toggle('active', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    const a = update();
+    toast(state.mount === 'vertical'
+      ? `GPU verticale: pannello a ~${a.gap}mm · temp. GPU ~${a.gpuTemp}°C${a.gpuTempDelta ? ' (+' + a.gpuTempDelta + '°C)' : ''}`
+      : `GPU orizzontale: temp. GPU ~${a.gpuTemp}°C · airflow ${a.airflowScore}/100`);
+  }));
+  const scenarioLabels = { gameSelect: 'gioco', resSelect: 'risoluzione', refreshSelect: 'refresh' };
+  ['gameSelect', 'resSelect', 'refreshSelect'].forEach((id) =>
+    document.getElementById(id).addEventListener('change', (e) => {
+      const a = update();
+      const label = e.target.selectedOptions[0] ? e.target.selectedOptions[0].textContent : e.target.value;
+      toast(`${scenarioLabels[id]}: ${label} → ${Math.round(a.fps)} fps stimati`);
+    }));
+
+  $('#shareBtn').addEventListener('click', async () => {
+    const text = profileText(analyze());
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'ratio.', text });
+        notice($('#actionNotice'), 'profilo condiviso ✓');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') { toast('condivisione annullata'); return; }
+        // share fallito: si prosegue con copia/modale
+      }
+    }
+    if (await copyText(text)) { notice($('#actionNotice'), t('copied')); return; }
+    openModal({
+      title: 'condividi profilo',
+      bodyHtml: `<p>copia automatica bloccata in questa anteprima: seleziona il testo o scaricalo.</p>
+        <textarea readonly id="shareText">${esc(text)}</textarea>`,
+      actions: [
+        { label: 'chiudi' },
+        { label: 'scarica .txt', onClick: () => saveFile('ratio-profilo.txt', new Blob([text], { type: 'text/plain' }), $('#actionNotice')) },
+        { label: 'seleziona testo', accent: true, keepOpen: true, onClick: (ov) => {
+          const ta = ov.querySelector('#shareText'); ta.focus(); ta.select();
+          toast('testo selezionato: copia con Ctrl/Cmd+C');
+        } },
+      ],
+    });
+  });
+  $('#txtBtn').addEventListener('click', () =>
+    saveFile('ratio-profilo.txt', new Blob([profileText(analyze())], { type: 'text/plain' }), $('#actionNotice')));
+  $('#jsonBtn').addEventListener('click', () =>
+    saveFile('ratio-profilo.json', new Blob([JSON.stringify({ build: currentBuildData(), analysis: analyze() }, null, 2)], { type: 'application/json' }), $('#actionNotice')));
+  $('#pngBtn').addEventListener('click', async () =>
+    saveFile('ratio-card.png', await cardPng(analyze()), $('#actionNotice')));
+
+  const showCsv = (r, name) => {
+    $('#csvResult').innerHTML = r ? [
+      [t('csvFrames'), r.frames], [t('csvAvg'), r.avgFps.toFixed(1) + ' fps'],
+      ['p50', r.p50.toFixed(1) + ' fps'], [t('low1'), r.low1.toFixed(1) + ' fps'], [t('low01'), r.low01.toFixed(1) + ' fps'],
+    ].map(([k, v]) => `<div class="diag"><span>${k}</span><b>${v}</b></div>`).join('')
+      : `<div class="diag"><span>CSV non riconosciuto: serve una colonna frametime/fps con almeno 10 frame</span></div>`;
+    toast(r ? `log ${name}: ${r.frames} frame · media ${r.avgFps.toFixed(1)} fps · 1% low ${r.low1.toFixed(1)}`
+            : 'CSV non riconosciuto: controlla la colonna frametime/fps', r ? '' : 'warn');
+  };
+  const readCsvFile = async (f) => {
+    if (!f) return;
+    try { showCsv(parseCsv(await f.text()), f.name); }
+    catch (e) { showCsv(null, f.name); }
+  };
+  $('#csvInput').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    e.target.value = ''; // stesso file riselezionabile
+    if (f) toast(`leggo ${f.name}…`);
+    readCsvFile(f);
+  });
+  const csvDrop = document.querySelector('.csv-drop');
+  if (csvDrop) {
+    const sample = document.createElement('button');
+    sample.type = 'button'; sample.className = 'pill small'; sample.style.marginTop = '.7rem';
+    sample.textContent = 'prova con un log di esempio';
+    sample.addEventListener('click', () => {
+      let csv = 'FrameTime\n';
+      for (let i = 0; i < 600; i++) csv += (6.9 + Math.sin(i / 23) * 1.4 + (i % 97 === 0 ? 9 : 0)).toFixed(3) + '\n';
+      showCsv(parseCsv(csv), 'esempio');
+    });
+    csvDrop.appendChild(document.createElement('br'));
+    csvDrop.appendChild(sample);
+    ['dragenter', 'dragover'].forEach((ev) => csvDrop.addEventListener(ev, (e) => { e.preventDefault(); csvDrop.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach((ev) => csvDrop.addEventListener(ev, (e) => { e.preventDefault(); csvDrop.classList.remove('drag'); }));
+    csvDrop.addEventListener('drop', (e) => readCsvFile(e.dataTransfer && e.dataTransfer.files[0]));
+  }
+
+  // viewer: canvas fallback già collegato da ensureViewerCanvas()
+  let airflowProToastAt = 0;
+  $('#airflowBtn').addEventListener('click', () => {
+    state.airflow = !state.airflow;
+    $('#airflowBtn').setAttribute('aria-pressed', String(state.airflow));
+    $('#airflowBtn').classList.toggle('active', state.airflow);
+    $('#airflowLegend').hidden = !state.airflow;
+    if (pc3dMounted && pc3dAvailable()) RatioPC3D.setAirflow(state.airflow);
+    else { drawViewer(analyze()); startViewerLoop(); }
+    if (!state.pro && Date.now() - airflowProToastAt > 8000) {
+      airflowProToastAt = Date.now();
+      toast(`airflow ${state.airflow ? 'on' : 'off'} in anteprima canvas — il 3D completo è ratio. Pro`, 'warn');
+    } else {
+      const a = analyze();
+      toast(`airflow ${state.airflow ? 'on' : 'off'} · intake ${a.intakeCfm} / exhaust ${a.exhaustCfm} CFM`);
+    }
+  });
+  $('#explodedRange').addEventListener('input', (e) => {
+    state.exploded = Number(e.target.value);
+    $('#explodedVal').textContent = state.exploded + '%';
+    if (pc3dMounted && pc3dAvailable()) RatioPC3D.setExploded(state.exploded);
+    else drawViewer(analyze());
+  });
+  $('#explodedRange').addEventListener('change', () =>
+    toast(`vista esplosa ${state.exploded}%${state.pro ? '' : ' (anteprima canvas — 3D completo con Pro)'}`));
+  $('#fullscreenBtn').addEventListener('click', async () => {
+    const wrap = $('#viewerWrap');
+    try {
+      if (pc3dMounted && pc3dAvailable()) {
+        await RatioPC3D.toggleFullscreen();
+        toast(document.fullscreenElement ? 'schermo intero on' : 'schermo intero: trascina per ruotare');
+        return;
+      }
+      if (document.fullscreenElement) { await document.exitFullscreen(); toast('schermo intero off'); return; }
+      if (!wrap.requestFullscreen) throw new Error('fullscreen non supportato');
+      await wrap.requestFullscreen();
+      toast('schermo intero on — trascina per ruotare, doppio clic per reimpostare');
+    } catch (e) {
+      // fallback: espandi il viewer nella pagina
+      const big = wrap.dataset.big === '1';
+      wrap.dataset.big = big ? '' : '1';
+      wrap.style.height = big ? '' : '92vh';
+      wrap.scrollIntoView({ behavior: 'smooth' });
+      toast(big ? 'viewer a dimensione normale' : 'schermo intero bloccato in anteprima: viewer espanso nella pagina', 'warn');
+    }
+  });
+  $('#unlockBtn').addEventListener('click', () => goPro());
+  $('#proBtn').addEventListener('click', () => {
+    if (state.pro) {
+      document.getElementById('pc3d').scrollIntoView({ behavior: 'smooth' });
+      toast('ratio. Pro attivo ✓ — pc 3d ed export sbloccati');
+    } else goPro();
+  });
+
+  const exportRun = async (kind, btn, fn) => {
+    if (!state.pro) {
+      notice($('#exportNotice'), t('exportProOnly'), 'warn');
+      openModal({
+        title: 'export 3d · ratio. Pro',
+        bodyHtml: `<p>glb, usdz, sfondi animati e gif sono funzioni Pro. intanto puoi
+          scaricare subito la card png o il profilo della build, gratis.</p>`,
+        actions: [
+          { label: 'card png gratis', onClick: async () => saveFile('ratio-card.png', await cardPng(analyze()), $('#actionNotice')) },
+          { label: 'profilo .txt gratis', onClick: () => saveFile('ratio-profilo.txt', new Blob([profileText(analyze())], { type: 'text/plain' }), $('#actionNotice')) },
+          { label: 'lifetime €29.99', href: 'https://angelini4.gumroad.com/l/ratio-pro-lifetime', target: '_blank' },
+          { label: 'mensile €5.99', accent: true, href: 'https://angelini4.gumroad.com/l/ratio-pro-mensile', target: '_blank' },
+        ],
+      });
+      return;
+    }
+    if (btn) btn.disabled = true;
+    notice($('#exportNotice'), 'preparo il file…');
+    try {
+      pc3dFailedAt = 0; // tentativo esplicito: riprova three.js
+      const mounted = pc3dAvailable() ? await sync3d() : false;
+      if (mounted) {
+        await fn();
+        notice($('#exportNotice'), `${t('saved')} ✓`);
+      } else {
+        await exportFallback(kind);
+      }
+    } catch (e) {
+      try { await exportFallback(kind); }
+      catch (e2) { notice($('#exportNotice'), t('errorGeneric'), 'bad'); }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+  $('#glbBtn').addEventListener('click', (e) => exportRun('glb', e.currentTarget, () => RatioPC3D.exportGLB()));
+  $('#usdzBtn').addEventListener('click', (e) => exportRun('usdz', e.currentTarget, () => RatioPC3D.exportUSDZ()));
+  $('#wallBtn').addEventListener('click', (e) => exportRun('wall', e.currentTarget, () => RatioPC3D.exportWallpaper('horizontal')));
+  $('#wallVBtn').addEventListener('click', (e) => exportRun('wallV', e.currentTarget, () => RatioPC3D.exportWallpaper('vertical')));
+  $('#gifBtn').addEventListener('click', (e) => exportRun('gif', e.currentTarget, () => RatioPC3D.exportGIF()));
+
+  // licenza
+  $('#licenseForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#licenseKey');
+    const key = input.value.trim();
+    if (!key) { shake(input); input.focus(); notice($('#licenseNotice'), 'incolla prima la chiave licenza Gumroad', 'warn'); return; }
+    busy(e.target, true);
+    const { status, data, unavailable } = await api('api/pro/activate', { method: 'POST', body: { licenseKey: key, deviceId } });
+    busy(e.target, false);
+    if (status === 200 && data.ok) {
+      state.pro = true; pc3dFailedAt = 0; refreshProUi(); refreshMe();
+      notice($('#licenseNotice'), t('proActive') + ' (' + (data.plan || 'pro') + ') ✓');
+      document.getElementById('pc3d').scrollIntoView({ behavior: 'smooth' });
+    } else if (unavailable) {
+      notice($('#licenseNotice'), 'server licenze non raggiungibile in questa anteprima: chiave non verificabile qui', 'warn');
+      openModal({
+        title: 'attivazione Pro',
+        bodyHtml: `<p>in questa anteprima file singolo il server che verifica le chiavi Gumroad
+          non risponde, quindi non posso attivare Pro da qui (e nessuna chiave falsa lo sblocca).
+          sul sito ufficiale <b>ratiopc.it</b> la stessa chiave si attiva subito.</p>`,
+        actions: [
+          { label: 'chiudi' },
+          { label: 'lifetime €29.99', href: 'https://angelini4.gumroad.com/l/ratio-pro-lifetime', target: '_blank' },
+          { label: 'mensile €5.99', accent: true, href: 'https://angelini4.gumroad.com/l/ratio-pro-mensile', target: '_blank' },
+        ],
+      });
+    } else {
+      shake(input);
+      notice($('#licenseNotice'), t('invalidKey') + ' — controlla di averla copiata intera da Gumroad', 'bad');
+    }
+  });
+
+  // account (server vero, con demo locale se il server non risponde)
+  $('#accountBtn').addEventListener('click', () => {
+    const p = $('#accountPanel'); p.hidden = !p.hidden;
+    $('#accountBtn').setAttribute('aria-expanded', String(!p.hidden));
+    if (!p.hidden) {
+      p.classList.add('in-view');
+      ensureDemoBanner();
+      p.scrollIntoView({ behavior: 'smooth' });
+      toast(state.user ? `account: ${state.user.email}${state.user.demo ? ' (demo locale)' : ''}` : 'account: accedi, registrati o usa la demo locale');
+    } else toast('pannello account chiuso');
+  });
+  const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const authInvalid = (form, input, msg) => { shake(form); if (input) input.focus(); notice($('#authNotice'), msg, 'warn'); };
+  $('#loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#loginEmail').value.trim().toLowerCase(), password = $('#loginPassword').value;
+    if (!validEmail(email)) return authInvalid(e.target, $('#loginEmail'), 'scrivi una email valida per accedere');
+    if (!password) return authInvalid(e.target, $('#loginPassword'), 'scrivi la password per accedere');
+    busy(e.target, true);
+    const { status, unavailable } = await api('api/login', { method: 'POST', body: { email, password, deviceId } });
+    busy(e.target, false);
+    if (status === 200) { notice($('#authNotice'), 'accesso riuscito ✓'); refreshMe(); return; }
+    if (unavailable) {
+      const r = demoLogin(email, password);
+      if (r.ok) { state.user = demoUser(email); renderAccount(); notice($('#authNotice'), 'accesso demo locale riuscito ✓'); }
+      else { shake(e.target); notice($('#authNotice'), r.msg, 'warn'); }
+      return;
+    }
+    shake(e.target);
+    notice($('#authNotice'), 'email o password non corretti', 'bad');
+  });
+  $('#registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#regEmail').value.trim().toLowerCase(), password = $('#regPassword').value;
+    if (!validEmail(email)) return authInvalid(e.target, $('#regEmail'), 'scrivi una email valida per registrarti');
+    if (password.length < 8) return authInvalid(e.target, $('#regPassword'), 'password di almeno 8 caratteri');
+    busy(e.target, true);
+    const { status, unavailable } = await api('api/register', { method: 'POST', body: { email, password, deviceId } });
+    busy(e.target, false);
+    if (status === 201) { notice($('#authNotice'), 'account creato ✓'); refreshMe(); return; }
+    if (unavailable) {
+      const r = demoRegister(email, password);
+      if (r.ok) { state.user = demoUser(email); renderAccount(); notice($('#authNotice'), 'account demo locale creato ✓ (solo questo browser)'); }
+      else { shake(e.target); notice($('#authNotice'), r.msg, 'warn'); }
+      return;
+    }
+    shake(e.target);
+    notice($('#authNotice'), status === 409 ? 'email già registrata: accedi' : t('errorGeneric'), 'bad');
+  });
+  $('#forgotForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#forgotEmail').value.trim().toLowerCase();
+    if (!validEmail(email)) return authInvalid(e.target, $('#forgotEmail'), 'scrivi la email dell’account per il recupero');
+    busy(e.target, true);
+    const { unavailable } = await api('api/password/forgot', { method: 'POST', body: { email } });
+    busy(e.target, false);
+    $('#resetEmail').value = email;
+    if (unavailable) {
+      const users = demoUsers();
+      if (!users[email]) { notice($('#authNotice'), 'nessun account demo con questa email: registrati o usa “entra con account demo”', 'warn'); return; }
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      users[email].resetCode = code; demoSaveUsers(users);
+      $('#resetCode').value = code;
+      notice($('#authNotice'), `demo locale: il tuo codice di recupero è ${code} (già inserito qui sotto)`);
+      return;
+    }
+    notice($('#authNotice'), t('resetSent'));
+  });
+  $('#resetForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#resetEmail').value.trim().toLowerCase();
+    const code = $('#resetCode').value.trim(), newPassword = $('#resetPassword').value;
+    if (!validEmail(email)) return authInvalid(e.target, $('#resetEmail'), 'scrivi la email dell’account');
+    if (!code) return authInvalid(e.target, $('#resetCode'), 'inserisci il codice di recupero');
+    if (newPassword.length < 8) return authInvalid(e.target, $('#resetPassword'), 'nuova password di almeno 8 caratteri');
+    busy(e.target, true);
+    const { status, unavailable } = await api('api/password/reset', {
+      method: 'POST', body: { email, code, newPassword },
+    });
+    busy(e.target, false);
+    if (status === 200) { notice($('#authNotice'), 'password aggiornata ✓ ora accedi'); return; }
+    if (unavailable) {
+      const users = demoUsers(); const u = users[email];
+      if (u && u.resetCode && u.resetCode === code) {
+        u.pass = demoHash(newPassword); delete u.resetCode; demoSaveUsers(users);
+        notice($('#authNotice'), 'password demo aggiornata ✓ ora accedi con la nuova');
+      } else { shake(e.target); notice($('#authNotice'), 'codice di recupero demo non corretto: richiedilo di nuovo qui sopra', 'bad'); }
+      return;
+    }
+    shake(e.target);
+    notice($('#authNotice'), 'codice non valido o scaduto', 'bad');
+  });
+  $('#logoutBtn').addEventListener('click', async () => {
+    const wasDemo = state.user && state.user.demo;
+    if (wasDemo) demoSetSession(null);
+    else await api('api/logout', { method: 'POST' });
+    state.user = null; renderAccount();
+    notice($('#authNotice'), wasDemo ? 'uscito dall’account demo locale' : 'uscito ✓');
+  });
+  $('#deleteAccountBtn').addEventListener('click', () => {
+    openModal({
+      title: t('deleteAccount'),
+      bodyHtml: `<p>eliminare davvero l’account <b>${esc(state.user ? state.user.email : '')}</b>
+        ${state.user && state.user.demo ? '(demo locale: build salvate incluse)' : ''}? operazione irreversibile.</p>`,
+      actions: [
+        { label: 'annulla' },
+        { label: 'sì, elimina', accent: true, onClick: async () => {
+          if (state.user && state.user.demo) {
+            const users = demoUsers(); delete users[state.user.email]; demoSaveUsers(users);
+            demoSetSession(null); state.user = null; renderAccount();
+            notice($('#authNotice'), 'account demo eliminato da questo browser');
+            return;
+          }
+          const { status, unavailable } = await api('api/account', { method: 'DELETE' });
+          if (unavailable) { notice($('#buildNotice'), 'server non raggiungibile: account non eliminato', 'warn'); return; }
+          if (status < 300) { state.user = null; state.pro = false; renderAccount(); toast('account eliminato'); }
+          else notice($('#buildNotice'), t('errorGeneric'), 'bad');
+        } },
+      ],
+    });
+  });
+  $('#buildName').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); $('#saveBuildBtn').click(); }
+  });
+  $('#saveBuildBtn').addEventListener('click', async () => {
+    const name = $('#buildName').value.trim() || (analyze().gpu ? analyze().gpu.name : 'build');
+    if (!state.user) {
+      notice($('#buildNotice'), 'accedi prima (o usa la demo locale)', 'warn');
+      $('#accountPanel').hidden = false;
+      $('#accountPanel').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (state.user.demo) {
+      const users = demoUsers(); const u = users[state.user.email] || (users[state.user.email] = { builds: [] });
+      u.builds = u.builds || [];
+      u.builds.unshift({ id: 'demo-' + Date.now().toString(36), name, data: currentBuildData(), updatedAt: Date.now() });
+      demoSaveUsers(users);
+      $('#buildName').value = '';
+      notice($('#buildNotice'), `build “${name}” salvata in demo locale ✓`);
+      loadBuilds();
+      return;
+    }
+    const { status, unavailable } = await api('api/builds', {
+      method: 'POST', body: { name, data: currentBuildData() },
+    });
+    if (unavailable) {
+      notice($('#buildNotice'), 'server non raggiungibile: build non salvata online', 'warn');
+      openModal({
+        title: 'salva build',
+        bodyHtml: '<p>il server non risponde in questa anteprima. posso salvarla nell’account demo locale di questo browser.</p>',
+        actions: [
+          { label: 'annulla' },
+          { label: 'salva in demo locale', accent: true, onClick: () => {
+            const email = 'demo@ratio.local'; const users = demoUsers();
+            if (!users[email]) users[email] = { pass: demoHash('demo-ratio'), builds: [] };
+            users[email].builds = users[email].builds || [];
+            users[email].builds.unshift({ id: 'demo-' + Date.now().toString(36), name, data: currentBuildData(), updatedAt: Date.now() });
+            demoSaveUsers(users); demoSetSession(email);
+            state.user = demoUser(email); renderAccount();
+            notice($('#buildNotice'), `build “${name}” salvata in demo locale ✓`);
+          } },
+        ],
+      });
+      return;
+    }
+    notice($('#buildNotice'), status < 300 ? `build “${name}” salvata ✓` : t('exportProOnly'), status < 300 ? '' : 'warn');
+    if (status < 300) { $('#buildName').value = ''; loadBuilds(); }
+  });
+
+  // compatibilità + diagnostica: tocchi con esito
+  const compat = $('#compatBox');
+  compat.style.cursor = 'pointer';
+  compat.title = 'tocca per il riepilogo compatibilità';
+  compat.addEventListener('click', () => {
+    const a = analyze();
+    toast(a.errors.length
+      ? `incompatibile: ${a.errors[0]}${a.errors.length > 1 ? ` (+${a.errors.length - 1} altri problemi sotto)` : ''}`
+      : a.warns.length
+        ? `compatibile, con ${a.warns.length} avvisi: ${a.warns[0]}`
+        : 'compatibile ✓ socket, RAM, case e alimentatore coerenti', a.errors.length ? 'bad' : a.warns.length ? 'warn' : '');
+  });
+  $('#diagGrid').addEventListener('click', (e) => {
+    const tile = e.target.closest && e.target.closest('.diag');
+    if (tile) toast(tile.textContent.replace(/\s+/g, ' ').trim());
+  });
+
+  // ancore interne + Gumroad: mai clic a vuoto
+  $$('a[href^="#"]').forEach((a) => {
+    if (a.hasAttribute('data-legal')) return;
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href').slice(1);
+      const target = id ? document.getElementById(id) : document.body;
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth' });
+      pulseTarget(target === document.body ? $('#topbar') : target);
+      try { history.replaceState(null, '', '#' + id); } catch (err) { /* anteprima */ }
+    });
+  });
+  $$('a[href*="gumroad.com"]').forEach((a) => {
+    a.target = '_blank'; a.rel = 'noopener';
+    a.addEventListener('click', (e) => { e.preventDefault(); openExternal(a.href); });
+  });
+
+  // legale + cookie
+  $$('[data-legal]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    $('#legalBody').innerHTML = legalHtml(a.dataset.legal);
+    $('#legalBody').dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    $('#legalModal').hidden = false;
+    $('#legalClose').focus();
+  }));
+  const closeLegal = () => { $('#legalModal').hidden = true; };
+  $('#legalClose').addEventListener('click', closeLegal);
+  $('#legalModal').addEventListener('click', (e) => { if (e.target === $('#legalModal')) closeLegal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegal(); });
+  if (!store.get('ratio_cookie_ok')) $('#cookieBanner').hidden = false;
+  $('#cookieAccept').addEventListener('click', () => {
+    store.set('ratio_cookie_ok', '1');
+    $('#cookieBanner').hidden = true;
+    toast('preferenze cookie salvate ✓ (solo tecnici)');
+  });
+
+  // nessun errore silenzioso che blocchi i tasti
+  let lastErrorToast = 0;
+  const reportError = (err) => {
+    console.error('[ratio.]', err);
+    if (Date.now() - lastErrorToast > 10000 && document.body) {
+      lastErrorToast = Date.now();
+      toast('qualcosa non ha risposto: riprova, gli altri tasti restano attivi', 'warn');
+    }
+  };
+  window.addEventListener('error', (e) => reportError(e.error || e.message));
+  window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
+
+  initFx();
+  applyLang();
+  setMode('basic');
+  requestAnimationFrame(() => { setMode(state.mode); document.body.classList.add('fx-ready'); observeReveals(document); });
+  refreshMe();
+  if (catalogFallbackUsed) {
+    setTimeout(() => toast('anteprima file singolo: catalogo ridotto di riserva attivo, tutto il resto funziona', 'warn'), 600);
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
