@@ -3710,3 +3710,117 @@ input[type="range"]:focus-visible{outline:2px solid #2ee6ff;outline-offset:3px;b
   .custom-grid{grid-template-columns:repeat(auto-fit,minmax(124px,1fr))}
   .custom-field{min-height:0}
 }
+
+/* ===== v30: header via con modali, griglia senza vuoti, controlli centrati =====
+   Foto Andrea: header tagliato sopra legale, vuoto sotto scheda madre
+   (riga alta quanto la RAM), XMP/RGB non centrati, zone sovrapposte
+   a ram colore, swatch piatti. */
+/* 1) header: si alza e sparisce con legale/cookie-policy/modali,
+      ridiscende armonioso alla chiusura (X, fuori, Esc) */
+#topbar{
+  transition:transform .55s cubic-bezier(.22,.9,.28,1),opacity .4s var(--ease,ease);
+  will-change:transform;
+}
+body.modal-open #topbar{
+  transform:translate3d(0,calc(-100% - 4px),0);
+  opacity:0;pointer-events:none;
+}
+body.modal-open{overflow:hidden}
+.modal{z-index:300}
+#ratioModal,#compPreviewOverlay{z-index:310!important}
+.modal-card{max-height:calc(100dvh - 2rem)}
+@media(prefers-reduced-motion:reduce){#topbar{transition:none}}
+
+/* 2) componenti advanced: due colonne fluide, niente vuoto sotto
+      la scheda madre quando la RAM accanto e' piu' alta */
+@media(min-width:900px){
+  body[data-mode="advanced"] .pickers{
+    display:block;columns:2;column-gap:1.35rem;
+  }
+  body[data-mode="advanced"] .picker{
+    break-inside:avoid;-webkit-column-break-inside:avoid;
+    margin:0 0 1.1rem;width:100%;
+  }
+}
+
+/* 3) XMP: toggle allungato, centrato nella sua pillola e nella riga */
+.ram-freq-row{align-items:center}
+.ram-xmp{
+  justify-content:center;gap:.6rem;min-height:48px;
+  padding:.5rem .95rem;line-height:1;
+}
+.ram-xmp>span{display:flex;align-items:center;line-height:1}
+.ram-xmp input[type="checkbox"]{width:56px;height:28px;min-width:56px}
+.ram-xmp input[type="checkbox"]::after{top:2px;left:2px;width:22px;height:22px}
+.ram-xmp input[type="checkbox"]:checked::after{transform:translateX(28px)}
+.ram-freq-meta{padding-bottom:0;align-self:center}
+
+/* 4) RGB/personalizzazione: niente sovrapposizioni, tutto centrato.
+      Causa foto: fieldset zone con min-width automatica traboccava
+      sulla card accanto. Ora zone occupa due colonne e ogni campo
+      puo' restringersi senza uscire dalla griglia. */
+.custom-grid{align-items:stretch}
+.custom-field{
+  min-width:0;min-height:84px;justify-content:center;
+  overflow:hidden;text-align:start;
+}
+.custom-field>span,.custom-field legend{width:100%}
+.custom-field select,.custom-field input[type="color"]{
+  min-width:0;text-overflow:ellipsis;text-align:center;
+}
+.custom-field input[type="range"]{margin-inline:auto}
+.custom-field .range-head{width:100%;align-items:center}
+.custom-field:has(>input[type="checkbox"]){
+  flex-direction:row;align-items:center;justify-content:space-between;
+  gap:.7rem;min-height:84px;
+}
+.custom-field:has(>input[type="checkbox"])>span{width:auto;line-height:1.15}
+/* toggle allungati e centrati (rgb, ram/ventole rgb, zone) */
+.custom-field input[type="checkbox"]{width:54px;height:28px;min-width:54px}
+.custom-field input[type="checkbox"]::after{top:2px;left:2px;width:22px;height:22px}
+.custom-field input[type="checkbox"]:checked::after{transform:translateX(26px)}
+.custom-field.zones{
+  grid-column:span 2;min-width:0;min-height:84px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-content:center;gap:.5rem .9rem;
+}
+.custom-field.zones legend{width:auto}
+.custom-field.zones label{
+  min-width:0;min-height:30px;justify-content:center;gap:.55rem;
+  white-space:nowrap;
+}
+.custom-field.zones input[type="checkbox"]{width:50px;height:26px;min-width:50px}
+.custom-field.zones input[type="checkbox"]::after{width:20px;height:20px}
+.custom-field.zones input[type="checkbox"]:checked::after{transform:translateX(24px)}
+@media(max-width:560px){
+  .custom-field,.custom-field:has(>input[type="checkbox"]),.custom-field.zones{min-height:78px}
+  .custom-field.zones label{gap:.4rem;font-size:.8rem}
+  .custom-field.zones input[type="checkbox"]{width:46px;min-width:46px}
+  .custom-field.zones input[type="checkbox"]:checked::after{transform:translateX(20px)}
+}
+
+/* 5) swatch colori: tondi veri, 3D con sfumatura e luce */
+.custom-swatches{align-items:center}
+.custom-swatches button{
+  position:relative;flex:none;width:36px;height:36px;aspect-ratio:1;
+  border-radius:50%;padding:0;overflow:hidden;
+  border:1px solid rgba(255,255,255,.4);
+  background:
+    radial-gradient(circle at 32% 26%,rgba(255,255,255,.9),rgba(255,255,255,.18) 34%,transparent 52%),
+    radial-gradient(circle at 50% 58%,
+      color-mix(in srgb,var(--sw) 72%,#fff),
+      var(--sw) 56%,
+      color-mix(in srgb,var(--sw) 58%,#000));
+  box-shadow:
+    inset -5px -7px 12px rgba(0,0,0,.38),
+    inset 4px 5px 9px rgba(255,255,255,.32),
+    0 7px 16px rgba(0,0,0,.5);
+}
+.custom-swatches button::after{
+  content:"";position:absolute;left:18%;top:10%;width:42%;height:26%;
+  border-radius:50%;background:rgba(255,255,255,.55);
+  filter:blur(2px);transform:rotate(-18deg);pointer-events:none;
+}
+.custom-swatches button:hover{transform:translateY(-2px) scale(1.08)}
+.custom-swatches button:active{transform:scale(.94)}
+@media(max-width:400px){.custom-field.zones{grid-column:auto}}

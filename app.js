@@ -753,6 +753,20 @@ function closeModal() {
   if (ov) ov.hidden = true;
   if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
 }
+// Header via quando una modale e' aperta (legale, cookie policy,
+// anteprima componente, modali generiche): si alza e sparisce,
+// ridiscende alla chiusura con X, click fuori o Esc. Un solo
+// osservatore copre anche le modali create dopo l'avvio.
+function syncModalHeader() {
+  const open = ['legalModal', 'ratioModal', 'compPreviewOverlay']
+    .some((id) => { const el = document.getElementById(id); return el && !el.hidden; });
+  document.body.classList.toggle('modal-open', open);
+}
+function initModalHeader() {
+  syncModalHeader();
+  new MutationObserver(syncModalHeader)
+    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
 function initFx() {
   initReveal();
   // header compatto allo scroll
@@ -3981,6 +3995,7 @@ function init() {
   window.addEventListener('unhandledrejection', (e) => reportError(e.reason));
 
   initFx();
+  initModalHeader();
   applyLang();
   setMode('basic');
   if (location.hash === '#pc3d') { setMode('advanced'); revealPc3d(); }
