@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -173,6 +173,20 @@ window.__ratioRevealFailsafe = setTimeout(function () {
             <option>60</option><option>75</option><option>120</option><option>144</option>
             <option>165</option><option>240</option><option selected>280</option><option>360</option>
           </select></label>
+        <label class="field advanced-field"><span>preset grafici</span>
+          <select id="presetSelect">
+            <option value="competitive">competitivo</option><option value="low">basso</option>
+            <option value="medium">medio</option><option value="high" selected>alto</option>
+            <option value="ultra">ultra</option>
+          </select></label>
+        <label class="field advanced-field"><span>upscaling DLSS/FSR</span>
+          <select id="upscaleSelect">
+            <option value="off" selected>nativo</option><option value="quality">qualità</option>
+            <option value="balanced">bilanciato</option><option value="performance">prestazioni</option>
+            <option value="ultra">ultra prestazioni</option>
+          </select></label>
+        <label class="field advanced-field"><span>ray tracing</span>
+          <select id="rtSelect"><option value="off" selected>off</option><option value="on">on</option></select></label>
         <div class="field advanced-field"><span data-i18n="gpuMount">montaggio scheda video</span>
           <div class="seg" id="mountSeg">
             <button type="button" data-mount="horizontal" class="active" data-i18n="mountHorizontal">orizzontale</button>
@@ -466,10 +480,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=10"></script>
-<script src="i18n.js?v=10"></script>
-<script src="legal.js?v=10"></script>
-<script src="pc3d.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="catalog.js?v=11"></script>
+<script src="i18n.js?v=11"></script>
+<script src="legal.js?v=11"></script>
+<script src="pc3d.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
