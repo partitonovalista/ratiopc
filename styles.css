@@ -3564,3 +3564,44 @@ body[data-mode="advanced"] #topbar #mainnav a[href="#pc3d"]{
 .ram-xmp input{width:20px;height:20px;accent-color:#2ee6ff;cursor:pointer}
 .ram-freq-meta{flex:1 1 180px;color:#c7d3e0;font-size:.86rem;line-height:1.35;padding-bottom:.55rem}
 body[data-mode="basic"] .ram-freq-row{margin-top:.45rem}
+
+/* ===== v28: testi slider modalità perfettamente centrati =====
+   Causa: padding azzerato da una regola successiva, mentre il cursore
+   restava inset di 5px: etichette spostate di pochi px rispetto alla
+   pillola colorata. Ora colonne, cursore e contenuto icona+testo
+   condividono esattamente la stessa geometria, desktop e mobile. */
+#topbar .mode-toggle{
+  box-sizing:border-box;
+  padding:5px!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:stretch;
+}
+#topbar .mode-cursor{
+  top:5px;bottom:5px;left:5px;
+  width:calc(50% - 5px);
+}
+[dir="rtl"] #topbar .mode-cursor{left:auto;right:5px}
+#topbar .mode-btn{
+  box-sizing:border-box;
+  width:100%;height:50px;min-height:50px;min-width:0;
+  margin:0;padding:0 .5rem;
+  display:flex;align-items:center;justify-content:center;
+  gap:.5rem;text-align:center;line-height:1;font-weight:800;
+}
+#topbar .mode-btn svg{
+  display:block;flex:0 0 auto;width:20px;height:20px;margin:0;
+}
+#topbar .mode-btn>span{
+  display:block;min-width:0;margin:0;padding:0;
+  line-height:1;text-align:center;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+}
+@media(max-width:480px){
+  #topbar .mode-btn{padding-inline:.3rem;gap:.4rem;font-size:.92rem}
+  #topbar .mode-btn svg{width:18px;height:18px}
+}
+@media(max-width:360px){
+  #topbar .mode-btn{padding-inline:.2rem;gap:.32rem;font-size:.86rem}
+  #topbar .mode-btn svg{width:17px;height:17px}
+}
