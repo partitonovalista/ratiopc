@@ -1354,13 +1354,53 @@
   }
 
   // ---------- case / psu / storage ----------
-  function formDims(form) {
+  function formDims(form, kase) {
+    var base;
     switch (form) {
-      case 'E-ATX': return { L: 530, H: 530, W: 245, bw: 330, bh: 305 };
-      case 'mATX': return { L: 440, H: 440, W: 215, bw: 244, bh: 244 };
-      case 'ITX': return { L: 390, H: 390, W: 205, bw: 170, bh: 170 };
-      default: return { L: 475, H: 485, W: 222, bw: 244, bh: 305 }; // ATX
+      case 'E-ATX': base = { L: 530, H: 530, W: 245, bw: 330, bh: 305 }; break;
+      case 'mATX': base = { L: 440, H: 440, W: 215, bw: 244, bh: 244 }; break;
+      case 'ITX': base = { L: 390, H: 390, W: 205, bw: 170, bh: 170 }; break;
+      default: base = { L: 475, H: 485, W: 222, bw: 244, bh: 305 }; // ATX
     }
+    if (kase && kase.dims) { // dimensioni reali dichiarate in catalogo (es. WARTHOG)
+      base.L = kase.dims.L || base.L; base.H = kase.dims.H || base.H; base.W = kase.dims.W || base.W;
+    } else if (kase && kase.maxGpu) {
+      // proporzioni dal modello: profondita' da GPU max, larghezza da cooler max
+      // (P300A: 360+115=475, 160+62=222 = misure di partenza, invariato)
+      base.L = Math.max(base.L - 45, Math.min(base.L + 70, kase.maxGpu + 115));
+      if (kase.maxCooler) base.W = Math.max(195, Math.min(300, kase.maxCooler + 62));
+    }
+    return base;
+  }
+  // Stile reale per modello/famiglia: non sempre lo stesso Phanteks nero.
+  // front: mesh|solid|glass|wood|open ; side: glass|solid|mesh ;
+  // top: mesh (inserto con cornice) | solid | vent (piccola griglia)
+  function caseStyle(kase) {
+    var name = String((kase && kase.name) || '');
+    var n = name.toLowerCase();
+    var st = { color: 0x14181f, front: (kase && kase.grilles && kase.grilles.front) ? 'mesh' : 'solid',
+      side: 'glass', top: (kase && kase.grilles && kase.grilles.top) ? 'mesh' : 'solid',
+      handles: false, shroud: true, wood: false };
+    if (/white|bianco/.test(n)) st.color = 0xe8edf2;
+    if (/olive drab/.test(n)) st.color = 0x556b2f;
+    if (/charcoal/.test(n)) st.color = 0x23272e;
+    // acquario doppia vetrata: fronte vetro, niente mesh frontale
+    if (/o11|h9 flow|y60|y70|nv5|nv7|view 71|view 37|tower (200|300|500)|gt502|king 95|sky two|c5 argb|c8|panorama|pano|xt view|rev300|divider|crystal 570x|6500x|3500x|vision/.test(n)) {
+      st.front = 'glass'; st.shroud = false;
+    }
+    if (/north|terra/.test(n)) { st.front = 'wood'; st.wood = true; }
+    if (/core p3|core p8|paean|h frame|alice/.test(n)) { st.front = 'open'; st.side = 'glass'; st.top = 'open'; }
+    // silenziosi: pannello laterale pieno, top chiuso (buchi solo se reali)
+    if (/define|pure base (500|600)(?!dx|fx)|silent base|silencio|quietude|pop silent|carbide 275q|macube|suppressor|vampiric/.test(n)) {
+      st.side = 'solid'; st.top = 'solid'; if (st.front === 'mesh' && /define|pure base|silencio/.test(n)) st.front = 'solid';
+    }
+    if (/h510(?! flow)|h500|h700|h710|s340/.test(n)) st.top = 'vent'; // una sola ventola top
+    if (/meshlicious|meshroom/.test(n)) { st.side = 'mesh'; st.front = 'mesh'; }
+    if (/node 202|ridge|ml08|rvz01|sg13|revolt 3/.test(n)) { st.side = 'solid'; st.top = 'vent'; }
+    if (/warthog|cosmos|tu150|helios|haf 700/.test(n)) st.handles = true;
+    if (/warthog/.test(n)) { st.front = 'mesh'; st.top = 'mesh'; st.side = 'glass'; }
+    if (CUSTOM && CUSTOM.caseColor) st.color = new T.THREE.Color(CUSTOM.caseColor).getHex();
+    return st;
   }
   function regExplode(obj, dx, dy, dz) {
     S.parts.push({ obj: obj, base: obj.position.clone(), dir: new T.THREE.Vector3(dx, dy, dz) });
@@ -1484,7 +1524,9 @@
     anchors = anchors || {};
     var g = new T.THREE.Group();
     var grilles = (kase && kase.grilles) || {};
-    var frame = CUSTOM.caseColor ? mat(new T.THREE.Color(CUSTOM.caseColor).getHex(), 0.42, 0.7) : MAT.blackMetal;
+    var style = caseStyle(kase);
+    g.userData.caseStyle = style;
+    var frame = mat(style.color, 0.42, 0.7);
     // vassoio scheda madre + pannello lato cavi: un unico gruppo che in exploded
     // arretra piu' della scheda madre (mai attraversamenti tray/mobo).
     // Griglia SIDE solo se kase.grilles.side: colonna mesh sul tray + pannello esterno
@@ -1531,50 +1573,91 @@
       g.add(box(D.L, 14, 14, frame, 0, c[0] * (D.H / 2 - 7), D.W / 2 - 7));
       g.add(box(D.L, 14, 14, frame, 0, c[0] * (D.H / 2 - 7), -D.W / 2 + 7));
     });
-    // --- frontale: mesh SOLO se il case reale ce l'ha ---
+    // --- frontale secondo il modello reale: mesh / pieno / vetro / legno ---
     var front = new T.THREE.Group();
-    if (grilles.front) {
+    var modelLabel = ((kase && kase.name) || '').replace(new RegExp('^' + ((kase && kase.brand) || '') + '\\s*', 'i'), '');
+    if (style.front === 'mesh') {
       var fm = meshPanel(D.W - 22, D.H - 22, 5, 'grille-front');
       fm.rotation.y = Math.PI / 2;
       front.add(fm);
-      var flogo = plane(120, 34, new T.THREE.MeshStandardMaterial({
-        map: textTex([{ text: ((kase && kase.brand) || '').toUpperCase(), size: 46, bold: true, color: '#e8edf2' }],
-          { w: 512, h: 128, bg: 'rgba(0,0,0,0)', align: 'center', y: 82 }),
-        transparent: true, roughness: 0.5,
-      }), 4, -D.H / 2 + 52, 0);
-      flogo.rotation.y = Math.PI / 2;
-      front.add(flogo);
+      front.add(box(5, D.H - 14, 10, frame, 0, 0, D.W / 2 - 12));
+      front.add(box(5, D.H - 14, 10, frame, 0, 0, -D.W / 2 + 12));
+    } else if (style.front === 'glass') {
+      var fg = new T.THREE.Mesh(new T.RoundedBoxGeometry(4, D.H - 20, D.W - 20, 2, 3),
+        new T.THREE.MeshPhysicalMaterial({ color: 0x5f7484, roughness: 0.05, metalness: 0, transparent: true,
+          opacity: 0.16, clearcoat: 1, envMapIntensity: 1.35, depthWrite: false, side: T.THREE.DoubleSide }));
+      fg.name = 'front-glass'; fg.renderOrder = 19; front.add(fg);
+      front.add(box(6, 12, D.W - 14, frame, 0, D.H / 2 - 13, 0));
+      front.add(box(6, 12, D.W - 14, frame, 0, -D.H / 2 + 13, 0));
+    } else if (style.front === 'wood') {
+      front.add(box(5, D.H - 18, D.W - 18, mat(0x10151c, 0.7, 0.3), -2, 0, 0, true));
+      for (var wi = 0; wi < 9; wi++) {
+        front.add(box(6, D.H - 44, 13, mat(wi % 2 ? 0x8a6844 : 0x9c7850, 0.72, 0.05),
+          2, 0, -D.W / 2 + 30 + wi * ((D.W - 60) / 8), true));
+      }
+    } else if (style.front === 'open') {
+      front.add(box(8, 16, D.W - 16, frame, 0, -D.H / 2 + 18, 0, true));
+      front.add(box(8, 16, D.W - 16, frame, 0, D.H / 2 - 18, 0, true));
     } else {
-      // frontale pieno: nessuna feritoia/griglia se il case reale non ce l'ha
-      front.add(box(6, D.H - 18, D.W - 18, mat(0x1a2029, 0.34, 0.65), 0, 0, 0, true));
+      front.add(box(6, D.H - 18, D.W - 18, mat(style.color, 0.34, 0.65), 0, 0, 0, true));
       front.add(box(3, D.H - 120, 5, rgbMat(0.05, 2.2, 'logo'), 4, 10, D.W / 2 - 34));
-      var flogo2 = plane(150, 40, new T.THREE.MeshStandardMaterial({
-        map: textTex([{ text: ((kase && kase.brand) || '').toUpperCase(), size: 50, bold: true }],
-          { w: 512, h: 128, bg: '#1a2029', align: 'center', y: 84 }),
-        roughness: 0.45, metalness: 0.5,
-      }), 4, D.H / 2 - 64, 0);
-      flogo2.rotation.y = Math.PI / 2;
-      front.add(flogo2);
+    }
+    if (style.front !== 'open') {
+      var flogo = plane(150, 42, new T.THREE.MeshStandardMaterial({
+        map: textTex([
+          { text: ((kase && kase.brand) || '').toUpperCase(), size: 46, bold: true, color: '#e8edf2', gap: 44 },
+          { text: modelLabel, size: 34, color: '#9aa7b4' },
+        ], { w: 640, h: 160, bg: 'rgba(0,0,0,0)', align: 'center', y: 62 }),
+        transparent: true, roughness: 0.5,
+      }), 5, -D.H / 2 + 58, 0);
+      flogo.rotation.y = Math.PI / 2;
+      flogo.name = 'case-front-logo';
+      front.add(flogo);
+    }
+    if (style.handles) { // maniglie vere (WARTHOG/Cosmos/TU150): archi sopra il top
+      [-D.L / 4, D.L / 4].forEach(function (hx) {
+        var handle = new T.THREE.Mesh(new T.THREE.TorusGeometry(52, 7, 10, 28, Math.PI), frame);
+        handle.rotation.y = Math.PI / 2;
+        handle.position.set(hx, D.H / 2 - 2, 0);
+        handle.name = 'case-handle';
+        g.add(handle);
+        g.add(box(16, 14, 20, frame, hx, D.H / 2 - 4, -52, true));
+        g.add(box(16, 14, 20, frame, hx, D.H / 2 - 4, 52, true));
+      });
     }
     front.position.set(D.L / 2 - 3, 0, 0);
     g.add(regExplode(front, 170, 0, 0));
-    // --- top: mesh solo se reale ---
+    // --- top: pannello intero con cornice; griglia solo se il modello la ha.
+    // Prima c'era solo la mesh spostata: restava un buco enorme sopra. ---
     var top = new T.THREE.Group();
-    if (grilles.top) {
-      var tm = meshPanel(D.L - 160, D.W - 30, 4, 'grille-top');
-      tm.rotation.x = Math.PI / 2;
-      tm.position.x = -50;
-      top.add(tm);
+    if (style.top === 'open') {
+      top.add(box(90, 6, 44, MAT.darkPlastic, D.L / 2 - 80, 3, 0, true));
     } else {
-      top.add(box(D.L - 18, 5, D.W - 18, frame, 0, 0, 0, true));
+      top.add(box(D.L - 14, 5, D.W - 14, frame, 0, 0, 0, true)); // cornice/pannello pieno
+      if (style.top === 'mesh') {
+        var tm = meshPanel(D.L - 190, D.W - 64, 4, 'grille-top');
+        tm.rotation.x = Math.PI / 2;
+        tm.position.set(-42, 3.2, 0);
+        top.add(tm);
+        // bordo rialzato attorno alla griglia: si legge come inserto, non buco
+        top.add(box(D.L - 182, 3, 6, frame, -42, 3, (D.W - 64) / 2 + 3));
+        top.add(box(D.L - 182, 3, 6, frame, -42, 3, -(D.W - 64) / 2 - 3));
+        top.add(box(6, 3, D.W - 58, frame, -42 + (D.L - 190) / 2 + 3, 3, 0));
+        top.add(box(6, 3, D.W - 58, frame, -42 - (D.L - 190) / 2 - 3, 3, 0));
+      } else if (style.top === 'vent') {
+        var tv = meshPanel(128, 128, 4, 'grille-top-vent');
+        tv.rotation.x = Math.PI / 2;
+        tv.position.set(-D.L / 2 + 120, 3.2, 0);
+        top.add(tv);
+      }
+      // cluster IO superiore frontale, sulla parte piena davanti alla griglia
+      top.add(box(90, 6, 44, MAT.darkPlastic, D.L / 2 - 80, 3, 0, true));
+      var pwr = cyl(9, 9, 5, MAT.aluDark, D.L / 2 - 108, 6, 0, 24); top.add(pwr);
+      var pwrRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(10, 1.8, 8, 32), rgbMat(0.1, 2, 'logo'));
+      pwrRing.rotation.x = Math.PI / 2; pwrRing.position.set(D.L / 2 - 108, 7, 0); top.add(pwrRing);
+      [-16, 8].forEach(function (dz) { top.add(box(16, 5, 8, MAT.rubber, D.L / 2 - 66, 6, dz)); });
+      top.add(cyl(5, 5, 5, MAT.rubber, D.L / 2 - 44, 6, 0, 18));
     }
-    // cluster IO superiore frontale
-    top.add(box(90, 6, 44, MAT.darkPlastic, D.L / 2 - 80, 3, 0, true));
-    var pwr = cyl(9, 9, 5, MAT.aluDark, D.L / 2 - 108, 6, 0, 24); top.add(pwr);
-    var pwrRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(10, 1.8, 8, 32), rgbMat(0.1, 2, 'logo'));
-    pwrRing.rotation.x = Math.PI / 2; pwrRing.position.set(D.L / 2 - 108, 7, 0); top.add(pwrRing);
-    [-16, 8].forEach(function (dz) { top.add(box(16, 5, 8, MAT.rubber, D.L / 2 - 66, 6, dz)); });
-    top.add(cyl(5, 5, 5, MAT.rubber, D.L / 2 - 44, 6, 0, 18));
     top.position.set(0, D.H / 2 - 3, 0);
     g.add(regExplode(top, 0, 150, 0));
     // --- posteriore realistico: pannello nero opaco con FORI VERI ---
@@ -1750,14 +1833,27 @@
     // --- pannello vetro temperato ---
     var glass = new T.THREE.Group();
     glass.name = 'case-glass';
-    var pane = new T.THREE.Mesh(
-      new T.RoundedBoxGeometry(D.L - 22, D.H - 22, 4, 2, 3),
-      new T.THREE.MeshPhysicalMaterial({
-        color: 0x5f7484, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16,
-        clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.35, depthWrite: false, side: T.THREE.DoubleSide,
-      }));
-    pane.renderOrder = 20;
-    glass.add(pane);
+    if (style.side === 'solid') {
+      var sp = box(D.L - 22, D.H - 22, 4, frame, 0, 0, 0, true);
+      sp.name = 'side-panel-solid'; glass.add(sp);
+      var slog = plane(210, 46, new T.THREE.MeshStandardMaterial({
+        map: textTex([{ text: ((kase && kase.brand) || '').toUpperCase(), size: 52, bold: true, color: '#c8d2dc' }],
+          { w: 768, h: 160, bg: 'rgba(0,0,0,0)', align: 'center', y: 100 }),
+        transparent: true, roughness: 0.5 }), 0, -D.H / 2 + 64, 3);
+      glass.add(slog);
+    } else if (style.side === 'mesh') {
+      var smp = meshPanel(D.L - 30, D.H - 30, 3, 'grille-side-panel');
+      glass.add(smp);
+    } else {
+      var pane = new T.THREE.Mesh(
+        new T.RoundedBoxGeometry(D.L - 22, D.H - 22, 4, 2, 3),
+        new T.THREE.MeshPhysicalMaterial({
+          color: 0x5f7484, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16,
+          clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.35, depthWrite: false, side: T.THREE.DoubleSide,
+        }));
+      pane.renderOrder = 20;
+      glass.add(pane);
+    }
     // cornice vetro + viti a brugola
     [[0, D.H / 2 - 16, D.L - 22, 12], [0, -D.H / 2 + 16, D.L - 22, 12]].forEach(function (b) {
       glass.add(box(b[2], b[3], 6, frame, b[0], b[1], 0));
@@ -1784,7 +1880,7 @@
     shroud.add(box(winX1 - winX0, 12, 5, MAT.blackMetal, (winX0 + winX1) / 2, shTopY - 6, faceZ));
     shroud.add(box(winX1 - winX0, 10, 5, MAT.blackMetal, (winX0 + winX1) / 2, -D.H / 2 + 15, faceZ));
     var shLogo = plane(190, 44, new T.THREE.MeshStandardMaterial({
-      map: textTex([{ text: ((kase && kase.brand) || 'PHANTEKS').toUpperCase(), size: 54, bold: true, color: '#c8d2dc' }],
+      map: textTex([{ text: (((kase && kase.brand) || '') + ' ' + modelLabel).trim().toUpperCase(), size: 44, bold: true, color: '#c8d2dc' }],
         { w: 900, h: 160, bg: '#141920', y: 100, align: 'center' }),
       roughness: 0.5, metalness: 0.5,
     }), (winX1 + D.L / 2 - 14) / 2, faceCy + 8, faceZ + 3);
@@ -1859,7 +1955,7 @@
     S.fans = []; S.rgbMats = []; S.parts = []; S.emitters = [];
     var kase = b.kase || { name: 'case atx', brand: 'ratio.', form: 'ATX', grilles: { front: true, top: true, rear: true, bottom: true, side: false }, panelGap: 30 };
     var mobo = b.mobo || { name: 'motherboard', brand: '', chipset: '', socket: '', ramGen: 'DDR4', ramSlots: 4, pcie: 4, form: kase.form };
-    var D = formDims(kase.form || mobo.form || 'ATX');
+    var D = formDims(kase.form || mobo.form || 'ATX', kase);
     var md = formDims(mobo.form || kase.form || 'ATX');
     var bw = Math.min(md.bw, D.L - 150), bh = Math.min(md.bh, D.H - 150);
     var shroudTop = -D.H / 2 + 102;

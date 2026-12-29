@@ -601,14 +601,15 @@ function inlineHost() {
   const info = lastAnchorInfo;
   if (info) {
     if (info.el && info.el.isConnected) {
-      return info.el.closest('.picker,.fan-group,.field,.panel,section') || info.el.parentElement;
+      return info.el.closest('.picker,.panel,section') || info.el.closest('main') || info.el.parentElement;
     }
     if (info.cat) {
       const p = document.querySelector(`.picker[data-cat="${info.cat}"]`);
       if (p) return p;
     }
-    if (info.fan) {
-      const f = document.querySelector('.fan-group') || document.getElementById('fanConfig');
+    if (info.fan) { // mai dentro il gruppo ventole: avviso a tutta larghezza
+      const f = document.getElementById('compatBox')?.parentElement
+        || document.getElementById('componenti');
       if (f) return f;
     }
     if (info.sectionId) {
@@ -632,10 +633,7 @@ function toast(msg, kind) {
     // dentro la card/sezione, dopo il controllo usato se possibile
     const anchor = lastAnchorInfo && lastAnchorInfo.el && lastAnchorInfo.el.isConnected
       && host.contains(lastAnchorInfo.el) ? lastAnchorInfo.el : null;
-    const row = anchor && anchor.closest('.field,.row,.actions,.seg,.mode-toggle');
-    if (row && row.parentElement === host) row.after(el);
-    else if (anchor && anchor.parentElement === host) anchor.after(el);
-    else host.appendChild(el);
+    host.appendChild(el); // sempre in fondo alla card/sezione, a tutta larghezza
   }
   el.className = 'inline-notice' + (kind ? ' ' + kind : '');
   el.textContent = msg;
@@ -1268,35 +1266,74 @@ function buildPickers() {
   observeReveals(wrap);
 }
 function wearRow(id) {
-  const row = document.createElement('label');
+  const row = document.createElement('div');
   row.className = 'field wear-row';
   const item = byId('storage', id) || {};
-  const render = () => {
+  // Struttura creata UNA volta: durante il trascinamento aggiorniamo solo i
+  // testi, mai innerHTML (ricreare lo slider a ogni input lo uccideva a meta'
+  // drag: si poteva solo cliccare sulla barra, non trascinare il cursore).
+  row.innerHTML = `<span class="wear-head"><span>${t('wear')} storage</span><b class="wear-val"></b></span>
+    <input type="range" min="0" max="100" step="1" aria-label="${t('wear')} storage">
+    <span class="wear-meta"></span><span class="wear-status"></span>`;
+  const slider = row.querySelector('input');
+  const valEl = row.querySelector('.wear-val');
+  const metaEl = row.querySelector('.wear-meta');
+  const statusEl = row.querySelector('.wear-status');
+  const paint = () => {
     const v = state.wear[id] || 0;
     const health = 100 - v;
     const factor = Math.max(0.25, 1 - v / 130);
     const read = item.read ? Math.round(item.read * factor) : null;
     const write = item.write ? Math.round(item.write * Math.max(0.2, 1 - v / 115)) : null;
     const years = (v / 12).toFixed(1).replace('.', ',');
-    const status = v >= 80
-      ? `<span class="wear-warn">⚠ usura critica: fai backup e valuta la sostituzione</span>`
-      : v >= 55
-        ? `<span class="wear-warn">usura alta: controlla salute e backup</span>`
-        : `<span class="wear-ok">salute ok</span>`;
-    row.innerHTML = `<span class="wear-head"><span>${t('wear')} storage</span><b>${v}%</b></span>
-      <input type="range" min="0" max="100" step="1" value="${v}" aria-label="${t('wear')} storage">
-      <span class="wear-meta">${t('health')} stimata <b>${health}%</b> · età equivalente ~${years} anni` +
-      (read ? ` · velocità stimata <b>${read}/${write} MB/s</b> (da ${item.read}/${item.write})` : '') + `</span>${status}`;
-    row.querySelector('input').addEventListener('input', (e) => {
-      state.wear[id] = Number(e.target.value);
-      const pos = e.target.selectionStart;
-      render();
-      const slider = row.querySelector('input');
-      slider.focus({ preventScroll: true });
-      update();
-    });
+    valEl.textContent = v + '%';
+    slider.style.setProperty('--fill', v + '%');
+    slider.setAttribute('aria-valuetext', v + '%');
+    metaEl.innerHTML = `${t('health')} stimata <b>${health}%</b> · età equivalente ~${years} anni` +
+      (read ? ` · velocità stimata <b>${read}/${write} MB/s</b> (da ${item.read}/${item.write})` : '');
+    statusEl.className = 'wear-status ' + (v >= 55 ? 'wear-warn' : 'wear-ok');
+    statusEl.textContent = v >= 80 ? '⚠ usura critica: fai backup e valuta la sostituzione'
+      : v >= 55 ? 'usura alta: controlla salute e backup' : 'salute ok';
   };
-  render();
+  slider.value = state.wear[id] || 0;
+  paint();
+  let raf = 0;
+  const schedule = () => { // update() al massimo una volta per frame: drag fluido
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; update(); });
+  };
+  slider.addEventListener('input', () => {
+    state.wear[id] = Number(slider.value);
+    paint();
+    schedule();
+  });
+  slider.addEventListener('change', () => { if (raf) cancelAnimationFrame(raf); raf = 0; update(); });
+  // drag esplicito col puntatore (mouse/dito): il cursore segue anche fuori
+  // dalla barra grazie a setPointerCapture, con snap fluido 0..100
+  slider.addEventListener('pointerdown', (e) => {
+    slider.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const r = slider.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      const v = Math.round(ratio * 100);
+      if (v !== Number(slider.value)) {
+        slider.value = v;
+        state.wear[id] = v;
+        paint();
+        schedule();
+      }
+    };
+    move(e);
+    const up = () => {
+      slider.removeEventListener('pointermove', move);
+      slider.removeEventListener('pointerup', up);
+      slider.removeEventListener('pointercancel', up);
+      if (raf) cancelAnimationFrame(raf); raf = 0; update();
+    };
+    slider.addEventListener('pointermove', move);
+    slider.addEventListener('pointerup', up);
+    slider.addEventListener('pointercancel', up);
+  });
   return row;
 }
 
@@ -3621,11 +3658,14 @@ function init() {
   compat.title = 'tocca per il riepilogo compatibilità';
   compat.addEventListener('click', () => {
     const a = analyze();
-    toast(a.errors.length
-      ? `incompatibile: ${a.errors[0]}${a.errors.length > 1 ? ` (+${a.errors.length - 1} altri problemi sotto)` : ''}`
+    const cn = document.getElementById('compatNotice');
+    const msg = a.errors.length
+      ? `incompatibile: ${a.errors[0]}${a.errors.length > 1 ? ` (+${a.errors.length - 1} altri problemi sopra)` : ''}`
       : a.warns.length
         ? `compatibile, con ${a.warns.length} avvisi: ${a.warns[0]}`
-        : 'compatibile ✓ socket, RAM, case e alimentatore coerenti', a.errors.length ? 'bad' : a.warns.length ? 'warn' : '');
+        : 'compatibile ✓ socket, RAM, case e alimentatore coerenti';
+    if (cn) { cn.textContent = msg; cn.className = 'compat-notice show ' + (a.errors.length ? 'bad' : a.warns.length ? 'warn' : 'ok'); popNotice(cn); }
+    else toast(msg, a.errors.length ? 'bad' : a.warns.length ? 'warn' : '');
   });
   $('#diagGrid').addEventListener('click', (e) => {
     const tile = e.target.closest && e.target.closest('.diag');

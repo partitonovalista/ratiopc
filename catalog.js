@@ -18953,6 +18953,98 @@ window.RATIO_CATALOG = {
    "panelGap": 55
   },
   {
+   "id": "corsair-warthog-black",
+   "name": "Corsair WARTHOG Black",
+   "brand": "Corsair",
+   "form": "E-ATX",
+   "maxGpu": 400,
+   "maxCooler": 190,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 0,
+   "verticalGpu": true,
+   "panelGap": 55,
+   "dims": {
+    "L": 534,
+    "H": 546,
+    "W": 284
+   }
+  },
+  {
+   "id": "corsair-warthog-olive-drab",
+   "name": "Corsair WARTHOG Olive Drab",
+   "brand": "Corsair",
+   "form": "E-ATX",
+   "maxGpu": 400,
+   "maxCooler": 190,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 0,
+   "verticalGpu": true,
+   "panelGap": 55,
+   "dims": {
+    "L": 534,
+    "H": 546,
+    "W": 284
+   }
+  },
+  {
+   "id": "corsair-warthog-rs-black",
+   "name": "Corsair WARTHOG RS Black",
+   "brand": "Corsair",
+   "form": "E-ATX",
+   "maxGpu": 400,
+   "maxCooler": 190,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 3,
+   "verticalGpu": true,
+   "panelGap": 55,
+   "dims": {
+    "L": 534,
+    "H": 546,
+    "W": 284
+   }
+  },
+  {
+   "id": "corsair-warthog-rs-olive-drab",
+   "name": "Corsair WARTHOG RS Olive Drab",
+   "brand": "Corsair",
+   "form": "E-ATX",
+   "maxGpu": 400,
+   "maxCooler": 190,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 3,
+   "verticalGpu": true,
+   "panelGap": 55,
+   "dims": {
+    "L": 534,
+    "H": 546,
+    "W": 284
+   }
+  },
+  {
    "id": "deepcool-cc560",
    "name": "DeepCool CC560",
    "brand": "DeepCool",

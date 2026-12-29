@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=22">
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
 // se entro ~1s app.js non conferma che il reveal è vivo
@@ -198,6 +198,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
     </div>
 
     <div id="compatBox" class="compat"></div>
+    <p id="compatNotice" class="compat-notice" role="status" aria-live="polite"></p>
   </section>
 
   <!-- ══════════ 02 · verdetto ══════════ -->
@@ -346,8 +347,8 @@ window.__ratioRevealFailsafe = setTimeout(function () {
           <select id="coolerColor"><option value="">alluminio · Hyper 212 EVO</option><option value="#15181d">nero · Hyper 212 Black</option>
           <option value="#e8edf2">bianco</option><option value="#8f1220">rosso</option></select></label>
         <label class="custom-field"><span>case</span>
-          <select id="caseColor"><option value="">nero · P300A Mesh</option><option value="#e8edf2">bianco · P300A white</option>
-          <option value="#3a3f47">grigio</option></select></label>
+          <select id="caseColor"><option value="">colore originale del case</option><option value="#15181d">nero</option><option value="#e8edf2">bianco</option>
+          <option value="#3a3f47">grigio</option><option value="#556b2f">olive drab</option></select></label>
         <label class="custom-field"><span>motherboard accent</span>
           <select id="moboAccent"><option value="">originale</option><option value="#8f1220">rosso</option>
           <option value="#0f4c81">blu</option><option value="#c8d2dc">argento</option><option value="#11151c">nero</option></select></label>
@@ -548,10 +549,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=21"></script>
-<script src="i18n.js?v=21"></script>
-<script src="legal.js?v=21"></script>
-<script src="pc3d.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="catalog.js?v=22"></script>
+<script src="i18n.js?v=22"></script>
+<script src="legal.js?v=22"></script>
+<script src="pc3d.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>
