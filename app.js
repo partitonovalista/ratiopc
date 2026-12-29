@@ -1567,7 +1567,7 @@ function ramFreqRow(item, index) {
   if (!steps.includes(set)) steps.push(set);
   steps.sort((a,b)=>a-b);
   const profile = item.gen === 'DDR5' ? 'XMP/EXPO' : 'XMP';
-  const opts = steps.map((v) => `<option value="${v}"${v===set?' selected':''}>${v} MT/s${v===rated?' · rated '+profile:''}${v===jedecSpeed(item.gen)?' · JEDEC':''}${v>rated?' · OC':''}</option>`).join('');
+  const opts = steps.map((v) => `<option value="${v}"${v===set?' selected':''}>${v} MT/s${v===rated?' · nominale '+profile:''}${v===jedecSpeed(item.gen)?' · JEDEC':''}${v>rated?' · OC':''}</option>`).join('');
   row.innerHTML = `<label class="ram-freq-field"><span>frequenza kit ${index + 1} · ${esc(item.gen || '')}</span>
       <select aria-label="frequenza RAM kit ${index + 1} in MT/s">${opts}</select></label>
     <label class="ram-xmp"><input type="checkbox" ${cfg.xmp !== false ? 'checked' : ''}><span>${profile}</span></label>
@@ -1579,8 +1579,8 @@ function ramFreqRow(item, index) {
     const eff = effectiveRam(item, index);
     const oc = eff.ocRatio > 1.001 ? ` · OC +${Math.round((eff.ocRatio-1)*100)}% oltre ${profile}` : '';
     meta.textContent = eff.xmp
-      ? `effettiva ${eff.speed} MT/s · rated ${rated}${oc}`
-      : `${profile} off: effettiva ${eff.speed} MT/s (JEDEC ${jedecSpeed(item.gen)})`;
+      ? `effettiva ${eff.speed} MT/s · nominale ${rated}${oc}`
+      : `${profile} disattivato: effettiva ${eff.speed} MT/s (JEDEC ${jedecSpeed(item.gen)})`;
     row.classList.toggle('ram-freq-over', eff.ocRatio > 1.001);
   };
   paint();
@@ -3633,10 +3633,10 @@ function init() {
     else { drawViewer(analyze()); startViewerLoop(); }
     if (!state.pro && Date.now() - airflowProToastAt > 8000) {
       airflowProToastAt = Date.now();
-      toast(`airflow ${state.airflow ? 'on' : 'off'} in anteprima canvas — il 3D completo è ratio. Pro`, 'warn');
+      toast(`airflow ${state.airflow ? 'attivo' : 'spento'} in anteprima canvas — il 3D completo è ratio. Pro`, 'warn');
     } else {
       const a = analyze();
-      toast(`airflow ${state.airflow ? 'on' : 'off'} · intake ${a.intakeCfm} / exhaust ${a.exhaustCfm} CFM`);
+      toast(`airflow ${state.airflow ? 'attivo' : 'spento'} · intake ${a.intakeCfm} / exhaust ${a.exhaustCfm} CFM`);
     }
   });
   $('#explodedRange').addEventListener('input', (e) => {
