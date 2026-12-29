@@ -2989,9 +2989,9 @@ function init() {
   $('#legalClose').addEventListener('click', closeLegal);
   $('#legalModal').addEventListener('click', (e) => { if (e.target === $('#legalModal')) closeLegal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLegal(); });
-  // chiave v9: il banner ricompare una volta a tutti all'ingresso, anche a
-  // chi aveva già accettato con la v5; poi resta salvata la scelta.
-  const COOKIE_KEY = 'ratio_cookie_ok_v9';
+  // chiave v12: il banner ricompare una volta a tutti all'ingresso, anche a
+  // chi aveva già accettato con la v9; poi resta salvata la scelta.
+  const COOKIE_KEY = 'ratio_cookie_ok_v12';
   if (!store.get(COOKIE_KEY)) $('#cookieBanner').hidden = false;
   const cookieChoice = (v) => { store.set(COOKIE_KEY, v); $('#cookieBanner').hidden = true; };
   $('#cookieAccept').addEventListener('click', () => cookieChoice('accept'));
