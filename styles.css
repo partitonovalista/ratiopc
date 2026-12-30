@@ -4878,3 +4878,7 @@ body.modal-open #topbar{
 .custom-field.center-custom:has(>input[type="checkbox"]){align-items:center!important;justify-content:center!important}
 .custom-field.center-custom:has(>input[type="checkbox"])>input[type="checkbox"]{align-self:center!important;margin-inline:auto!important}
 @media(max-width:700px){.custom-field.center-custom select{padding-inline:1.7rem!important}}
+
+/* v70 cavi sleeved + colori rapidi centrati */
+.custom-field.cavi-sleeved-field{grid-column:1/-1!important;justify-self:center!important;width:min(340px,100%)!important}
+.custom-swatches{justify-content:center!important;width:100%!important;margin-inline:auto!important}
