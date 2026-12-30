@@ -23,18 +23,18 @@
 <meta property="og:url" content="https://ratiopc.it/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#05070b">
-<link rel="icon" href="/favicon.ico?v=51" sizes="any">
-<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=51">
-<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=51">
-<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=51">
-<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=51">
-<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=51">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=51">
-<link rel="manifest" href="/site.webmanifest?v=51">
+<link rel="icon" href="/favicon.ico?v=52" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=52">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=52">
+<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=52">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=52">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=52">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=52">
+<link rel="manifest" href="/site.webmanifest?v=52">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=51">
+<link rel="stylesheet" href="styles.css?v=52">
 <style id="ratio-v47-critical">
 /* v47 critico inline: vale anche se styles.css arriva in ritardo dalla cache */
 .inline-notice{display:none!important}
@@ -57,6 +57,15 @@
 @media(max-width:560px){#viewerWrap .viewer-tools .exploded input[type="range"]{flex-basis:64px!important;width:64px!important}.custom-field .range-head{padding-inline:.9rem!important}}
 input[type="range"]::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#2a3f57,#0a1626 68%)!important}
 input[type="range"]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%,#2a3f57,#0a1626 68%)!important}
+
+/* v52 zone RGB iPhone: niente switch-cerchio, nomi bianchi sotto */
+.custom-field input[type="checkbox"]{min-height:0!important;max-height:30px!important;align-self:center!important;flex:none!important}
+.custom-field.zones{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.55rem .35rem!important;min-width:0!important;overflow:hidden!important}
+.custom-field.zones legend{grid-column:1/-1!important}
+.custom-field.zones label{display:flex!important;flex-direction:column!important;align-items:center!important;gap:.28rem!important;min-width:0!important;text-align:center!important}
+.custom-field.zones input[type="checkbox"]{width:48px!important;height:26px!important;min-width:48px!important;max-width:48px!important;max-height:26px!important}
+.custom-field.zones .zone-name{display:block!important;width:100%!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#fff!important;font-size:.78rem!important;font-weight:800!important;text-align:center!important;overflow-wrap:anywhere!important}
+@media(max-width:560px){.custom-field.zones input[type="checkbox"]{width:44px!important;height:25px!important;min-width:44px!important;max-width:44px!important;max-height:25px!important}.custom-field.zones .zone-name{font-size:.74rem!important}}
 
 /* v48 splash ratio. */
 #ratioSplash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#05070b;color:#f2f5f7;transition:opacity .55s ease,visibility .55s}
@@ -625,10 +634,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=51"></script>
-<script src="i18n.js?v=51"></script>
-<script src="legal.js?v=51"></script>
-<script src="pc3d.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="catalog.js?v=52"></script>
+<script src="i18n.js?v=52"></script>
+<script src="legal.js?v=52"></script>
+<script src="pc3d.js?v=52"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>

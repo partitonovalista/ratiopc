@@ -4313,3 +4313,59 @@ body[data-mode="basic"] .picker-row{grid-template-columns:78px minmax(0,1fr)}
 .ratio-splash-bar b{display:block;height:100%;width:40%;border-radius:inherit;background:linear-gradient(90deg,#b6ff2e,#22d3ee);animation:ratioSplashLoad 1.6s ease-in-out infinite}
 @keyframes ratioSplashLoad{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 @media(prefers-reduced-motion:reduce){.ratio-splash-bar b{animation:none;width:100%}#ratioSplash{transition:none}}
+
+/* ===== v52: zone RGB iPhone, toggle allungati e nomi sotto =====
+   Causa foto: min-height:44px globale sugli input rendeva gli
+   switch zone 44x44 (cerchi) e ram/ventole rgb ovali enormi,
+   con nomi gpu/ram/ventole/logo schiacciati e tagliati.
+   Ora altezza vera 26-28px, zone in griglia 2x2 con nome bianco
+   leggibile sotto ogni manopola, niente sovrapposizioni. */
+.custom-field input[type="checkbox"],
+.ram-xmp input[type="checkbox"]{
+  min-height:0!important;max-height:30px;align-self:center;flex:none;
+}
+.custom-field:has(>input[type="checkbox"]){
+  align-items:center;min-width:0;overflow:hidden;
+}
+.custom-field:has(>input[type="checkbox"])>span{
+  min-width:0;overflow-wrap:anywhere;
+}
+.custom-field:has(>input[type="checkbox"])>input[type="checkbox"]{
+  width:54px;height:28px;min-width:54px;max-width:54px;
+}
+.custom-field.zones{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.55rem .35rem;align-items:start;align-content:center;
+  min-width:0;overflow:hidden;
+}
+.custom-field.zones legend{grid-column:1/-1;justify-self:start}
+.custom-field.zones label{
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:.28rem;min-width:0;min-height:0;padding:.1rem 0;
+  text-align:center;white-space:normal;cursor:pointer;
+}
+.custom-field.zones input[type="checkbox"]{
+  width:48px;height:26px;min-width:48px;max-width:48px;max-height:26px;
+}
+.custom-field.zones input[type="checkbox"]::after{width:20px;height:20px}
+.custom-field.zones input[type="checkbox"]:checked::after{transform:translateX(22px)}
+.custom-field.zones input[type="checkbox"]:checked:active::after{transform:translateX(22px) scale(1.08)}
+.custom-field.zones .zone-name{
+  display:block;width:100%;max-width:100%;min-height:0;
+  padding:0;border:0;background:none;box-shadow:none;
+  color:#fff;font-size:.78rem;font-weight:800;line-height:1.15;
+  letter-spacing:.02em;text-align:center;white-space:normal;overflow-wrap:anywhere;
+}
+@media(max-width:560px){
+  .custom-field:has(>input[type="checkbox"])>input[type="checkbox"]{
+    width:50px;height:27px;min-width:50px;max-width:50px;max-height:27px;
+  }
+  .custom-field.zones{gap:.5rem .25rem;padding:.55rem .45rem}
+  .custom-field.zones input[type="checkbox"]{
+    width:44px;height:25px;min-width:44px;max-width:44px;max-height:25px;
+  }
+  .custom-field.zones input[type="checkbox"]::after{width:19px;height:19px}
+  .custom-field.zones input[type="checkbox"]:checked::after{transform:translateX(19px)}
+  .custom-field.zones input[type="checkbox"]:checked:active::after{transform:translateX(19px) scale(1.08)}
+  .custom-field.zones .zone-name{font-size:.74rem}
+}
