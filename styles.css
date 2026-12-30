@@ -4283,15 +4283,17 @@ body[data-mode="basic"] .picker-row{grid-template-columns:78px minmax(0,1fr)}
   .picker-row .combo-input{font-size:1rem;padding-inline:.85rem 3.3rem}
 }
 .combo-list{
-  position:absolute;top:calc(100% + 6px);inset-inline:0;z-index:80;
-  max-height:min(330px,55vh);overflow-y:auto;overscroll-behavior:contain;
+  position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:80;
+  width:max(100%,min(92vw,560px));max-width:92vw;
+  max-height:min(420px,52dvh);overflow-y:auto;overscroll-behavior:contain;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;
   background:#0a0f16;border:1px solid var(--line-strong);border-radius:14px;
   box-shadow:0 24px 50px -18px rgba(0,0,0,.92);padding:.35rem;box-sizing:border-box;
 }
 .combo-list[hidden]{display:none!important}
 .combo-opt{
   display:block;width:100%;min-height:44px;box-sizing:border-box;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35;touch-action:pan-y;
   text-align:start;background:transparent;border:0;border-radius:10px;
   color:var(--text);font:inherit;font-size:.98rem;padding:.55rem .75rem;cursor:pointer;
 }

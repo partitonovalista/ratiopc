@@ -1519,13 +1519,54 @@ function enhanceCombo(select, opts) {
       close(true);
     }
   });
-  input.addEventListener('blur', () => close(true));
-  list.addEventListener('pointerdown', (e) => {
-    const btn = e.target.closest('.combo-opt');
-    if (!btn) return;
-    e.preventDefault();
-    choose(btn.dataset.value);
+  // Mobile: lo scroll touch della lista NON deve selezionare, chiudere il
+  // dropdown o far perdere focus/tastiera. Si sceglie solo al tap vero
+  // (pointerup con movimento minimo); mouse resta immediato ma senza blur.
+  let comboTouch = null;
+  let comboPointerInside = false;
+  input.addEventListener('blur', () => {
+    if (comboTouch || comboPointerInside) return;
+    close(true);
   });
+  list.addEventListener('pointerdown', (e) => {
+    comboPointerInside = true;
+    const btn = e.target.closest('.combo-opt');
+    if (e.pointerType === 'mouse') {
+      if (!btn) return;
+      e.preventDefault();
+      choose(btn.dataset.value);
+      return;
+    }
+    comboTouch = { id: e.pointerId, x: e.clientX, y: e.clientY,
+      scrollTop: list.scrollTop, value: btn ? btn.dataset.value : null, moved: false };
+  });
+  list.addEventListener('pointermove', (e) => {
+    if (!comboTouch || e.pointerId !== comboTouch.id) return;
+    if (Math.abs(e.clientY - comboTouch.y) > 8 || Math.abs(e.clientX - comboTouch.x) > 12 ||
+        Math.abs(list.scrollTop - comboTouch.scrollTop) > 2) comboTouch.moved = true;
+  }, { passive: true });
+  list.addEventListener('touchmove', () => { if (comboTouch) comboTouch.moved = true; }, { passive: true });
+  list.addEventListener('scroll', () => {
+    if (comboTouch && Math.abs(list.scrollTop - comboTouch.scrollTop) > 2) comboTouch.moved = true;
+  }, { passive: true });
+  const comboPointerEnd = (e, cancelled) => {
+    comboPointerInside = false;
+    if (!comboTouch || e.pointerId !== comboTouch.id) return;
+    const touch = comboTouch;
+    comboTouch = null;
+    if (!cancelled && !touch.moved && touch.value) {
+      e.preventDefault();
+      choose(touch.value);
+    } else if (document.activeElement !== input) {
+      // Mantieni tastiera/focus dopo lo scroll della lista.
+      input.focus({ preventScroll: true });
+    }
+  };
+  list.addEventListener('pointerup', (e) => comboPointerEnd(e, false));
+  list.addEventListener('pointercancel', (e) => comboPointerEnd(e, true));
+  document.addEventListener('pointerdown', (e) => {
+    if (!list.hidden && !wrap.contains(e.target)) close(true);
+  }, true);
   list.addEventListener('mousemove', (e) => {
     const btn = e.target.closest('.combo-opt');
     if (!btn) return;

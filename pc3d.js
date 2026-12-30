@@ -1018,7 +1018,7 @@
     for (var f = 0; f < nf; f++) {
       var fan = makeFan(fanSize, {
         style: 'gpu', thick: Math.max(16, thick * 0.5), rpm: 1800,
-        name: 'gpu-fan', hubLabel: hubLabel, hubRing: accent,
+        name: 'gpu-fan-' + (f + 1), blades: blower ? 17 : (/ROG|Strix|Aorus|Suprim/i.test(gname) ? 11 : 9), hubLabel: hubLabel, hubRing: accent,
         bladeMat: mat(0x2e3642, 0.4, 0.32, { side: T.THREE.DoubleSide }),
         frameMat: mat(0x151a21, 0.42, 0.55),
       });
@@ -1126,6 +1126,7 @@
     var hook = box(12, 9, 2.6, MAT.pcb, -len / 2 + 116, -height / 2 - 8, -thick / 2 + 8, true);
     hook.name = 'pcie-retention-hook'; g.add(hook);
     g.userData.dims = { len: len, height: height, thick: thick };
+    g.userData.fanCount = nf; g.userData.fanSizeMm = Math.round(fanSize);
     return g;
   }
 
@@ -1237,8 +1238,8 @@
   }
   function cpuPackageDims(socket) {
     var s = String(socket || '');
-    if (/sTR5|sWRX8/i.test(s)) return { w: 75.4, h: 58.5 };
-    if (/LGA4677/i.test(s)) return { w: 77.5, h: 56.5 };
+    if (/sTR5|sWRX8|sTRX4|TR4/i.test(s)) return { w: 75.4, h: 58.5 };
+    if (/LGA4677|LGA3647/i.test(s)) return { w: 77.5, h: 56.5 };
     if (/LGA2066/i.test(s)) return { w: 52.5, h: 45 };
     if (/AM5|AM4/i.test(s)) return { w: 40, h: 40 };
     if (/LGA1851|LGA1700/i.test(s)) return { w: 45, h: 37.5 };
@@ -1685,13 +1686,31 @@
     psuCavity.rotation.y = -Math.PI / 2;
     psuCavity.position.set(rearX + 8, 0, -22);
     g.add(psuCavity);
-    // ventola PSU vera dietro l'honeycomb: pale a falce, mozzo, gira (S.fans)
-    var psuFan = makeFan(66, { style: 'gpu', thick: 15, blades: 7, rpm: 1250, rgb: false,
-      hubLabel: ((psu && psu.brand) || 'PSU').slice(0, 10) });
-    psuFan.name = 'psu-rear-fan';
-    psuFan.rotation.y = -Math.PI / 2; // faccia verso il retro (-X), scarico fuori
-    psuFan.position.set(rearX + 4, 0, -22);
+    // Ventola PSU moderna 120mm sulla faccia grande superiore: pale a falce,
+    // mozzo con brand, anelli/griglia e rotore registrato in S.fans (gira
+    // sempre da installata; in officina si vede chiaramente da smontata).
+    // Il retro resta honeycomb di scarico, come negli ATX reali.
+    var psuFan = makeFan(120, { style: 'gpu', thick: 18, blades: 9, rpm: 1350, rgb: false,
+      hubLabel: ((psu && psu.brand) || 'PSU').slice(0, 10),
+      bladeMat: mat(0x2e3642, 0.42, 0.3, { side: T.THREE.DoubleSide }),
+      frameMat: mat(0x151a21, 0.45, 0.55) });
+    psuFan.name = 'psu-top-fan-120';
+    psuFan.rotation.x = -Math.PI / 2; // faccia +Y, aspira dal basso e scarica dal retro
+    psuFan.position.set(2, h / 2 + 1, 0);
     g.add(psuFan);
+    [58, 46, 34].forEach(function (rr) {
+      var grilleRing = new T.THREE.Mesh(new T.THREE.TorusGeometry(rr, 1.15, 6, 64), MAT.aluDark);
+      grilleRing.rotation.x = Math.PI / 2;
+      grilleRing.position.set(2, h / 2 + 10.5, 0);
+      grilleRing.name = 'psu-fan-grille-ring';
+      g.add(grilleRing);
+    });
+    for (var gs = 0; gs < 8; gs++) {
+      var ga = gs * Math.PI / 4;
+      var spoke = box(112, 1.6, 2.2, MAT.aluDark, 2, h / 2 + 10.5, 0);
+      spoke.rotation.y = ga; spoke.name = 'psu-fan-grille-spoke'; g.add(spoke);
+    }
+    g.userData.psuFanSize = 120;
     var honey = hexGrillePanel(86, 68, 'psu-honeycomb');
     honey.rotation.y = -Math.PI / 2;
     honey.position.set(rearX - 4.6, 0, -22);
@@ -2160,9 +2179,11 @@
     var g = new T.THREE.Group();
     g.name = 'cpu';
     var socket = String((cpu && cpu.socket) || (mobo && mobo.socket) || '');
-    var amd = /AM[45]|sTR/i.test(socket);
+    var amd = /AM[345]|FM2|sTR|TR4/i.test(socket);
+    var threadripper = /sTR|TR4/i.test(socket);
+    var xeon = /LGA4677|LGA3647|LGA2066/i.test(socket) || /Xeon/i.test((cpu && cpu.name) || '');
     var pkg = cpuPackageDims(socket); // mm reali package: TR/Xeon rettangolari grandi
-    var pcbCol = amd ? 0x14532d : 0x14532d;
+    var pcbCol = amd ? (/AM5/i.test(socket) ? 0x10251c : 0x14532d) : (/LGA1700|LGA1851/i.test(socket) ? 0x123a5c : 0x14532d);
     g.add(box(pkg.w, pkg.h, 2.2, mat(pcbCol, 0.55, 0.2), 0, 0, 0, true)); // substrato
     // IHS nichelato con incisione modello/socket
     var ihsTex = canvasTex(512, 512, function (x, w, h) {
@@ -2180,8 +2201,21 @@
       x.beginPath(); x.moveTo(40, 40); x.lineTo(86, 40); x.lineTo(40, 86); x.closePath();
       x.fillStyle = 'rgba(52,60,70,.95)'; x.fill(); // triangolo pin-1
     });
-    var ihs = box(pkg.w - 9, pkg.h - 9, 3.4, mat(0xffffff, 0.32, 0.92, { map: ihsTex }), 0, 0, 2.6, true);
-    ihs.name = 'cpu-ihs'; g.add(ihs);
+    var ihsW = threadripper || xeon ? pkg.w - 5 : /AM5/i.test(socket) ? pkg.w - 13 : pkg.w - 9;
+    var ihsH = threadripper || xeon ? pkg.h - 5 : /AM5/i.test(socket) ? pkg.h - 13 : pkg.h - 9;
+    var ihs = box(ihsW, ihsH, 3.4, mat(0xffffff, 0.32, 0.92, { map: ihsTex }), 0, 0, 2.6, true);
+    ihs.name = threadripper ? 'cpu-ihs-threadripper' : xeon ? 'cpu-ihs-xeon' : /AM5/i.test(socket) ? 'cpu-ihs-am5-cutout' : amd ? 'cpu-ihs-amd' : 'cpu-ihs-intel';
+    g.add(ihs);
+    if (/AM5/i.test(socket)) { // incavi laterali AM5 con condensatori a vista
+      [-1, 1].forEach(function (sgn) {
+        for (var ac = 0; ac < 5; ac++) g.add(box(3.2, 2.2, 1.8, MAT.aluDark, sgn * (pkg.w / 2 - 3.6), -12 + ac * 6, 2.2));
+      });
+    }
+    if (/LGA1700|LGA1851/i.test(socket)) { // tacche laterali package Intel rettangolare
+      [-1, 1].forEach(function (sgn) { g.add(box(3.5, 9, 2.8, MAT.rubber, sgn * (pkg.w / 2 - 1.2), 0, 1.4)); });
+    }
+    g.userData.cpuFamily = threadripper ? 'Threadripper' : xeon ? 'Xeon' : amd ? 'AMD Ryzen/AM' : 'Intel Core/LGA';
+    g.userData.cpuSocket = socket;
     // retro: LGA = pad dorati piatti; AM4 PGA = pin veri; AM5 = pad
     var pga = /AM4/i.test(socket);
     var padTex = canvasTex(512, 512, function (x, w, h) {
