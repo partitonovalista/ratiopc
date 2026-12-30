@@ -4586,3 +4586,77 @@ body::after{inset:0!important;width:100%!important;max-width:none!important;opac
   .field:has(>#mountSeg){flex:1 1 100%;min-width:0}
   #mountSeg button{font-size:.92rem;padding-inline:.5rem}
 }
+
+/* ===== v62: etichette RGB/personalizzazione mai spezzate o troncate =====
+   Colonne minime piu' larghe, parole intere (wrap solo agli spazi),
+   toggle con nome sopra lo switch e valore slider che va a capo intero
+   invece di ellissare "velocita'/luminosita'". Vale tutte le lingue:
+   caso peggiore de "geschwindigkeit", fr "ventilateurs rgb". */
+.custom-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr))!important;
+}
+.custom-field>span:not(.range-head),
+.custom-field.zones legend,
+.custom-field.zones .zone-name{
+  max-width:100%;
+  overflow-wrap:normal!important;
+  word-break:keep-all!important;
+  hyphens:none!important;
+  text-overflow:clip!important;
+}
+.custom-field:has(>input[type="checkbox"]){
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:.45rem!important;
+}
+.custom-field:has(>input[type="checkbox"])>span{
+  flex:none!important;
+  width:fit-content!important;
+  max-width:100%!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+}
+.custom-field .range-head{
+  flex-wrap:wrap!important;
+  overflow:visible!important;
+  padding-inline:.65rem!important;
+  gap:.25rem .5rem!important;
+}
+.custom-field .range-head>span{
+  flex:0 1 auto!important;
+  min-width:max-content!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  overflow-wrap:normal!important;
+  word-break:keep-all!important;
+  hyphens:none!important;
+}
+.custom-field .range-head .range-val{
+  flex:0 0 auto!important;
+  margin-inline-start:auto;
+  white-space:nowrap!important;
+}
+.custom-field.zones{grid-column:1/-1!important}
+.custom-field.zones .zone-name{
+  white-space:nowrap!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+@media(max-width:700px){
+  .custom-grid{
+    grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important;
+  }
+  .custom-field>span:not(.range-head),
+  .custom-field .range-head,
+  .custom-field.zones legend{font-size:.74rem;padding-inline:.48rem}
+  .custom-field .range-head{padding-inline:.55rem!important}
+}
+@media(max-width:380px){
+  .custom-grid{
+    grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr))!important;
+    gap:.45rem;
+  }
+  .custom-field{padding-inline:.45rem}
+}
