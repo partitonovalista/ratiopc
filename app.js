@@ -1394,6 +1394,155 @@ function optionsHtml(cat, selectedId, filter) {
     .filter((x) => !filter || x.name.toLowerCase().includes(filter))
     .map((x) => `<option value="${esc(x.id)}"${x.id === selectedId ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
 }
+
+// ---------- ricerca testuale contestuale nei selettori (v46) ----------
+// Il <select> resta nel DOM (valore + eventi change invariati per tutto il
+// resto dell'app) ma viene nascosto: al suo posto, nella stessa identica
+// scatola, un campo di testo con elenco filtrato mentre scrivi. Niente
+// righe aggiunte alla card: altezze e layout restano quelli di prima.
+let comboSuppressOpen = false;
+let comboSeq = 0;
+function normSearch(s) {
+  return String(s || '').toLowerCase().normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function enhanceCombo(select, opts) {
+  if (!select || select.dataset.combo) return select && select._combo;
+  opts = opts || {};
+  select.dataset.combo = '1';
+  const itemsFn = opts.items || (() => [...select.options].map((o) => ({ value: o.value, label: o.textContent, search: o.textContent })));
+  const wrap = document.createElement('div');
+  wrap.className = 'combo';
+  select.parentNode.insertBefore(wrap, select);
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'combo-input';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('inputmode', 'search');
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  if (opts.label) input.setAttribute('aria-label', opts.label);
+  input.title = t('search');
+  input.placeholder = t('search');
+  const list = document.createElement('div');
+  list.className = 'combo-list';
+  list.id = 'combo-list-' + (++comboSeq);
+  list.setAttribute('role', 'listbox');
+  list.hidden = true;
+  input.setAttribute('aria-controls', list.id);
+  select.classList.add('combo-native');
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+  wrap.appendChild(select);
+  wrap.appendChild(input);
+  wrap.appendChild(list);
+
+  let rendered = [];
+  let active = -1;
+  const selectedLabel = () => {
+    const it = itemsFn().find((x) => x.value === select.value);
+    return it ? it.label : (select.selectedOptions[0] ? select.selectedOptions[0].textContent : '');
+  };
+  const paintActive = (scroll) => {
+    [...list.querySelectorAll('.combo-opt')].forEach((el, i) => {
+      el.classList.toggle('active', i === active);
+      if (i === active) {
+        input.setAttribute('aria-activedescendant', el.id);
+        if (scroll) el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    if (active < 0) input.removeAttribute('aria-activedescendant');
+  };
+  function render(query) {
+    const tokens = normSearch(query).split(' ').filter(Boolean);
+    const all = itemsFn();
+    const filtered = tokens.length
+      ? all.filter((x) => { const hay = normSearch(x.search || x.label); return tokens.every((tk) => hay.includes(tk)); })
+      : all;
+    rendered = filtered.slice(0, 120);
+    if (opts.onFilter) opts.onFilter(filtered.length, query || '');
+    list.innerHTML = rendered.map((x, i) =>
+      `<button type="button" class="combo-opt" role="option" id="${list.id}-${i}" data-value="${esc(x.value)}" aria-selected="${x.value === select.value}">${esc(x.label)}</button>`).join('')
+      + (filtered.length > rendered.length
+        ? `<div class="combo-more">${esc((t('comboMore') || '+{n}').replace('{n}', filtered.length - rendered.length))}</div>` : '')
+      + (!filtered.length ? `<div class="combo-empty">${esc(t('comboNone') || '—')}</div>` : '');
+    if (query) list.scrollTop = 0;
+    active = query ? (rendered.length ? 0 : -1)
+      : Math.max(0, rendered.findIndex((x) => x.value === select.value));
+    paintActive(!query);
+  }
+  function open(query) {
+    render(query || '');
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    paintActive(!query);
+  }
+  function close(restore) {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    if (restore) input.value = selectedLabel();
+    if (opts.onFilter) opts.onFilter(null, '');
+  }
+  function choose(value) {
+    const it = itemsFn().find((x) => x.value === value);
+    if (it) input.value = it.label;
+    close(false);
+    if (select.value !== value) {
+      select.value = value;
+      comboSuppressOpen = true;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      comboSuppressOpen = false;
+    }
+  }
+  input.addEventListener('focus', () => {
+    if (comboSuppressOpen) return;
+    input.select();
+    open('');
+  });
+  input.addEventListener('click', () => { if (list.hidden && !comboSuppressOpen) open(''); });
+  input.addEventListener('input', () => open(input.value));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.hidden) { open(''); return; }
+      const d = e.key === 'ArrowDown' ? 1 : -1;
+      active = Math.max(0, Math.min(rendered.length - 1, active + d));
+      paintActive(true);
+    } else if (e.key === 'Enter') {
+      if (!list.hidden && rendered[active]) { e.preventDefault(); choose(rendered[active].value); }
+    } else if (e.key === 'Escape') {
+      if (!list.hidden) { e.preventDefault(); close(true); }
+    } else if (e.key === 'Tab') {
+      close(true);
+    }
+  });
+  input.addEventListener('blur', () => close(true));
+  list.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('.combo-opt');
+    if (!btn) return;
+    e.preventDefault();
+    choose(btn.dataset.value);
+  });
+  list.addEventListener('mousemove', (e) => {
+    const btn = e.target.closest('.combo-opt');
+    if (!btn) return;
+    const i = [...list.querySelectorAll('.combo-opt')].indexOf(btn);
+    if (i >= 0 && i !== active) { active = i; paintActive(false); }
+  });
+  input.value = selectedLabel();
+  const api = {
+    input, open, close, choose,
+    sync() { input.placeholder = t('search'); input.title = t('search'); if (list.hidden) input.value = selectedLabel(); },
+  };
+  select._combo = api;
+  return api;
+}
+function comboItems(cat) {
+  return () => (CAT[cat] || []).map((x) => ({ value: x.id, label: x.name, search: x.name + ' ' + specLine(cat, x) }));
+}
 function buildPickers() {
   const wrap = $('#pickers');
   wrap.innerHTML = '';
@@ -1412,42 +1561,35 @@ function buildPickers() {
         <select aria-label="${t(labelKey)}">${optionsHtml(cat, state.sel[cat])}</select>
         <button type="button" class="all-btn" aria-expanded="false" aria-label="${t('allModels') || 'tutti'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>${t('allModels') || 'tutti'}</span></button>
       </div>
-      <input class="search" type="search" hidden placeholder="${t('search')}" aria-label="${t('search')}">
       <div class="spec">${specLine(cat, cat === 'ram' ? effectiveRam(main(cat), 0) : main(cat))}</div>
       <div class="extras"></div>
       <button type="button" class="add-extra">+ ${addLabel}</button>
       <button type="button" class="manual-add">+ manuale</button>`;
-    const search = div.querySelector('.search');
     const allBtn = div.querySelector('.all-btn');
-    if (allBtn) allBtn.addEventListener('click', () => {
-      search.hidden = !search.hidden;
-      allBtn.setAttribute('aria-expanded', String(!search.hidden));
-      if (!search.hidden) search.focus();
-    });
     const select = div.querySelector('select');
     const prev = div.querySelector('.comp-preview');
     if (prev) prev.addEventListener('click', () => openPreview(cat, main(cat)));
     const specEl = div.querySelector('.spec');
-    search.addEventListener('input', () => {
-      const f = search.value.trim().toLowerCase();
-      if (specEl) {
-        const n = (CAT[cat] || []).filter((x) => !f || x.name.toLowerCase().includes(f)).length;
-        specEl.textContent = f ? `${n} modelli per “${search.value.trim()}”` : specLine(cat, cat === 'ram' ? effectiveRam(main(cat), 0) : main(cat));
-      }
-      select.innerHTML = optionsHtml(cat, state.sel[cat], f);
-      if (![...select.options].some((o) => o.value === state.sel[cat])) {
-        // mantieni la selezione corrente visibile in cima, anche con 0 risultati
-        const cur = main(cat);
-        if (cur) select.insertAdjacentHTML('afterbegin', `<option value="${esc(cur.id)}" selected>${esc(cur.name)}</option>`);
-      }
-      if (f && select.options.length <= 1) {
-        select.insertAdjacentHTML('beforeend', `<option value="" disabled>— nessun altro modello per “${esc(search.value.trim())}” —</option>`);
-      }
+    const combo = enhanceCombo(select, {
+      items: comboItems(cat),
+      label: t(labelKey) + ' · ' + t('search'),
+      onFilter: (n, q) => {
+        if (!specEl) return;
+        specEl.textContent = q
+          ? `${n} ${modelsWord} · “${q}”`
+          : specLine(cat, cat === 'ram' ? effectiveRam(main(cat), 0) : main(cat));
+      },
+    });
+    if (allBtn) allBtn.addEventListener('click', () => {
+      combo.input.focus();
+      combo.input.select();
+      combo.open('');
+      allBtn.setAttribute('aria-expanded', 'true');
     });
     select.addEventListener('change', () => {
       state.sel[cat] = select.value; buildPickers();
       const a = update();
-      const again = document.querySelector(`.picker[data-cat="${cat}"] select`);
+      const again = document.querySelector(`.picker[data-cat="${cat}"] .combo-input`);
       if (again) again.focus();
       toast(`${main(cat) ? main(cat).name : cat} → ${Math.round(a.fps)} fps stimati`);
     });
@@ -1493,9 +1635,13 @@ function buildPickers() {
         <button type="button" class="pill small remove-extra">${t('remove')}</button>`;
       const ep = row.querySelector('.comp-preview');
       if (ep) ep.addEventListener('click', () => openPreview(cat, byId(cat, state.extras[cat][i])));
-      row.querySelector('select').addEventListener('change', (e) => {
+      const extraSelect = row.querySelector('select');
+      enhanceCombo(extraSelect, { items: comboItems(cat), label: t(labelKey) + ' · ' + t('search') });
+      extraSelect.addEventListener('change', (e) => {
         state.extras[cat][i] = e.target.value; buildPickers();
         const a = update();
+        const again = document.querySelectorAll(`.picker[data-cat="${cat}"] .extra .combo-input`)[i];
+        if (again) again.focus();
         toast(`${byId(cat, e.target.value) ? byId(cat, e.target.value).name : cat} → ${Math.round(a.fps)} fps stimati`);
       });
       row.querySelector('.remove-extra').addEventListener('click', () => {
@@ -1517,6 +1663,11 @@ function buildPickers() {
   gs.innerHTML = (CAT.games || []).map((g) => `<option value="${g.id}">${g.name}</option>`).join('');
   if (curGame) gs.value = curGame;
   else { const wz = (CAT.games || []).find((g) => /Warzone/i.test(g.name)); if (wz) gs.value = wz.id; }
+  enhanceCombo(gs, {
+    items: () => (CAT.games || []).map((g) => ({ value: g.id, label: g.name, search: g.name })),
+    label: t('game') + ' · ' + t('search'),
+  });
+  if (gs._combo) gs._combo.sync();
   $$('.picker', wrap).forEach((el, i) => addReveal(el, (i % 4) * 80));
   observeReveals(wrap);
 }
@@ -1655,6 +1806,10 @@ function buildFanConfig() {
       <button type="button" class="pill small remove-fan-group">${t('remove')}</button>`;
     const fp = div.querySelector('.comp-preview');
     if (fp) fp.addEventListener('click', () => openPreview('fans', byId('fans', g.fanId)));
+    enhanceCombo(div.querySelector('.fg-fan'), {
+      items: () => (CAT.fans || []).map((f) => ({ value: f.id, label: `${f.name} · ${f.size}mm`, search: `${f.name} ${f.size}mm ${f.cfm} CFM ${f.rpm} rpm` })),
+      label: t('fans') + ' · ' + t('search'),
+    });
     div.querySelector('.fg-fan').addEventListener('change', (e) => {
       g.fanId = e.target.value;
       if (fp) { const f = byId('fans', g.fanId); fp.innerHTML = compSvg('fans', f) +
