@@ -4870,3 +4870,11 @@ body.modal-open #topbar{
   }
 }
 @media print{#topbar{position:static!important}.wave-bg{display:none!important}}
+
+/* v69 targeted RGB centering */
+.custom-field.center-custom{align-items:center!important;text-align:center!important}
+.custom-field.center-custom>span:not(.range-head){align-self:center!important;margin-inline:auto!important;text-align:center!important;justify-content:center!important}
+.custom-field.center-custom select{width:100%!important;text-align:center!important;text-align-last:center!important;padding-inline:2rem!important}
+.custom-field.center-custom:has(>input[type="checkbox"]){align-items:center!important;justify-content:center!important}
+.custom-field.center-custom:has(>input[type="checkbox"])>input[type="checkbox"]{align-self:center!important;margin-inline:auto!important}
+@media(max-width:700px){.custom-field.center-custom select{padding-inline:1.7rem!important}}
