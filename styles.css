@@ -4719,3 +4719,33 @@ footer.site-footer{background:linear-gradient(180deg,transparent,rgba(5,7,11,.88
   .footer-grid{gap:1.2rem .85rem!important}
   .panel,#pro{padding-inline:.85rem!important}
 }
+
+/* ===== v65 background only: one continuous full-viewport canvas =====
+   Panels/footer/language/NaN guards are intentionally untouched. The old
+   v63/v64 masks, bottom veil, footer gradient and hero-only decorations
+   made the fixed background look cut into rectangles while scrolling. */
+html,body{background:#05070b!important;background-image:none!important}
+body::before,body::after{display:none!important}
+.wave-bg{
+  position:fixed!important;top:-2px!important;right:-2px!important;
+  bottom:-2px!important;left:-2px!important;width:auto!important;
+  max-width:none!important;height:auto!important;max-height:none!important;
+  z-index:0!important;pointer-events:none!important;overflow:hidden!important;
+  opacity:.9!important;background:transparent!important;background-image:none!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+}
+body[data-mode="advanced"] .wave-bg{opacity:.96!important}
+.wave-bg::after{content:none!important;display:none!important;background:none!important}
+#waveCanvas{
+  position:absolute!important;inset:0!important;width:100%!important;
+  height:100%!important;max-width:none!important;max-height:none!important;
+  display:block!important;pointer-events:none!important;
+}
+main,section,.hero,body[data-mode="advanced"] .hero,
+footer,footer.site-footer{
+  background:transparent!important;background-image:none!important;
+}
+.hero::before,body[data-mode="advanced"] .hero::before,
+.hero-glow,.hero-gridlines,.orb{display:none!important}
+@media(max-width:700px){.wave-bg{opacity:.84!important}}
+@media print{.wave-bg{display:none!important}}

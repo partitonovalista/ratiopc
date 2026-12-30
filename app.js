@@ -884,11 +884,23 @@ function waveSetAnalysis(a, real) {
 }
 function waveResize() {
   const c = wave.canvas; if (!c) return;
-  const cssW = window.innerWidth || document.documentElement.clientWidth || 0;
-  const cssH = window.innerHeight || document.documentElement.clientHeight || 0;
+  // v65: size the bitmap from the canvas' rendered box (fixed, inset:-2px),
+  // not innerHeight. On iOS/Android the CSS viewport (lvh/dvh/toolbar) and
+  // innerHeight can disagree; that mismatch stretched/clipped the drawing.
+  const host = c.parentElement;
+  const cssW = c.clientWidth || (host && host.clientWidth) || window.innerWidth || document.documentElement.clientWidth || 0;
+  const cssH = c.clientHeight || (host && host.clientHeight) || window.innerHeight || document.documentElement.clientHeight || 0;
   const wasMobile = wave.mobile; wave.mobile = cssW < 700 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1); // v58 nitido
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1); // nitido, cap leggero
+  const oldW = wave.w, oldH = wave.h;
   wave.w = Math.ceil(cssW); wave.h = Math.ceil(cssH);
+  // Toolbar show/hide resizes the fixed canvas while scrolling: scale the
+  // existing constellation instead of reseeding it into a visible jump/cut.
+  if (oldW > 0 && oldH > 0 && wave.stars.length && (oldW !== wave.w || oldH !== wave.h)) {
+    const kx = wave.w / oldW, ky = wave.h / oldH;
+    for (const st of wave.stars) { st.hx *= kx; st.x *= kx; st.hy *= ky; st.y *= ky; }
+    wave.starSeedW = wave.w; wave.starSeedH = wave.h;
+  }
   c.width = Math.round(wave.w * dpr); c.height = Math.round(wave.h * dpr);
   if (wave.ctx) wave.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   wave.settledDrawn = false; if (wasMobile !== wave.mobile) wave.starSeedW = 0;
@@ -903,10 +915,12 @@ function waveSeedStars() {
   let seed = 987654321;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const mobile = wave.mobile;
-  const count = mobile ? 28 : Math.max(36, Math.min(118, Math.round(w * h / 15000)));
+  const count = mobile ? 34 : Math.max(42, Math.min(118, Math.round(w * h / 15000)));
   wave.stars = Array.from({ length: count }, () => {
-    const hx = rnd() * w;
-    const hy = h * (0.06 + 0.9 * Math.sqrt(rnd())); // bias verso il basso: visibile sotto
+    // Overscan past every edge and cover the whole viewport uniformly:
+    // no empty band at the top and no constellation ending at an edge.
+    const hx = -48 + rnd() * (w + 96);
+    const hy = -48 + rnd() * (h + 96);
     return { hx, hy, x: hx, y: hy, vx: 0, vy: 0,
       r: 0.8 + rnd() * 1.7, depth: 0.35 + rnd() * 0.65,
       phase: rnd() * Math.PI * 2, tw: 0.55 + rnd() * 0.45 };
@@ -1043,7 +1057,7 @@ function waveDraw(now) {
     const a = wave.stars[i], b = wave.stars[j];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d > linkMax) continue;
-    const yFade = 0.3 + 0.7 * Math.max(0, Math.min(1, ((a.y + b.y) / 2) / h));
+    const yFade = 0.62 + 0.38 * Math.max(0, Math.min(1, ((a.y + b.y) / 2) / h));
     const alpha = (1 - d / linkMax) * 0.34 * yFade;
     if (alpha < 0.012) continue;
     ctx.strokeStyle = waveColor(alpha, false);
@@ -1061,7 +1075,7 @@ function waveDraw(now) {
   }
   // --- punti ---
   for (const st of wave.stars) {
-    const yFade = 0.32 + 0.68 * Math.max(0, Math.min(1, st.y / h));
+    const yFade = 0.62 + 0.38 * Math.max(0, Math.min(1, st.y / h));
     const twinkle = 0.82 + 0.18 * Math.sin(st.phase + wave.jitterPhase * 2.2) * Math.min(1, wave.energy + 0.25);
     const alpha = 0.78 * yFade * st.tw * twinkle;
     ctx.fillStyle = waveColor(alpha, false);
@@ -1107,7 +1121,7 @@ function initWave() {
   try { wave.ctx = wave.canvas.getContext('2d'); } catch (e) { wave.ctx = null; }
   wave.t0 = performance.now();
   waveResize();
-  wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); let waveResizeTimer = 0; const waveResizeSoon = () => { clearTimeout(waveResizeTimer); waveResizeTimer = setTimeout(waveResize, 90); }; window.addEventListener('resize', waveResizeSoon, { passive: true }); window.addEventListener('orientationchange', waveResizeSoon, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) waveResizeSoon(); });
+  wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); let waveResizeTimer = 0; const waveResizeSoon = () => { clearTimeout(waveResizeTimer); waveResizeTimer = setTimeout(waveResize, 90); }; window.addEventListener('resize', waveResizeSoon, { passive: true }); window.addEventListener('orientationchange', waveResizeSoon, { passive: true }); if (window.visualViewport) window.visualViewport.addEventListener('resize', waveResizeSoon, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) waveResizeSoon(); });
   // ascolto sul window (passivo): il canvas non intercetta nulla
   // v57: tocco mobile riattivato ma leggero — eventi passivi (scroll mai
   // bloccato), throttle ~30ms, energia cappata, niente shadowBlur mobile.
