@@ -964,6 +964,7 @@ function waveYAt(x, L, t, now) {
   return y;
 }
 function waveDraw(now) {
+  if (window.matchMedia && window.matchMedia('(max-width:820px), (pointer:coarse) and (max-width:1024px)').matches) { wave.raf = 0; return; }
   wave.raf = requestAnimationFrame(waveDraw);
   const ctx = wave.ctx; if (!ctx || document.hidden) { wave.lastNow = now; return; }
   // fluidita' Android/iOS (v45), look identico: cap ~60fps anche su
@@ -1118,6 +1119,23 @@ function waveDraw(now) {
 function initWave() {
   wave.canvas = document.getElementById('waveCanvas');
   if (!wave.canvas) return;
+  // v71: iPhone/Android simple blue background; do not run constellation/wave.
+  const simpleMobile = !!(window.matchMedia && window.matchMedia('(max-width:820px), (pointer:coarse) and (max-width:1024px)').matches);
+  wave.simpleMobile = simpleMobile;
+  if (simpleMobile) {
+    wave.canvas.style.display = 'none';
+    if (wave.raf) cancelAnimationFrame(wave.raf);
+    wave.raf = 0;
+    if (!wave.simpleResizeBound) {
+      wave.simpleResizeBound = true;
+      window.addEventListener('resize', () => {
+        if (!(window.matchMedia && window.matchMedia('(max-width:820px), (pointer:coarse) and (max-width:1024px)').matches) && !wave.raf) initWave();
+      }, { passive: true });
+    }
+    if (typeof window !== 'undefined') window.__ratioWave = wave;
+    return;
+  }
+  wave.canvas.style.display = '';
   try { wave.ctx = wave.canvas.getContext('2d'); } catch (e) { wave.ctx = null; }
   wave.t0 = performance.now();
   waveResize();
