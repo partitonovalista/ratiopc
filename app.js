@@ -867,8 +867,7 @@ function waveResize() {
   const cssW = window.innerWidth || document.documentElement.clientWidth || 0;
   const cssH = window.innerHeight || document.documentElement.clientHeight || 0;
   const wasMobile = wave.mobile; wave.mobile = cssW < 700 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-  if (wave.mobile) { wave.px = wave.py = wave.sx = wave.sy = wave.lastPx = wave.lastPy = -9999; wave.ripples = []; wave.kick = 0; }
-  const dpr = Math.min(wave.mobile ? 1 : 1.5, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1); // v58 nitido
   wave.w = Math.ceil(cssW); wave.h = Math.ceil(cssH);
   c.width = Math.round(wave.w * dpr); c.height = Math.round(wave.h * dpr);
   if (wave.ctx) wave.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -936,7 +935,7 @@ function waveDraw(now) {
   // fluidita' Android/iOS (v45), look identico: cap ~60fps anche su
   // schermi 120Hz e, a riposo totale (energia 0, niente ripple, colori
   // assestati, stelle ferme), niente ridisegno del canvas a ogni frame.
-  if (now - (wave.lastDraw || 0) < (wave.mobile ? 42 : 15)) return; // mobile ~24fps
+  if (now - (wave.lastDraw || 0) < (wave.mobile ? 33 : 15)) return; // mobile ~24fps
   const settled = !wave.kick && wave.energy < 0.001 && !wave.ripples.length
     && Object.keys(wave.cur).every((k) => Math.abs(wave.cur[k] - wave.tgt[k]) < 0.002)
     && wave.stars.every((st) => Math.abs(st.vx) + Math.abs(st.vy) < 0.6);
@@ -947,55 +946,56 @@ function waveDraw(now) {
   wave.lastNow = now;
   wave.kick *= Math.exp(-dt * 0.8);
   if (wave.kick < 0.0005) wave.kick = 0;
-  wave.energy += ((wave.mobile ? 0 : wave.kick) - wave.energy) * (1 - Math.exp(-dt * 3.4));
+  wave.energy += ((wave.reduced ? 0 : wave.kick) - wave.energy) * (1 - Math.exp(-dt * 3.4));
   if (wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
   // a riposo tutto fermo: fase e costellazione si muovono solo col puntatore
-  wave.phase += dt * wave.cur.speed * (wave.mobile ? 0 : wave.energy) * 0.85;
-  wave.jitterPhase += dt * (wave.mobile ? 0 : wave.energy);
+  wave.phase += dt * wave.cur.speed * wave.energy * (wave.mobile ? 0.65 : 0.85);
+  wave.jitterPhase += dt * wave.energy * (wave.mobile ? 0.7 : 1);
   const t = wave.phase;
   const pk = 1 - Math.exp(-dt * 2.2);
   for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * pk;
   let pvx = 0, pvy = 0;
-  if (!wave.mobile && wave.sx > -9000) {
+  if (wave.sx > -9000) {
     const sk = 1 - Math.exp(-dt * 3.4);
     pvx = (wave.px - wave.sx) * sk / Math.max(dt, 0.008);
     pvy = (wave.py - wave.sy) * sk / Math.max(dt, 0.008);
     wave.sx += (wave.px - wave.sx) * sk;
     wave.sy += (wave.py - wave.sy) * sk;
   }
-  wave.pAmp = wave.mobile ? 0 : wave.energy;
+  wave.pAmp = wave.energy * (wave.mobile ? 0.72 : 1);
   wave.ripples = wave.ripples.filter((r) => now - r.start < 2600);
   const { w, h } = wave, cur = wave.cur;
   ctx.clearRect(0, 0, w, h);
   const layers = [
-    { base: 0.84, ampK: 1, alpha: 0.13, line: 0.8, phase: 0 },
-    { base: 0.92, ampK: 0.72, alpha: 0.09, line: 0.52, phase: 2.1 },
-    { base: 0.75, ampK: 0.5, alpha: 0.06, line: 0.38, phase: 4.2 },
+    { base: 0.84, ampK: 1, alpha: 0.045, line: 0.65, phase: 0 },
+    { base: 0.92, ampK: 0.72, alpha: 0.03, line: 0.4, phase: 2.1 },
+    { base: 0.75, ampK: 0.5, alpha: 0.02, line: 0.3, phase: 4.2 },
   ];
   if (wave.mobile) layers.splice(1,1);
   const mainLayer = layers[0];
   // --- fisica costellazione: molla verso casa (ancorata all'onda) ---
   // passando col mouse/dito i punti vengono presi e spostati, poi
   // tornano dolcemente e si riconnettono tra loro e all'onda.
-  const grabR = w < 700 ? 145 : 190;
+  const grabR = wave.mobile ? 118 : 190;
   for (const st of wave.stars) {
     const waveOff = (waveYAt(st.hx, mainLayer, t, now) - h * mainLayer.base);
     const anchorK = Math.max(0, Math.min(1, (st.hy / h - 0.45) / 0.5)) * st.depth;
     const tx = st.hx + Math.sin(st.phase + wave.jitterPhase * 0.7) * cur.agit * 2.2 * st.depth;
     const ty = st.hy + waveOff * anchorK * 0.55
       + Math.cos(st.phase * 1.3 + wave.jitterPhase * 0.6) * cur.agit * 2.6 * st.depth;
-    if (wave.mobile) { st.x = tx; st.y = ty; st.vx = 0; st.vy = 0; continue; }
     // molla morbida + smorzamento: ritorno armonioso, niente scatti
-    st.vx += (tx - st.x) * 14 * dt;
-    st.vy += (ty - st.y) * 14 * dt;
+    const springK = wave.mobile ? 9 : 14;
+    st.vx += (tx - st.x) * springK * dt;
+    st.vy += (ty - st.y) * springK * dt;
     if (wave.sx > -9000 && wave.energy > 0.015) {
       const dx = st.x - wave.sx, dy = st.y - wave.sy;
       const d = Math.hypot(dx, dy);
       if (d < grabR && d > 0.01) {
         const fall = Math.pow(1 - d / grabR, 1.6) * Math.min(1.2, wave.energy);
         // presa: il punto segue il movimento del puntatore + lieve attrazione
-        st.vx += (pvx * 0.62 - dx * 1.25) * fall * dt * 5.4;
-        st.vy += (pvy * 0.62 - dy * 1.25) * fall * dt * 5.4;
+        const grabK = wave.mobile ? 3.6 : 5.4;
+        st.vx += (pvx * 0.62 - dx * 1.25) * fall * dt * grabK;
+        st.vy += (pvy * 0.62 - dy * 1.25) * fall * dt * grabK;
       }
     }
     const damp = Math.exp(-dt * 3.6);
@@ -1051,7 +1051,7 @@ function waveDraw(now) {
   }
   ctx.shadowBlur = 0;
   // punto sul mouse/dito + fili verso i punti presi
-  if (!wave.mobile && wave.sx > -9000 && wave.energy > 0.02) {
+  if (wave.sx > -9000 && wave.energy > 0.02) {
     for (const st of wave.stars) {
       const d = Math.hypot(st.x - wave.sx, st.y - wave.sy);
       if (d > grabR) continue;
@@ -1059,8 +1059,8 @@ function waveDraw(now) {
       ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(wave.sx, wave.sy); ctx.lineTo(st.x, st.y); ctx.stroke();
     }
     ctx.fillStyle = waveColor(0.95, false);
-    ctx.shadowColor = waveColor(0.8, false); ctx.shadowBlur = 14;
-    ctx.beginPath(); ctx.arc(wave.sx, wave.sy, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = waveColor(0.8, false); ctx.shadowBlur = wave.mobile ? 0 : 14;
+    ctx.beginPath(); ctx.arc(wave.sx, wave.sy, wave.mobile ? 2.4 : 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
   }
   // --- linee onda sopra la costellazione ---
@@ -1075,7 +1075,7 @@ function waveDraw(now) {
     }
     ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     ctx.strokeStyle = waveColor(L.line, false);
-    ctx.lineWidth = L === mainLayer ? 2.4 : 1.7;
+    ctx.lineWidth = L === mainLayer ? 1.8 : 1.2;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.shadowColor = waveColor(0.5, false); ctx.shadowBlur = wave.mobile ? 0 : 9;
     ctx.stroke(); ctx.shadowBlur = 0;
@@ -1089,23 +1089,32 @@ function initWave() {
   waveResize();
   wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); let waveResizeTimer = 0; const waveResizeSoon = () => { clearTimeout(waveResizeTimer); waveResizeTimer = setTimeout(waveResize, 90); }; window.addEventListener('resize', waveResizeSoon, { passive: true }); window.addEventListener('orientationchange', waveResizeSoon, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) waveResizeSoon(); });
   // ascolto sul window (passivo): il canvas non intercetta nulla
-  const track = (e) => { if (wave.mobile || (e.pointerType && e.pointerType !== 'mouse')) return;
+  // v57: tocco mobile riattivato ma leggero — eventi passivi (scroll mai
+  // bloccato), throttle ~30ms, energia cappata, niente shadowBlur mobile.
+  let waveLastTrack = 0;
+  const track = (e, force) => {
+    if (wave.reduced || (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
+    const nowMs = performance.now();
+    if (!force && wave.mobile && nowMs - waveLastTrack < 30) return;
+    waveLastTrack = nowMs;
     wave.px = e.clientX; wave.py = e.clientY;
     if (wave.sx < -9000) { wave.sx = e.clientX; wave.sy = e.clientY; }
     if (wave.lastPx > -9000) {
       const dist = Math.hypot(e.clientX - wave.lastPx, e.clientY - wave.lastPy);
       // energia proporzionale al movimento: tocco fermo = quasi nulla
-      wave.kick = Math.min(1.35, wave.kick + dist / 150);
+      wave.kick = Math.min(wave.mobile ? 0.85 : 1.35, wave.kick + dist / (wave.mobile ? 230 : 150));
     }
     wave.lastPx = e.clientX; wave.lastPy = e.clientY;
   };
-  window.addEventListener('pointermove', track, { passive: true });
-  window.addEventListener('pointerdown', (e) => { if (wave.mobile || e.pointerType !== 'mouse') return;
+  window.addEventListener('pointermove', (e) => track(e, false), { passive: true });
+  window.addEventListener('pointerdown', (e) => {
+    if (wave.reduced) return;
     wave.lastPx = -9999; wave.lastPy = -9999;
-    track(e);
-    wave.kick = Math.min(1.35, wave.kick + 0.85);
+    track(e, true);
+    wave.kick = Math.min(wave.mobile ? 0.85 : 1.35, wave.kick + (wave.mobile ? 0.5 : 0.85));
     wave.ripples.push({ x: e.clientX, start: performance.now() });
-    if (wave.ripples.length > 5) wave.ripples.shift();
+    const maxRipples = wave.mobile ? 2 : 5;
+    while (wave.ripples.length > maxRipples) wave.ripples.shift();
   }, { passive: true });
   window.addEventListener('pointerup', () => { wave.lastPx = -9999; wave.lastPy = -9999; }, { passive: true });
   window.addEventListener('pointerleave', () => { wave.lastPx = -9999; wave.lastPy = -9999; }, { passive: true });

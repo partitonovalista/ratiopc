@@ -4438,3 +4438,21 @@ main,footer{position:relative;z-index:1}
   body::after{opacity:.035!important}
   #topbar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+
+/* ===== v58 sfondo semplice nitido =====
+   Causa blocchi: orb 58-88vw con blur rimosso su mobile (v56) +
+   gradienti hero/body sovrapposti + shine diagonale Pro.
+   Ora: base scura, solo costellazioni/onda canvas sottili,
+   bordi sfumati, header/pillola opachi. */
+body{background:#05070b!important;background-color:#05070b!important}
+body::before{display:none!important}
+body::after{opacity:.025!important}
+.hero,body[data-mode="advanced"] .hero{background:transparent!important}
+.hero::before,body[data-mode="advanced"] .hero::before{display:none!important}
+.hero-glow,.hero-gridlines,.orb{display:none!important}
+.wave-bg{opacity:.9!important;-webkit-mask-image:none!important;mask-image:none!important;background:radial-gradient(90% 70% at 50% 0%,rgba(20,34,52,.35),transparent 70%)}
+.wave-bg::after{background:linear-gradient(90deg,rgba(5,7,11,.85),transparent 10%,transparent 90%,rgba(5,7,11,.85)),linear-gradient(180deg,rgba(5,7,11,.7),transparent 14%,transparent 84%,rgba(5,7,11,.9))!important}
+.plan.featured::after,.pill::after{display:none!important;animation:none!important}
+#topbar{background:#070a0f!important;z-index:200!important;box-shadow:0 10px 30px -18px rgba(0,0,0,.95)!important}
+#topbar .mode-toggle{background:#0b1018!important;isolation:isolate;position:relative;z-index:1}
+main,footer{position:relative;z-index:1}
