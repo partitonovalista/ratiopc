@@ -1379,8 +1379,8 @@ function specLine(cat, x) {
   switch (cat) {
     case 'cpus': return `${x.cores}C/${x.threads}T · ${x.boost} GHz · ${x.tdp}W · ${x.socket}`;
     case 'gpus': return `${x.vram}GB VRAM · ${x.tdp}W · ${x.length}mm · ${x.fans} fan · ${x.connectors}`;
-    case 'motherboards': return `${x.chipset} · ${x.socket} · ${x.form} · ${x.ramGen} · PCIe ${x.pcie}`;
-    case 'ram': return `${x.capacity}GB (${x.sticks}×${x.capacity / x.sticks}) · ${x.gen}-${x.speed} CL${x.cl}` + (x.setSpeed && x.setSpeed !== x.speed ? ` · impostata ${x.setSpeed}, effettiva ${x.speed} MT/s` : '');
+    case 'motherboards': return `${x.chipset} · ${x.socket} · ${x.form} · ${x.ramGen}${x.ramKind ? ' ' + x.ramKind : ''} · PCIe ${x.pcie}`;
+    case 'ram': return `${x.capacity}GB (${x.sticks}×${x.capacity / x.sticks}) · ${x.gen}-${x.speed} CL${x.cl}${x.ramKind ? ' ' + x.ramKind : ''}` + (x.setSpeed && x.setSpeed !== x.speed ? ` · impostata ${x.setSpeed}, effettiva ${x.speed} MT/s` : '');
     case 'psus': return `${x.watts}W · ${x.efficiency} · ${x.modular}`;
     case 'cases': return `${x.form} · GPU ≤${x.maxGpu}mm · cooler ≤${x.maxCooler}mm`;
     case 'coolers': return x.type === 'aio' ? `AIO ${x.radiator}mm · ${x.fans} fan` : `${x.height}mm · ${x.fans} fan`;
@@ -1587,7 +1587,10 @@ function buildPickers() {
       allBtn.setAttribute('aria-expanded', 'true');
     });
     select.addEventListener('change', () => {
-      state.sel[cat] = select.value; buildPickers();
+      state.sel[cat] = select.value;
+      // kit RAM nuovo: frequenza nominale XMP/EXPO, non quella del kit precedente
+      if (cat === 'ram') state.ramConfig[0] = { speed: null, xmp: true };
+      buildPickers();
       const a = update();
       const again = document.querySelector(`.picker[data-cat="${cat}"] .combo-input`);
       if (again) again.focus();
@@ -1638,7 +1641,9 @@ function buildPickers() {
       const extraSelect = row.querySelector('select');
       enhanceCombo(extraSelect, { items: comboItems(cat), label: t(labelKey) + ' · ' + t('search') });
       extraSelect.addEventListener('change', (e) => {
-        state.extras[cat][i] = e.target.value; buildPickers();
+        state.extras[cat][i] = e.target.value;
+        if (cat === 'ram') state.ramConfig[i + 1] = { speed: null, xmp: true };
+        buildPickers();
         const a = update();
         const again = document.querySelectorAll(`.picker[data-cat="${cat}"] .extra .combo-input`)[i];
         if (again) again.focus();
@@ -1892,6 +1897,7 @@ function cpuPerf(cpu) {
   const n = cpu.name || '';
   if (/x3d/i.test(n)) perf *= 1.1;                               // cache 3D nei giochi
   if (/threadripper/i.test(n)) perf *= .78;                      // tanti core, gaming no
+  if (/xeon/i.test(n)) perf *= .72;                              // workstation: clock/IPC gaming inferiori
   if (/ryzen [3579] 3\d{3}/i.test(n)) perf *= .88;               // Zen2: IPC minore
   else if (/ryzen [3579] 5\d{3}/i.test(n) && !/x3d/i.test(n)) perf *= .96;
   if (/core i[3579]-(9|10|11)\d{3}/i.test(n)) perf *= .92;       // Skylake+++ IPC
@@ -1906,18 +1912,24 @@ function gpuPerf(gpu) {
   // una AIB non cambia classe (4090 AIB = 4090 FE +~2%, non +22% di score).
   // Prima: 3070 = 2070S identiche e 4070 solo +25%: upgrade invisibili.
   const CHIP = [
-    [/5090/,3.25],[/5080/,2.45],[/5070 ti/,2.12],[/5070/,1.82],[/5060 ti/,1.42],[/5060/,1.28],
+    [/rtx pro 6000.*max-q/,2.9],[/rtx pro 6000/,3.3],[/rtx pro 5000/,2.55],[/rtx pro 4500/,2.05],
+    [/rtx pro 4000.*sff/,1.25],[/rtx pro 4000/,1.65],[/rtx pro 2000/,1.05],[/r9700/,2.12],
+    [/rtx 6000 ada/,2.55],[/rtx 5000 ada/,2.05],[/rtx 4500 ada/,1.72],[/rtx 4000 sff ada/,1.05],
+    [/rtx 2000 ada/,0.88],[/rtx a6000/,1.72],[/titan rtx/,1.18],
+    [/radeon pro w7900/,2.05],[/radeon pro w7800/,1.78],[/radeon pro w7700/,1.25],
+    [/arc pro b60/,1.25],[/arc pro b50/,0.78],
+    [/5090/,3.25],[/5080/,2.45],[/5070 ti/,2.12],[/5070/,1.82],[/5060 ti/,1.42],[/5060/,1.28],[/5050/,1.02],
     [/4090/,2.72],[/4080 super/,2.38],[/4080/,2.28],[/4070 ti super/,2.05],[/4070 ti/,1.92],
     [/4070 super/,1.78],[/4070/,1.62],[/4060 ti/,1.25],[/4060/,1.12],
     [/3090 ti/,1.82],[/3090/,1.72],[/3080 ti/,1.62],[/3080/,1.55],[/3070 ti/,1.38],[/3070/,1.28],
-    [/3060 ti/,1.18],[/3060/,0.95],[/3050/,0.72],
+    [/3060 ti/,1.18],[/3060/,0.95],[/3050 6gb/,0.58],[/3050/,0.72],
     [/2080 ti/,1.28],[/2080 super/,1.12],[/2080/,1.06],[/2070 super/,1.0],[/2070/,0.92],
     [/2060 super/,0.88],[/2060/,0.78],[/1660 ti/,0.66],[/1660 super/,0.64],[/1660/,0.6],[/1650 super/,0.52],
-    [/9070 xt/,2.18],[/9070/,1.95],[/9060 xt/,1.35],
+    [/9070 xt/,2.18],[/9070 gre/,1.72],[/9070/,1.95],[/9060 xt/,1.35],[/9060/,1.18],[/9050/,0.84],
     [/7900 xtx/,2.28],[/7900 xt/,2.05],[/7900 gre/,1.85],[/7800 xt/,1.68],[/7700 xt/,1.38],
     [/7600 xt/,1.08],[/7600/,0.98],
     [/6950 xt/,1.82],[/6900 xt/,1.72],[/6800 xt/,1.58],[/6800/,1.42],[/6750 xt/,1.3],
-    [/6700 xt/,1.22],[/6650 xt/,0.95],[/6600 xt/,0.9],[/6600/,0.82],
+    [/6700 xt/,1.22],[/6650 xt/,0.95],[/6600 xt/,0.9],[/6600/,0.82],[/6500 xt/,0.48],[/radeon vii/,0.82],
     [/b580/,1.08],[/b570/,0.92],[/a770/,1.0],[/a750/,0.85],
   ];
   const name = (gpu.name || '').toLowerCase();
@@ -1929,7 +1941,7 @@ function gpuPerf(gpu) {
   if (/gtx 1[06]|gtx 9/.test(name)) perf *= .94;                 // driver/architettura vecchia
   return Math.max(.08, Math.min(3.4, perf));
 }
-function ramFactor(rams, cpu) {
+function ramFactor(rams, cpu, channels = 2) {
   if (!rams.length) return .82;
   const gb = rams.reduce((s, r) => s + r.capacity, 0);
   const sticks = rams.reduce((s, r) => s + r.sticks, 0);
@@ -1940,9 +1952,8 @@ function ramFactor(rams, cpu) {
   const sens = cpu && /x3d/i.test(cpu.name || '') ? .5 : 1;
   let f = 1 + Math.log2(Math.max(1600, speed) / 2666) * .045 * sens; // 3200:+1.2%, DDR5-6000:+5.3%
   f *= Math.max(.98, Math.min(1.02, 1 + (12 - latencyNs) * .004 * sens));
-  if (sticks === 1) f *= .88;                                    // single channel: -12% CPU-bound
-  else if (sticks === 3) f *= .97;                               // flex mode
-  else if (sticks >= 4) f *= .99;                                // command rate
+  if (sticks < channels) f *= .82 + .06 * sticks;                 // canali RAM non saturati
+  else if (sticks > channels) f *= .99;                           // command rate / 2 DIMM per canale
   const ramOc = Math.max(...rams.map((r) => speed / (r.ratedSpeed || r.speed || speed)));
   if (ramOc > 1.12) f *= Math.max(.94, 1 - (ramOc - 1.12) * .12); // OC spinto: errori/ritraining, guadagno non lineare
   if (gb < 8) f *= .82; else if (gb < 12) f *= .88;
@@ -1971,7 +1982,7 @@ function estimateFps(o) {
   // DLSS/FSR senza frame generation: guadagno reale GPU-bound per qualita'
   const upscale = { off: 1, quality: 1.42, balanced: 1.62, performance: 1.88,
     ultra: 2.25 }[o.upscale || 'off'] || 1;
-  let cpuFps = prof.cpu * cpuPerf(o.cpu) * ramFactor(o.rams, o.cpu) * preset[0];
+  let cpuFps = prof.cpu * cpuPerf(o.cpu) * ramFactor(o.rams, o.cpu, o.ramChannels || 2) * preset[0];
   cpuFps *= Math.pow(o.resFactor, -.04);                         // a 4K la CPU pesa poco meno
   // scaling GPU compresso a bassa risoluzione (overhead driver/CPU): la
   // perf relativa 1440p/4K non si trasferisce intera a 1080p/720p
@@ -1979,9 +1990,9 @@ function estimateFps(o) {
   let gpuFps = prof.gpu * Math.pow(gpuPerf(o.gpu), resScale) * preset[1] * upscale;
   gpuFps /= Math.pow(o.resFactor, .78);                          // pixel + costi fissi: 1440p /1.57, 4K /2.95
   if (o.rt) {
-    const arch = /rtx 50/i.test(o.gpu?.name || '') ? 1.35 : /rtx 40/i.test(o.gpu?.name || '') ? 1.25
-      : /rtx 30/i.test(o.gpu?.name || '') ? 1.1 : /rtx/i.test(o.gpu?.name || '') ? 1
-      : /rx 7|rx 9/i.test(o.gpu?.name || '') ? .9 : .55;
+    const arch = /rtx pro|rtx 50/i.test(o.gpu?.name || '') ? 1.35 : /rtx 40|ada generation/i.test(o.gpu?.name || '') ? 1.25
+      : /rtx 30|rtx a6000/i.test(o.gpu?.name || '') ? 1.1 : /rtx/i.test(o.gpu?.name || '') ? 1
+      : /rx 7|rx 9|r9700|radeon pro w7/i.test(o.gpu?.name || '') ? .9 : .55;
     gpuFps *= Math.min(.85, prof.rt * arch);
     cpuFps *= .93;                                               // BVH/scene RT sulla CPU
   }
@@ -2148,7 +2159,7 @@ function analyze() {
   const psuLoad = psuWatts ? totalWatts / psuWatts : 1;
   const psuWasteW = Math.round(totalWatts * (1 / psuEff - 1));
   const psuFactor = psuWatts && headroom < 0 ? .97 : 1; // instabilita', non lentezza: -3% e low peggiori
-  const formDelta = kase?.form === 'ITX' ? 4 : kase?.form === 'mATX' ? 2 : kase?.form === 'E-ATX' ? -1 : 0;
+  const formDelta = kase?.form === 'ITX' ? 4 : kase?.form === 'mATX' ? 2 : (kase?.form === 'E-ATX' || kase?.form === 'EEB' || kase?.form === 'CEB') ? -1 : 0;
   const fanlessDelta = caseFanCount === 0 ? 8 : caseFanCount === 1 ? 4 : 0;
   const caseHeat = (totalWatts / 450) * (1 - airflowScore / 130) + psuWasteW / 900;
   // CPU: watt gaming reali (non TDP pieno), capacita' dissipatore effettiva
@@ -2205,12 +2216,13 @@ function analyze() {
     : storages.reduce((s, d) => Math.max(s, state.wear[d.id] || 0), 0);
   const est = estimateFps({ cpu, gpu, rams: effRams, game, resFactor, cpuThrottle, gpuThrottle,
     missingEssential, wearMax, psuFactor,
+    ramChannels: mobo?.ramChannels || 2,
     preset: ($('#presetSelect') || {}).value || 'high',
     upscale: ($('#upscaleSelect') || {}).value || 'off',
     rt: !!($('#rtSelect') && $('#rtSelect').value === 'on') });
   const { cpuFt, gpuFt, fps, bound, uncertainty, low1, low01 } = est;
   const vramUse = Math.min(100, Math.round(est.vramRatio * 100));
-  const bandwidth = ramSpeed ? Math.round(ramSpeed * 8 * Math.min(2, Math.max(1, ramSticks / 2)) / 100) / 10 : 0;
+  const bandwidth = ramSpeed ? Math.round(ramSpeed * 8 * Math.min(mobo?.ramChannels || 2, Math.max(1, ramSticks)) / 100) / 10 : 0;
   // RAM: tutti i kit girano alla frequenza effettiva del piu' lento.
   // Oltre il rated XMP/EXPO servono tensione/timing: salgono temperatura e
   // rischio instabilita' (errori, crash, 1% low peggiori nel modello).
@@ -2233,9 +2245,13 @@ function analyze() {
   if (cpu && mobo && cpu.socket !== mobo.socket) errors.push(`socket CPU ${cpu.socket} ≠ scheda madre ${mobo.socket}`);
   if (mobo && ramGen && mobo.ramGen !== ramGen) errors.push(`RAM ${ramGen} ≠ scheda madre ${mobo.ramGen}`);
   if (mobo && ramSticks > mobo.ramSlots) errors.push(`${ramSticks} banchi RAM > ${mobo.ramSlots} slot`);
-  const formRank = { ITX: 1, mATX: 2, ATX: 3, 'E-ATX': 4 };
+  const moboRamKinds = String((mobo && mobo.ramKind) || 'UDIMM').split('/');
+  const badRamKind = mobo && rams.find((r) => !moboRamKinds.includes(r.ramKind || 'UDIMM'));
+  if (badRamKind) errors.push(`RAM ${badRamKind.ramKind || 'UDIMM'} ≠ scheda madre ${mobo.ramKind || 'UDIMM'}`);
+  // CEB (305x267, fori ATX) entra nei case E-ATX; EEB (305x330) vuole case SSI-EEB
+  const formRank = { ITX: 1, mATX: 2, ATX: 3, CEB: 4, 'E-ATX': 5, EEB: 6 };
   if (mobo && kase && formRank[mobo.form] > formRank[kase.form]) errors.push(`${mobo.form} non entra in case ${kase.form}`);
-  if (gpu && kase && gpu.length > kase.maxGpu) errors.push(`GPU ${gpu.length}mm > case max ${kase.maxGpu}mm`);
+  gpus.forEach((g, i) => { if (kase && g.length > kase.maxGpu) errors.push(`GPU${i ? ' ' + (i + 1) : ''} ${g.length}mm > case max ${kase.maxGpu}mm`); });
   if (cooler && kase && cooler.type === 'air' && cooler.height > kase.maxCooler) errors.push(`dissipatore ${cooler.height}mm > case max ${kase.maxCooler}mm`);
   if (psuWatts && psuWatts < totalWatts) errors.push(`alimentatore ${psuWatts}W < fabbisogno ~${totalWatts}W`);
   if (state.mount === 'vertical' && kase && !kase.verticalGpu) warns.push('il case non dichiara supporto verticale nativo: serve riser + staffa');

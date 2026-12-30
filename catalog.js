@@ -457,6 +457,18 @@ window.RATIO_CATALOG = {
    "score": 575
   },
   {
+   "id": "amd-ryzen-5-5500x3d",
+   "name": "AMD Ryzen 5 5500X3D",
+   "brand": "AMD",
+   "socket": "AM4",
+   "cores": 6,
+   "threads": 12,
+   "base": 3,
+   "boost": 4,
+   "tdp": 105,
+   "score": 760
+  },
+  {
    "id": "amd-ryzen-5-5600",
    "name": "AMD Ryzen 5 5600",
    "brand": "AMD",
@@ -553,6 +565,18 @@ window.RATIO_CATALOG = {
    "score": 790
   },
   {
+   "id": "amd-ryzen-5-7600x3d",
+   "name": "AMD Ryzen 5 7600X3D",
+   "brand": "AMD",
+   "socket": "AM5",
+   "cores": 6,
+   "threads": 12,
+   "base": 4.1,
+   "boost": 4.7,
+   "tdp": 65,
+   "score": 880
+  },
+  {
    "id": "amd-ryzen-5-8400f",
    "name": "AMD Ryzen 5 8400F",
    "brand": "AMD",
@@ -587,6 +611,18 @@ window.RATIO_CATALOG = {
    "boost": 5,
    "tdp": 65,
    "score": 720
+  },
+  {
+   "id": "amd-ryzen-5-9500f",
+   "name": "AMD Ryzen 5 9500F",
+   "brand": "AMD",
+   "socket": "AM5",
+   "cores": 6,
+   "threads": 12,
+   "base": 3.8,
+   "boost": 5,
+   "tdp": 65,
+   "score": 790
   },
   {
    "id": "amd-ryzen-5-9600",
@@ -757,6 +793,18 @@ window.RATIO_CATALOG = {
    "score": 850
   },
   {
+   "id": "amd-ryzen-7-5800xt",
+   "name": "AMD Ryzen 7 5800XT",
+   "brand": "AMD",
+   "socket": "AM4",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.8,
+   "boost": 4.8,
+   "tdp": 105,
+   "score": 725
+  },
+  {
    "id": "amd-ryzen-7-7700",
    "name": "AMD Ryzen 7 7700",
    "brand": "AMD",
@@ -817,6 +865,18 @@ window.RATIO_CATALOG = {
    "score": 800
   },
   {
+   "id": "amd-ryzen-7-9700f",
+   "name": "AMD Ryzen 7 9700F",
+   "brand": "AMD",
+   "socket": "AM5",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.8,
+   "boost": 5.5,
+   "tdp": 65,
+   "score": 870
+  },
+  {
    "id": "amd-ryzen-7-9700x",
    "name": "AMD Ryzen 7 9700X",
    "brand": "AMD",
@@ -839,6 +899,18 @@ window.RATIO_CATALOG = {
    "boost": 5.2,
    "tdp": 120,
    "score": 990
+  },
+  {
+   "id": "amd-ryzen-7-9850x3d",
+   "name": "AMD Ryzen 7 9850X3D",
+   "brand": "AMD",
+   "socket": "AM5",
+   "cores": 8,
+   "threads": 16,
+   "base": 4.7,
+   "boost": 5.6,
+   "tdp": 120,
+   "score": 1010
   },
   {
    "id": "amd-ryzen-9-3900",
@@ -913,6 +985,18 @@ window.RATIO_CATALOG = {
    "score": 740
   },
   {
+   "id": "amd-ryzen-9-5900xt",
+   "name": "AMD Ryzen 9 5900XT",
+   "brand": "AMD",
+   "socket": "AM4",
+   "cores": 16,
+   "threads": 32,
+   "base": 3.3,
+   "boost": 4.8,
+   "tdp": 105,
+   "score": 745
+  },
+  {
    "id": "amd-ryzen-9-5950x",
    "name": "AMD Ryzen 9 5950X",
    "brand": "AMD",
@@ -947,6 +1031,18 @@ window.RATIO_CATALOG = {
    "boost": 5.6,
    "tdp": 170,
    "score": 850
+  },
+  {
+   "id": "amd-ryzen-9-7900x3d",
+   "name": "AMD Ryzen 9 7900X3D",
+   "brand": "AMD",
+   "socket": "AM5",
+   "cores": 12,
+   "threads": 24,
+   "base": 4.4,
+   "boost": 5.6,
+   "tdp": 120,
+   "score": 940
   },
   {
    "id": "amd-ryzen-9-7950x",
@@ -985,6 +1081,18 @@ window.RATIO_CATALOG = {
    "score": 885
   },
   {
+   "id": "amd-ryzen-9-9900x3d",
+   "name": "AMD Ryzen 9 9900X3D",
+   "brand": "AMD",
+   "socket": "AM5",
+   "cores": 12,
+   "threads": 24,
+   "base": 4.4,
+   "boost": 5.5,
+   "tdp": 120,
+   "score": 955
+  },
+  {
    "id": "amd-ryzen-9-9950x",
    "name": "AMD Ryzen 9 9950X",
    "brand": "AMD",
@@ -1007,6 +1115,18 @@ window.RATIO_CATALOG = {
    "boost": 5.7,
    "tdp": 170,
    "score": 965
+  },
+  {
+   "id": "amd-ryzen-9-9950x3d2-dual-edition",
+   "name": "AMD Ryzen 9 9950X3D2 Dual Edition",
+   "brand": "AMD",
+   "socket": "AM5",
+   "cores": 16,
+   "threads": 32,
+   "base": 4.3,
+   "boost": 5.6,
+   "tdp": 200,
+   "score": 985
   },
   {
    "id": "amd-ryzen-threadripper-1900x",
@@ -1177,6 +1297,30 @@ window.RATIO_CATALOG = {
    "score": 1350
   },
   {
+   "id": "amd-ryzen-threadripper-9980x",
+   "name": "AMD Ryzen Threadripper 9980X",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 64,
+   "threads": 128,
+   "base": 3.2,
+   "boost": 5.4,
+   "tdp": 350,
+   "score": 1550
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-5955wx",
+   "name": "AMD Ryzen Threadripper PRO 5955WX",
+   "brand": "AMD",
+   "socket": "sWRX8",
+   "cores": 16,
+   "threads": 32,
+   "base": 4,
+   "boost": 4.5,
+   "tdp": 280,
+   "score": 850
+  },
+  {
    "id": "amd-ryzen-threadripper-pro-5965wx",
    "name": "AMD Ryzen Threadripper PRO 5965WX",
    "brand": "AMD",
@@ -1201,6 +1345,162 @@ window.RATIO_CATALOG = {
    "score": 1050
   },
   {
+   "id": "amd-ryzen-threadripper-pro-5995wx",
+   "name": "AMD Ryzen Threadripper PRO 5995WX",
+   "brand": "AMD",
+   "socket": "sWRX8",
+   "cores": 64,
+   "threads": 128,
+   "base": 2.7,
+   "boost": 4.5,
+   "tdp": 280,
+   "score": 1250
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-7945wx",
+   "name": "AMD Ryzen Threadripper PRO 7945WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 12,
+   "threads": 24,
+   "base": 4.7,
+   "boost": 5.3,
+   "tdp": 350,
+   "score": 1060
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-7955wx",
+   "name": "AMD Ryzen Threadripper PRO 7955WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 16,
+   "threads": 32,
+   "base": 4.5,
+   "boost": 5.3,
+   "tdp": 350,
+   "score": 1120
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-7965wx",
+   "name": "AMD Ryzen Threadripper PRO 7965WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 24,
+   "threads": 48,
+   "base": 4.2,
+   "boost": 5.3,
+   "tdp": 350,
+   "score": 1200
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-7975wx",
+   "name": "AMD Ryzen Threadripper PRO 7975WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 32,
+   "threads": 64,
+   "base": 4,
+   "boost": 5.3,
+   "tdp": 350,
+   "score": 1300
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-7985wx",
+   "name": "AMD Ryzen Threadripper PRO 7985WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 64,
+   "threads": 128,
+   "base": 3.2,
+   "boost": 5.1,
+   "tdp": 350,
+   "score": 1450
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-7995wx",
+   "name": "AMD Ryzen Threadripper PRO 7995WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 96,
+   "threads": 192,
+   "base": 2.5,
+   "boost": 5.1,
+   "tdp": 350,
+   "score": 1600
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-9945wx",
+   "name": "AMD Ryzen Threadripper PRO 9945WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 12,
+   "threads": 24,
+   "base": 4.7,
+   "boost": 5.4,
+   "tdp": 350,
+   "score": 1180
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-9955wx",
+   "name": "AMD Ryzen Threadripper PRO 9955WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 16,
+   "threads": 32,
+   "base": 4.5,
+   "boost": 5.4,
+   "tdp": 350,
+   "score": 1240
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-9965wx",
+   "name": "AMD Ryzen Threadripper PRO 9965WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 24,
+   "threads": 48,
+   "base": 4.2,
+   "boost": 5.4,
+   "tdp": 350,
+   "score": 1280
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-9975wx",
+   "name": "AMD Ryzen Threadripper PRO 9975WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 32,
+   "threads": 64,
+   "base": 4,
+   "boost": 5.4,
+   "tdp": 350,
+   "score": 1380
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-9985wx",
+   "name": "AMD Ryzen Threadripper PRO 9985WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 64,
+   "threads": 128,
+   "base": 3.2,
+   "boost": 5.4,
+   "tdp": 350,
+   "score": 1560
+  },
+  {
+   "id": "amd-ryzen-threadripper-pro-9995wx",
+   "name": "AMD Ryzen Threadripper PRO 9995WX",
+   "brand": "AMD",
+   "socket": "sTR5",
+   "cores": 96,
+   "threads": 192,
+   "base": 2.5,
+   "boost": 5.4,
+   "tdp": 350,
+   "score": 1750
+  },
+  {
    "id": "intel-core-2-duo-e8400",
    "name": "Intel Core 2 Duo E8400",
    "brand": "Intel",
@@ -1223,90 +1523,6 @@ window.RATIO_CATALOG = {
    "boost": 2.4,
    "tdp": 105,
    "score": 85
-  },
-  {
-   "id": "intel-core-i3-10100",
-   "name": "Intel Core i3-10100",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 4,
-   "threads": 8,
-   "base": 3.6,
-   "boost": 4.3,
-   "tdp": 65,
-   "score": 290
-  },
-  {
-   "id": "intel-core-i3-10300",
-   "name": "Intel Core i3-10300",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 4,
-   "threads": 8,
-   "base": 3.7,
-   "boost": 4.4,
-   "tdp": 65,
-   "score": 300
-  },
-  {
-   "id": "intel-core-i3-12100",
-   "name": "Intel Core i3-12100",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 4,
-   "threads": 8,
-   "base": 3.3,
-   "boost": 4.3,
-   "tdp": 60,
-   "score": 400
-  },
-  {
-   "id": "intel-core-i3-12100f",
-   "name": "Intel Core i3-12100F",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 4,
-   "threads": 8,
-   "base": 3.3,
-   "boost": 4.3,
-   "tdp": 58,
-   "score": 540
-  },
-  {
-   "id": "intel-core-i3-12300",
-   "name": "Intel Core i3-12300",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 4,
-   "threads": 8,
-   "base": 3.5,
-   "boost": 4.4,
-   "tdp": 60,
-   "score": 415
-  },
-  {
-   "id": "intel-core-i3-13100f",
-   "name": "Intel Core i3-13100F",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 4,
-   "threads": 8,
-   "base": 3.4,
-   "boost": 4.5,
-   "tdp": 58,
-   "score": 430
-  },
-  {
-   "id": "intel-core-i3-14100f",
-   "name": "Intel Core i3-14100F",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 4,
-   "threads": 8,
-   "base": 3.5,
-   "boost": 4.7,
-   "tdp": 58,
-   "score": 450
   },
   {
    "id": "intel-core-i3-2100",
@@ -1513,352 +1729,88 @@ window.RATIO_CATALOG = {
    "score": 285
   },
   {
-   "id": "intel-core-i5-10400",
-   "name": "Intel Core i5-10400",
+   "id": "intel-core-i3-10100",
+   "name": "Intel Core i3-10100",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 2.9,
+   "cores": 4,
+   "threads": 8,
+   "base": 3.6,
    "boost": 4.3,
    "tdp": 65,
-   "score": 380
+   "score": 290
   },
   {
-   "id": "intel-core-i5-10400f",
-   "name": "Intel Core i5-10400F",
+   "id": "intel-core-i3-10300",
+   "name": "Intel Core i3-10300",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 2.9,
-   "boost": 4.3,
+   "cores": 4,
+   "threads": 8,
+   "base": 3.7,
+   "boost": 4.4,
    "tdp": 65,
-   "score": 430
+   "score": 300
   },
   {
-   "id": "intel-core-i5-10500",
-   "name": "Intel Core i5-10500",
+   "id": "intel-core-i3-12100",
+   "name": "Intel Core i3-12100",
    "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 3.1,
-   "boost": 4.5,
-   "tdp": 65,
-   "score": 395
-  },
-  {
-   "id": "intel-core-i5-10600",
-   "name": "Intel Core i5-10600",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
+   "socket": "LGA1700",
+   "cores": 4,
+   "threads": 8,
    "base": 3.3,
-   "boost": 4.8,
-   "tdp": 65,
+   "boost": 4.3,
+   "tdp": 60,
+   "score": 400
+  },
+  {
+   "id": "intel-core-i3-12100f",
+   "name": "Intel Core i3-12100F",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 4,
+   "threads": 8,
+   "base": 3.3,
+   "boost": 4.3,
+   "tdp": 58,
+   "score": 540
+  },
+  {
+   "id": "intel-core-i3-12300",
+   "name": "Intel Core i3-12300",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 4,
+   "threads": 8,
+   "base": 3.5,
+   "boost": 4.4,
+   "tdp": 60,
    "score": 415
   },
   {
-   "id": "intel-core-i5-10600k",
-   "name": "Intel Core i5-10600K",
+   "id": "intel-core-i3-13100f",
+   "name": "Intel Core i3-13100F",
    "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 4.1,
-   "boost": 4.8,
-   "tdp": 125,
-   "score": 470
-  },
-  {
-   "id": "intel-core-i5-10600kf",
-   "name": "Intel Core i5-10600KF",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 4.1,
-   "boost": 4.8,
-   "tdp": 125,
+   "socket": "LGA1700",
+   "cores": 4,
+   "threads": 8,
+   "base": 3.4,
+   "boost": 4.5,
+   "tdp": 58,
    "score": 430
   },
   {
-   "id": "intel-core-i5-11400",
-   "name": "Intel Core i5-11400",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 2.6,
-   "boost": 4.4,
-   "tdp": 65,
-   "score": 430
-  },
-  {
-   "id": "intel-core-i5-11400f",
-   "name": "Intel Core i5-11400F",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 2.6,
-   "boost": 4.4,
-   "tdp": 65,
-   "score": 500
-  },
-  {
-   "id": "intel-core-i5-11500",
-   "name": "Intel Core i5-11500",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 2.7,
-   "boost": 4.6,
-   "tdp": 65,
-   "score": 445
-  },
-  {
-   "id": "intel-core-i5-11600k",
-   "name": "Intel Core i5-11600K",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 3.9,
-   "boost": 4.9,
-   "tdp": 125,
-   "score": 540
-  },
-  {
-   "id": "intel-core-i5-11600kf",
-   "name": "Intel Core i5-11600KF",
-   "brand": "Intel",
-   "socket": "LGA1200",
-   "cores": 6,
-   "threads": 12,
-   "base": 3.9,
-   "boost": 4.9,
-   "tdp": 125,
-   "score": 535
-  },
-  {
-   "id": "intel-core-i5-12400",
-   "name": "Intel Core i5-12400",
+   "id": "intel-core-i3-14100f",
+   "name": "Intel Core i3-14100F",
    "brand": "Intel",
    "socket": "LGA1700",
-   "cores": 6,
-   "threads": 12,
-   "base": 2.5,
-   "boost": 4.4,
-   "tdp": 65,
-   "score": 520
-  },
-  {
-   "id": "intel-core-i5-12400f",
-   "name": "Intel Core i5-12400F",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 6,
-   "threads": 12,
-   "base": 2.5,
-   "boost": 4.4,
-   "tdp": 65,
-   "score": 620
-  },
-  {
-   "id": "intel-core-i5-12500",
-   "name": "Intel Core i5-12500",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 6,
-   "threads": 12,
-   "base": 3,
-   "boost": 4.6,
-   "tdp": 65,
-   "score": 540
-  },
-  {
-   "id": "intel-core-i5-12600",
-   "name": "Intel Core i5-12600",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 6,
-   "threads": 12,
-   "base": 3.3,
-   "boost": 4.8,
-   "tdp": 65,
-   "score": 565
-  },
-  {
-   "id": "intel-core-i5-12600k",
-   "name": "Intel Core i5-12600K",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 10,
-   "threads": 16,
-   "base": 3.7,
-   "boost": 4.9,
-   "tdp": 125,
-   "score": 700
-  },
-  {
-   "id": "intel-core-i5-12600kf",
-   "name": "Intel Core i5-12600KF",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 10,
-   "threads": 16,
-   "base": 3.7,
-   "boost": 4.9,
-   "tdp": 125,
-   "score": 640
-  },
-  {
-   "id": "intel-core-i5-13400",
-   "name": "Intel Core i5-13400",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 10,
-   "threads": 16,
-   "base": 2.5,
-   "boost": 4.6,
-   "tdp": 65,
-   "score": 600
-  },
-  {
-   "id": "intel-core-i5-13400f",
-   "name": "Intel Core i5-13400F",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 10,
-   "threads": 16,
-   "base": 2.5,
-   "boost": 4.6,
-   "tdp": 65,
-   "score": 680
-  },
-  {
-   "id": "intel-core-i5-13500",
-   "name": "Intel Core i5-13500",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
-   "base": 2.5,
-   "boost": 4.8,
-   "tdp": 65,
-   "score": 650
-  },
-  {
-   "id": "intel-core-i5-13600",
-   "name": "Intel Core i5-13600",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
-   "base": 2.7,
-   "boost": 5,
-   "tdp": 65,
-   "score": 685
-  },
-  {
-   "id": "intel-core-i5-13600k",
-   "name": "Intel Core i5-13600K",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
+   "cores": 4,
+   "threads": 8,
    "base": 3.5,
-   "boost": 5.1,
-   "tdp": 125,
-   "score": 790
-  },
-  {
-   "id": "intel-core-i5-13600kf",
-   "name": "Intel Core i5-13600KF",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
-   "base": 3.5,
-   "boost": 5.1,
-   "tdp": 125,
-   "score": 760
-  },
-  {
-   "id": "intel-core-i5-14400",
-   "name": "Intel Core i5-14400",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 10,
-   "threads": 16,
-   "base": 2.5,
    "boost": 4.7,
-   "tdp": 65,
-   "score": 625
-  },
-  {
-   "id": "intel-core-i5-14400f",
-   "name": "Intel Core i5-14400F",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 10,
-   "threads": 16,
-   "base": 2.5,
-   "boost": 4.7,
-   "tdp": 65,
-   "score": 700
-  },
-  {
-   "id": "intel-core-i5-14500",
-   "name": "Intel Core i5-14500",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
-   "base": 2.6,
-   "boost": 5,
-   "tdp": 65,
-   "score": 675
-  },
-  {
-   "id": "intel-core-i5-14600",
-   "name": "Intel Core i5-14600",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
-   "base": 2.7,
-   "boost": 5.2,
-   "tdp": 65,
-   "score": 710
-  },
-  {
-   "id": "intel-core-i5-14600k",
-   "name": "Intel Core i5-14600K",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
-   "base": 3.5,
-   "boost": 5.3,
-   "tdp": 125,
-   "score": 820
-  },
-  {
-   "id": "intel-core-i5-14600kf",
-   "name": "Intel Core i5-14600KF",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 14,
-   "threads": 20,
-   "base": 3.5,
-   "boost": 5.3,
-   "tdp": 125,
-   "score": 790
+   "tdp": 58,
+   "score": 450
   },
   {
    "id": "intel-core-i5-2300",
@@ -2245,196 +2197,352 @@ window.RATIO_CATALOG = {
    "score": 360
   },
   {
-   "id": "intel-core-i7-10700",
-   "name": "Intel Core i7-10700",
+   "id": "intel-core-i5-10400",
+   "name": "Intel Core i5-10400",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 8,
-   "threads": 16,
+   "cores": 6,
+   "threads": 12,
    "base": 2.9,
+   "boost": 4.3,
+   "tdp": 65,
+   "score": 380
+  },
+  {
+   "id": "intel-core-i5-10400f",
+   "name": "Intel Core i5-10400F",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 6,
+   "threads": 12,
+   "base": 2.9,
+   "boost": 4.3,
+   "tdp": 65,
+   "score": 430
+  },
+  {
+   "id": "intel-core-i5-10500",
+   "name": "Intel Core i5-10500",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 6,
+   "threads": 12,
+   "base": 3.1,
+   "boost": 4.5,
+   "tdp": 65,
+   "score": 395
+  },
+  {
+   "id": "intel-core-i5-10600",
+   "name": "Intel Core i5-10600",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 6,
+   "threads": 12,
+   "base": 3.3,
    "boost": 4.8,
    "tdp": 65,
-   "score": 460
+   "score": 415
   },
   {
-   "id": "intel-core-i7-10700k",
-   "name": "Intel Core i7-10700K",
+   "id": "intel-core-i5-10600k",
+   "name": "Intel Core i5-10600K",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 8,
-   "threads": 16,
-   "base": 3.8,
-   "boost": 5.1,
+   "cores": 6,
+   "threads": 12,
+   "base": 4.1,
+   "boost": 4.8,
    "tdp": 125,
-   "score": 530
+   "score": 470
   },
   {
-   "id": "intel-core-i7-10700kf",
-   "name": "Intel Core i7-10700KF",
+   "id": "intel-core-i5-10600kf",
+   "name": "Intel Core i5-10600KF",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 8,
-   "threads": 16,
-   "base": 3.8,
-   "boost": 5.1,
+   "cores": 6,
+   "threads": 12,
+   "base": 4.1,
+   "boost": 4.8,
    "tdp": 125,
-   "score": 490
+   "score": 430
   },
   {
-   "id": "intel-core-i7-11700",
-   "name": "Intel Core i7-11700",
+   "id": "intel-core-i5-11400",
+   "name": "Intel Core i5-11400",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 8,
-   "threads": 16,
-   "base": 2.5,
-   "boost": 4.9,
+   "cores": 6,
+   "threads": 12,
+   "base": 2.6,
+   "boost": 4.4,
+   "tdp": 65,
+   "score": 430
+  },
+  {
+   "id": "intel-core-i5-11400f",
+   "name": "Intel Core i5-11400F",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 6,
+   "threads": 12,
+   "base": 2.6,
+   "boost": 4.4,
    "tdp": 65,
    "score": 500
   },
   {
-   "id": "intel-core-i7-11700f",
-   "name": "Intel Core i7-11700F",
+   "id": "intel-core-i5-11500",
+   "name": "Intel Core i5-11500",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 8,
-   "threads": 16,
-   "base": 2.5,
-   "boost": 4.9,
+   "cores": 6,
+   "threads": 12,
+   "base": 2.7,
+   "boost": 4.6,
    "tdp": 65,
-   "score": 500
+   "score": 445
   },
   {
-   "id": "intel-core-i7-11700k",
-   "name": "Intel Core i7-11700K",
+   "id": "intel-core-i5-11600k",
+   "name": "Intel Core i5-11600K",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 8,
-   "threads": 16,
-   "base": 3.6,
-   "boost": 5,
+   "cores": 6,
+   "threads": 12,
+   "base": 3.9,
+   "boost": 4.9,
    "tdp": 125,
-   "score": 580
+   "score": 540
   },
   {
-   "id": "intel-core-i7-11700kf",
-   "name": "Intel Core i7-11700KF",
+   "id": "intel-core-i5-11600kf",
+   "name": "Intel Core i5-11600KF",
    "brand": "Intel",
    "socket": "LGA1200",
-   "cores": 8,
-   "threads": 16,
-   "base": 3.6,
-   "boost": 5,
+   "cores": 6,
+   "threads": 12,
+   "base": 3.9,
+   "boost": 4.9,
    "tdp": 125,
-   "score": 545
+   "score": 535
   },
   {
-   "id": "intel-core-i7-12700f",
-   "name": "Intel Core i7-12700F",
+   "id": "intel-core-i5-12400",
+   "name": "Intel Core i5-12400",
    "brand": "Intel",
    "socket": "LGA1700",
-   "cores": 12,
-   "threads": 20,
-   "base": 2.1,
+   "cores": 6,
+   "threads": 12,
+   "base": 2.5,
+   "boost": 4.4,
+   "tdp": 65,
+   "score": 520
+  },
+  {
+   "id": "intel-core-i5-12400f",
+   "name": "Intel Core i5-12400F",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 6,
+   "threads": 12,
+   "base": 2.5,
+   "boost": 4.4,
+   "tdp": 65,
+   "score": 620
+  },
+  {
+   "id": "intel-core-i5-12500",
+   "name": "Intel Core i5-12500",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 6,
+   "threads": 12,
+   "base": 3,
+   "boost": 4.6,
+   "tdp": 65,
+   "score": 540
+  },
+  {
+   "id": "intel-core-i5-12600",
+   "name": "Intel Core i5-12600",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 6,
+   "threads": 12,
+   "base": 3.3,
+   "boost": 4.8,
+   "tdp": 65,
+   "score": 565
+  },
+  {
+   "id": "intel-core-i5-12600k",
+   "name": "Intel Core i5-12600K",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 10,
+   "threads": 16,
+   "base": 3.7,
    "boost": 4.9,
+   "tdp": 125,
+   "score": 700
+  },
+  {
+   "id": "intel-core-i5-12600kf",
+   "name": "Intel Core i5-12600KF",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 10,
+   "threads": 16,
+   "base": 3.7,
+   "boost": 4.9,
+   "tdp": 125,
+   "score": 640
+  },
+  {
+   "id": "intel-core-i5-13400",
+   "name": "Intel Core i5-13400",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 10,
+   "threads": 16,
+   "base": 2.5,
+   "boost": 4.6,
+   "tdp": 65,
+   "score": 600
+  },
+  {
+   "id": "intel-core-i5-13400f",
+   "name": "Intel Core i5-13400F",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 10,
+   "threads": 16,
+   "base": 2.5,
+   "boost": 4.6,
    "tdp": 65,
    "score": 680
   },
   {
-   "id": "intel-core-i7-12700k",
-   "name": "Intel Core i7-12700K",
+   "id": "intel-core-i5-13500",
+   "name": "Intel Core i5-13500",
    "brand": "Intel",
    "socket": "LGA1700",
-   "cores": 12,
+   "cores": 14,
    "threads": 20,
-   "base": 3.6,
+   "base": 2.5,
+   "boost": 4.8,
+   "tdp": 65,
+   "score": 650
+  },
+  {
+   "id": "intel-core-i5-13600",
+   "name": "Intel Core i5-13600",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 14,
+   "threads": 20,
+   "base": 2.7,
    "boost": 5,
+   "tdp": 65,
+   "score": 685
+  },
+  {
+   "id": "intel-core-i5-13600k",
+   "name": "Intel Core i5-13600K",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 14,
+   "threads": 20,
+   "base": 3.5,
+   "boost": 5.1,
+   "tdp": 125,
+   "score": 790
+  },
+  {
+   "id": "intel-core-i5-13600kf",
+   "name": "Intel Core i5-13600KF",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 14,
+   "threads": 20,
+   "base": 3.5,
+   "boost": 5.1,
    "tdp": 125,
    "score": 760
   },
   {
-   "id": "intel-core-i7-12700kf",
-   "name": "Intel Core i7-12700KF",
+   "id": "intel-core-i5-14400",
+   "name": "Intel Core i5-14400",
    "brand": "Intel",
    "socket": "LGA1700",
-   "cores": 12,
-   "threads": 20,
-   "base": 3.6,
-   "boost": 5,
-   "tdp": 125,
-   "score": 720
+   "cores": 10,
+   "threads": 16,
+   "base": 2.5,
+   "boost": 4.7,
+   "tdp": 65,
+   "score": 625
   },
   {
-   "id": "intel-core-i7-13700f",
-   "name": "Intel Core i7-13700F",
+   "id": "intel-core-i5-14400f",
+   "name": "Intel Core i5-14400F",
    "brand": "Intel",
    "socket": "LGA1700",
-   "cores": 16,
-   "threads": 24,
-   "base": 2.1,
+   "cores": 10,
+   "threads": 16,
+   "base": 2.5,
+   "boost": 4.7,
+   "tdp": 65,
+   "score": 700
+  },
+  {
+   "id": "intel-core-i5-14500",
+   "name": "Intel Core i5-14500",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 14,
+   "threads": 20,
+   "base": 2.6,
+   "boost": 5,
+   "tdp": 65,
+   "score": 675
+  },
+  {
+   "id": "intel-core-i5-14600",
+   "name": "Intel Core i5-14600",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 14,
+   "threads": 20,
+   "base": 2.7,
    "boost": 5.2,
    "tdp": 65,
+   "score": 710
+  },
+  {
+   "id": "intel-core-i5-14600k",
+   "name": "Intel Core i5-14600K",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 14,
+   "threads": 20,
+   "base": 3.5,
+   "boost": 5.3,
+   "tdp": 125,
+   "score": 820
+  },
+  {
+   "id": "intel-core-i5-14600kf",
+   "name": "Intel Core i5-14600KF",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 14,
+   "threads": 20,
+   "base": 3.5,
+   "boost": 5.3,
+   "tdp": 125,
    "score": 790
-  },
-  {
-   "id": "intel-core-i7-13700k",
-   "name": "Intel Core i7-13700K",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 16,
-   "threads": 24,
-   "base": 3.4,
-   "boost": 5.4,
-   "tdp": 125,
-   "score": 860
-  },
-  {
-   "id": "intel-core-i7-13700kf",
-   "name": "Intel Core i7-13700KF",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 16,
-   "threads": 24,
-   "base": 3.4,
-   "boost": 5.4,
-   "tdp": 125,
-   "score": 845
-  },
-  {
-   "id": "intel-core-i7-14700",
-   "name": "Intel Core i7-14700",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 20,
-   "threads": 28,
-   "base": 2.1,
-   "boost": 5.4,
-   "tdp": 65,
-   "score": 850
-  },
-  {
-   "id": "intel-core-i7-14700k",
-   "name": "Intel Core i7-14700K",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 20,
-   "threads": 28,
-   "base": 3.4,
-   "boost": 5.6,
-   "tdp": 125,
-   "score": 885
-  },
-  {
-   "id": "intel-core-i7-14700kf",
-   "name": "Intel Core i7-14700KF",
-   "brand": "Intel",
-   "socket": "LGA1700",
-   "cores": 20,
-   "threads": 28,
-   "base": 3.4,
-   "boost": 5.6,
-   "tdp": 125,
-   "score": 905
   },
   {
    "id": "intel-core-i7-2600k",
@@ -2653,6 +2761,270 @@ window.RATIO_CATALOG = {
    "score": 410
   },
   {
+   "id": "intel-core-i7-10700",
+   "name": "Intel Core i7-10700",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 8,
+   "threads": 16,
+   "base": 2.9,
+   "boost": 4.8,
+   "tdp": 65,
+   "score": 460
+  },
+  {
+   "id": "intel-core-i7-10700k",
+   "name": "Intel Core i7-10700K",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.8,
+   "boost": 5.1,
+   "tdp": 125,
+   "score": 530
+  },
+  {
+   "id": "intel-core-i7-10700kf",
+   "name": "Intel Core i7-10700KF",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.8,
+   "boost": 5.1,
+   "tdp": 125,
+   "score": 490
+  },
+  {
+   "id": "intel-core-i7-11700",
+   "name": "Intel Core i7-11700",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 8,
+   "threads": 16,
+   "base": 2.5,
+   "boost": 4.9,
+   "tdp": 65,
+   "score": 500
+  },
+  {
+   "id": "intel-core-i7-11700f",
+   "name": "Intel Core i7-11700F",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 8,
+   "threads": 16,
+   "base": 2.5,
+   "boost": 4.9,
+   "tdp": 65,
+   "score": 500
+  },
+  {
+   "id": "intel-core-i7-11700k",
+   "name": "Intel Core i7-11700K",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.6,
+   "boost": 5,
+   "tdp": 125,
+   "score": 580
+  },
+  {
+   "id": "intel-core-i7-11700kf",
+   "name": "Intel Core i7-11700KF",
+   "brand": "Intel",
+   "socket": "LGA1200",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.6,
+   "boost": 5,
+   "tdp": 125,
+   "score": 545
+  },
+  {
+   "id": "intel-core-i7-12700f",
+   "name": "Intel Core i7-12700F",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 12,
+   "threads": 20,
+   "base": 2.1,
+   "boost": 4.9,
+   "tdp": 65,
+   "score": 680
+  },
+  {
+   "id": "intel-core-i7-12700k",
+   "name": "Intel Core i7-12700K",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 12,
+   "threads": 20,
+   "base": 3.6,
+   "boost": 5,
+   "tdp": 125,
+   "score": 760
+  },
+  {
+   "id": "intel-core-i7-12700kf",
+   "name": "Intel Core i7-12700KF",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 12,
+   "threads": 20,
+   "base": 3.6,
+   "boost": 5,
+   "tdp": 125,
+   "score": 720
+  },
+  {
+   "id": "intel-core-i7-13700f",
+   "name": "Intel Core i7-13700F",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 16,
+   "threads": 24,
+   "base": 2.1,
+   "boost": 5.2,
+   "tdp": 65,
+   "score": 790
+  },
+  {
+   "id": "intel-core-i7-13700k",
+   "name": "Intel Core i7-13700K",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 16,
+   "threads": 24,
+   "base": 3.4,
+   "boost": 5.4,
+   "tdp": 125,
+   "score": 860
+  },
+  {
+   "id": "intel-core-i7-13700kf",
+   "name": "Intel Core i7-13700KF",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 16,
+   "threads": 24,
+   "base": 3.4,
+   "boost": 5.4,
+   "tdp": 125,
+   "score": 845
+  },
+  {
+   "id": "intel-core-i7-14700",
+   "name": "Intel Core i7-14700",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 20,
+   "threads": 28,
+   "base": 2.1,
+   "boost": 5.4,
+   "tdp": 65,
+   "score": 850
+  },
+  {
+   "id": "intel-core-i7-14700k",
+   "name": "Intel Core i7-14700K",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 20,
+   "threads": 28,
+   "base": 3.4,
+   "boost": 5.6,
+   "tdp": 125,
+   "score": 885
+  },
+  {
+   "id": "intel-core-i7-14700kf",
+   "name": "Intel Core i7-14700KF",
+   "brand": "Intel",
+   "socket": "LGA1700",
+   "cores": 20,
+   "threads": 28,
+   "base": 3.4,
+   "boost": 5.6,
+   "tdp": 125,
+   "score": 905
+  },
+  {
+   "id": "intel-core-i9-7980xe",
+   "name": "Intel Core i9-7980XE",
+   "brand": "Intel",
+   "socket": "LGA2066",
+   "cores": 18,
+   "threads": 36,
+   "base": 2.6,
+   "boost": 4.4,
+   "tdp": 165,
+   "score": 590
+  },
+  {
+   "id": "intel-core-i9-9900",
+   "name": "Intel Core i9-9900",
+   "brand": "Intel",
+   "socket": "LGA1151",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.1,
+   "boost": 5,
+   "tdp": 65,
+   "score": 440
+  },
+  {
+   "id": "intel-core-i9-9900k",
+   "name": "Intel Core i9-9900K",
+   "brand": "Intel",
+   "socket": "LGA1151",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.6,
+   "boost": 5,
+   "tdp": 95,
+   "score": 500
+  },
+  {
+   "id": "intel-core-i9-9900kf",
+   "name": "Intel Core i9-9900KF",
+   "brand": "Intel",
+   "socket": "LGA1151",
+   "cores": 8,
+   "threads": 16,
+   "base": 3.6,
+   "boost": 5,
+   "tdp": 95,
+   "score": 460
+  },
+  {
+   "id": "intel-core-i9-9900ks",
+   "name": "Intel Core i9-9900KS",
+   "brand": "Intel",
+   "socket": "LGA1151",
+   "cores": 8,
+   "threads": 16,
+   "base": 4,
+   "boost": 5,
+   "tdp": 127,
+   "score": 475
+  },
+  {
+   "id": "intel-core-i9-9980xe",
+   "name": "Intel Core i9-9980XE",
+   "brand": "Intel",
+   "socket": "LGA2066",
+   "cores": 18,
+   "threads": 36,
+   "base": 3,
+   "boost": 4.5,
+   "tdp": 165,
+   "score": 620
+  },
+  {
    "id": "intel-core-i9-10850k",
    "name": "Intel Core i9-10850K",
    "brand": "Intel",
@@ -2699,6 +3071,18 @@ window.RATIO_CATALOG = {
    "boost": 5.3,
    "tdp": 125,
    "score": 570
+  },
+  {
+   "id": "intel-core-i9-10980xe",
+   "name": "Intel Core i9-10980XE",
+   "brand": "Intel",
+   "socket": "LGA2066",
+   "cores": 18,
+   "threads": 36,
+   "base": 3,
+   "boost": 4.8,
+   "tdp": 165,
+   "score": 650
   },
   {
    "id": "intel-core-i9-11900",
@@ -2905,56 +3289,32 @@ window.RATIO_CATALOG = {
    "score": 1030
   },
   {
-   "id": "intel-core-i9-9900",
-   "name": "Intel Core i9-9900",
+   "id": "intel-core-ultra-3-205",
+   "name": "Intel Core Ultra 3 205",
    "brand": "Intel",
-   "socket": "LGA1151",
+   "socket": "LGA1851",
    "cores": 8,
-   "threads": 16,
-   "base": 3.1,
-   "boost": 5,
-   "tdp": 65,
-   "score": 440
-  },
-  {
-   "id": "intel-core-i9-9900k",
-   "name": "Intel Core i9-9900K",
-   "brand": "Intel",
-   "socket": "LGA1151",
-   "cores": 8,
-   "threads": 16,
-   "base": 3.6,
-   "boost": 5,
-   "tdp": 95,
-   "score": 500
-  },
-  {
-   "id": "intel-core-i9-9900kf",
-   "name": "Intel Core i9-9900KF",
-   "brand": "Intel",
-   "socket": "LGA1151",
-   "cores": 8,
-   "threads": 16,
-   "base": 3.6,
-   "boost": 5,
-   "tdp": 95,
-   "score": 460
-  },
-  {
-   "id": "intel-core-i9-9900ks",
-   "name": "Intel Core i9-9900KS",
-   "brand": "Intel",
-   "socket": "LGA1151",
-   "cores": 8,
-   "threads": 16,
-   "base": 4,
-   "boost": 5,
-   "tdp": 127,
-   "score": 475
+   "threads": 8,
+   "base": 3.8,
+   "boost": 4.9,
+   "tdp": 57,
+   "score": 610
   },
   {
    "id": "intel-core-ultra-5-225",
    "name": "Intel Core Ultra 5 225",
+   "brand": "Intel",
+   "socket": "LGA1851",
+   "cores": 10,
+   "threads": 10,
+   "base": 3.3,
+   "boost": 4.9,
+   "tdp": 65,
+   "score": 700
+  },
+  {
+   "id": "intel-core-ultra-5-225f",
+   "name": "Intel Core Ultra 5 225F",
    "brand": "Intel",
    "socket": "LGA1851",
    "cores": 10,
@@ -3013,6 +3373,30 @@ window.RATIO_CATALOG = {
    "score": 845
   },
   {
+   "id": "intel-core-ultra-5-250k-plus",
+   "name": "Intel Core Ultra 5 250K Plus",
+   "brand": "Intel",
+   "socket": "LGA1851",
+   "cores": 18,
+   "threads": 18,
+   "base": 4.2,
+   "boost": 5.3,
+   "tdp": 125,
+   "score": 860
+  },
+  {
+   "id": "intel-core-ultra-5-250kf-plus",
+   "name": "Intel Core Ultra 5 250KF Plus",
+   "brand": "Intel",
+   "socket": "LGA1851",
+   "cores": 18,
+   "threads": 18,
+   "base": 4.2,
+   "boost": 5.3,
+   "tdp": 125,
+   "score": 860
+  },
+  {
    "id": "intel-core-ultra-7-265",
    "name": "Intel Core Ultra 7 265",
    "brand": "Intel",
@@ -3047,6 +3431,42 @@ window.RATIO_CATALOG = {
    "boost": 5.5,
    "tdp": 125,
    "score": 855
+  },
+  {
+   "id": "intel-core-ultra-7-265kf",
+   "name": "Intel Core Ultra 7 265KF",
+   "brand": "Intel",
+   "socket": "LGA1851",
+   "cores": 20,
+   "threads": 20,
+   "base": 3.9,
+   "boost": 5.5,
+   "tdp": 125,
+   "score": 855
+  },
+  {
+   "id": "intel-core-ultra-7-270k-plus",
+   "name": "Intel Core Ultra 7 270K Plus",
+   "brand": "Intel",
+   "socket": "LGA1851",
+   "cores": 24,
+   "threads": 24,
+   "base": 3.7,
+   "boost": 5.5,
+   "tdp": 125,
+   "score": 950
+  },
+  {
+   "id": "intel-core-ultra-9-285",
+   "name": "Intel Core Ultra 9 285",
+   "brand": "Intel",
+   "socket": "LGA1851",
+   "cores": 24,
+   "threads": 24,
+   "base": 2.5,
+   "boost": 5.6,
+   "tdp": 65,
+   "score": 880
   },
   {
    "id": "intel-core-ultra-9-285k",
@@ -3095,9 +3515,141 @@ window.RATIO_CATALOG = {
    "boost": 3.5,
    "tdp": 54,
    "score": 140
+  },
+  {
+   "id": "intel-xeon-w5-3535x",
+   "name": "Intel Xeon w5-3535X",
+   "brand": "Intel",
+   "socket": "LGA4677",
+   "cores": 20,
+   "threads": 40,
+   "base": 2.9,
+   "boost": 4.8,
+   "tdp": 300,
+   "score": 980
+  },
+  {
+   "id": "intel-xeon-w7-3555",
+   "name": "Intel Xeon w7-3555",
+   "brand": "Intel",
+   "socket": "LGA4677",
+   "cores": 28,
+   "threads": 56,
+   "base": 2.7,
+   "boost": 4.8,
+   "tdp": 325,
+   "score": 1120
+  },
+  {
+   "id": "intel-xeon-w7-3565x",
+   "name": "Intel Xeon w7-3565X",
+   "brand": "Intel",
+   "socket": "LGA4677",
+   "cores": 32,
+   "threads": 64,
+   "base": 2.5,
+   "boost": 4.8,
+   "tdp": 335,
+   "score": 1150
+  },
+  {
+   "id": "intel-xeon-w9-3495x",
+   "name": "Intel Xeon w9-3495X",
+   "brand": "Intel",
+   "socket": "LGA4677",
+   "cores": 56,
+   "threads": 112,
+   "base": 1.9,
+   "boost": 4.8,
+   "tdp": 350,
+   "score": 1350
+  },
+  {
+   "id": "intel-xeon-w9-3575x",
+   "name": "Intel Xeon w9-3575X",
+   "brand": "Intel",
+   "socket": "LGA4677",
+   "cores": 44,
+   "threads": 88,
+   "base": 2.2,
+   "boost": 4.8,
+   "tdp": 340,
+   "score": 1250
+  },
+  {
+   "id": "intel-xeon-w9-3595x",
+   "name": "Intel Xeon w9-3595X",
+   "brand": "Intel",
+   "socket": "LGA4677",
+   "cores": 60,
+   "threads": 120,
+   "base": 2,
+   "boost": 4.8,
+   "tdp": 385,
+   "score": 1450
   }
  ],
  "gpus": [
+  {
+   "id": "amd-radeon-ai-pro-r9700",
+   "name": "AMD Radeon AI PRO R9700",
+   "brand": "AMD",
+   "vram": 32,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12V-2x6",
+   "score": 875
+  },
+  {
+   "id": "amd-radeon-ai-pro-r9700s",
+   "name": "AMD Radeon AI PRO R9700S",
+   "brand": "AMD",
+   "vram": 32,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 0,
+   "connectors": "12V-2x6",
+   "score": 865
+  },
+  {
+   "id": "amd-radeon-pro-w7700",
+   "name": "AMD Radeon PRO W7700",
+   "brand": "AMD",
+   "vram": 16,
+   "tdp": 190,
+   "length": 241,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "1x8pin",
+   "score": 620
+  },
+  {
+   "id": "amd-radeon-pro-w7800",
+   "name": "AMD Radeon PRO W7800",
+   "brand": "AMD",
+   "vram": 32,
+   "tdp": 260,
+   "length": 280,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "2x8pin",
+   "score": 780
+  },
+  {
+   "id": "amd-radeon-pro-w7900",
+   "name": "AMD Radeon PRO W7900",
+   "brand": "AMD",
+   "vram": 48,
+   "tdp": 295,
+   "length": 280,
+   "slots": 3,
+   "fans": 1,
+   "connectors": "2x8pin",
+   "score": 860
+  },
   {
    "id": "amd-radeon-rx-460",
    "name": "AMD Radeon RX 460",
@@ -3147,18 +3699,6 @@ window.RATIO_CATALOG = {
    "score": 85
   },
   {
-   "id": "amd-radeon-rx-5500-xt",
-   "name": "AMD Radeon RX 5500 XT",
-   "brand": "AMD",
-   "vram": 8,
-   "tdp": 130,
-   "length": 241,
-   "slots": 2,
-   "fans": 2,
-   "connectors": "1x8pin",
-   "score": 330
-  },
-  {
    "id": "amd-radeon-rx-560",
    "name": "AMD Radeon RX 560",
    "brand": "AMD",
@@ -3171,18 +3711,6 @@ window.RATIO_CATALOG = {
    "score": 135
   },
   {
-   "id": "amd-radeon-rx-5600-xt",
-   "name": "AMD Radeon RX 5600 XT",
-   "brand": "AMD",
-   "vram": 6,
-   "tdp": 150,
-   "length": 241,
-   "slots": 2,
-   "fans": 2,
-   "connectors": "1x8pin",
-   "score": 420
-  },
-  {
    "id": "amd-radeon-rx-570",
    "name": "AMD Radeon RX 570",
    "brand": "AMD",
@@ -3193,30 +3721,6 @@ window.RATIO_CATALOG = {
    "fans": 1,
    "connectors": "1x6pin",
    "score": 230
-  },
-  {
-   "id": "amd-radeon-rx-5700",
-   "name": "AMD Radeon RX 5700",
-   "brand": "AMD",
-   "vram": 8,
-   "tdp": 180,
-   "length": 272,
-   "slots": 2,
-   "fans": 1,
-   "connectors": "1x6pin+1x8pin",
-   "score": 470
-  },
-  {
-   "id": "amd-radeon-rx-5700-xt",
-   "name": "AMD Radeon RX 5700 XT",
-   "brand": "AMD",
-   "vram": 8,
-   "tdp": 225,
-   "length": 272,
-   "slots": 2,
-   "fans": 1,
-   "connectors": "1x6pin+1x8pin",
-   "score": 515
   },
   {
    "id": "amd-radeon-rx-580",
@@ -3241,6 +3745,54 @@ window.RATIO_CATALOG = {
    "fans": 2,
    "connectors": "1x6pin+1x8pin",
    "score": 300
+  },
+  {
+   "id": "amd-radeon-rx-5500-xt",
+   "name": "AMD Radeon RX 5500 XT",
+   "brand": "AMD",
+   "vram": 8,
+   "tdp": 130,
+   "length": 241,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x8pin",
+   "score": 330
+  },
+  {
+   "id": "amd-radeon-rx-5600-xt",
+   "name": "AMD Radeon RX 5600 XT",
+   "brand": "AMD",
+   "vram": 6,
+   "tdp": 150,
+   "length": 241,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x8pin",
+   "score": 420
+  },
+  {
+   "id": "amd-radeon-rx-5700",
+   "name": "AMD Radeon RX 5700",
+   "brand": "AMD",
+   "vram": 8,
+   "tdp": 180,
+   "length": 272,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "1x6pin+1x8pin",
+   "score": 470
+  },
+  {
+   "id": "amd-radeon-rx-5700-xt",
+   "name": "AMD Radeon RX 5700 XT",
+   "brand": "AMD",
+   "vram": 8,
+   "tdp": 225,
+   "length": 272,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "1x6pin+1x8pin",
+   "score": 515
   },
   {
    "id": "amd-radeon-rx-6600",
@@ -3579,6 +4131,18 @@ window.RATIO_CATALOG = {
    "score": 820
   },
   {
+   "id": "asrock-challenger-radeon-rx-9050-8gb",
+   "name": "ASRock Challenger Radeon RX 9050 8GB",
+   "brand": "ASRock",
+   "vram": 8,
+   "tdp": 92,
+   "length": 249,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x8pin",
+   "score": 470
+  },
+  {
    "id": "asrock-challenger-radeon-rx-9070",
    "name": "ASRock Challenger Radeon RX 9070",
    "brand": "ASRock",
@@ -3589,6 +4153,18 @@ window.RATIO_CATALOG = {
    "fans": 2,
    "connectors": "2x8pin",
    "score": 880
+  },
+  {
+   "id": "asrock-intel-arc-pro-b60-creator-24gb",
+   "name": "ASRock Intel Arc Pro B60 Creator 24GB",
+   "brand": "ASRock",
+   "vram": 24,
+   "tdp": 200,
+   "length": 271,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "1x8pin",
+   "score": 650
   },
   {
    "id": "asrock-phantom-gaming-radeon-rx-5700",
@@ -4179,18 +4755,6 @@ window.RATIO_CATALOG = {
    "score": 860
   },
   {
-   "id": "gainward-phoenix-geforce-rtx-4060-ti-16gb",
-   "name": "Gainward Phoenix GeForce RTX 4060 Ti 16GB",
-   "brand": "Gainward",
-   "vram": 16,
-   "tdp": 165,
-   "length": 280,
-   "slots": 2.5,
-   "fans": 3,
-   "connectors": "1x8pin",
-   "score": 625
-  },
-  {
    "id": "gainward-phoenix-geforce-rtx-4060-ti-8gb",
    "name": "Gainward Phoenix GeForce RTX 4060 Ti 8GB",
    "brand": "Gainward",
@@ -4201,6 +4765,18 @@ window.RATIO_CATALOG = {
    "fans": 3,
    "connectors": "1x8pin",
    "score": 620
+  },
+  {
+   "id": "gainward-phoenix-geforce-rtx-4060-ti-16gb",
+   "name": "Gainward Phoenix GeForce RTX 4060 Ti 16GB",
+   "brand": "Gainward",
+   "vram": 16,
+   "tdp": 165,
+   "length": 280,
+   "slots": 2.5,
+   "fans": 3,
+   "connectors": "1x8pin",
+   "score": 625
   },
   {
    "id": "gainward-phoenix-geforce-rtx-4080",
@@ -4251,18 +4827,6 @@ window.RATIO_CATALOG = {
    "score": 560
   },
   {
-   "id": "gigabyte-aero-oc-geforce-rtx-4060-ti-16gb",
-   "name": "Gigabyte Aero OC GeForce RTX 4060 Ti 16GB",
-   "brand": "Gigabyte",
-   "vram": 16,
-   "tdp": 165,
-   "length": 275,
-   "slots": 2.5,
-   "fans": 3,
-   "connectors": "1x8pin",
-   "score": 625
-  },
-  {
    "id": "gigabyte-aero-oc-geforce-rtx-4060-ti-8gb",
    "name": "Gigabyte Aero OC GeForce RTX 4060 Ti 8GB",
    "brand": "Gigabyte",
@@ -4273,6 +4837,18 @@ window.RATIO_CATALOG = {
    "fans": 3,
    "connectors": "1x8pin",
    "score": 620
+  },
+  {
+   "id": "gigabyte-aero-oc-geforce-rtx-4060-ti-16gb",
+   "name": "Gigabyte Aero OC GeForce RTX 4060 Ti 16GB",
+   "brand": "Gigabyte",
+   "vram": 16,
+   "tdp": 165,
+   "length": 275,
+   "slots": 2.5,
+   "fans": 3,
+   "connectors": "1x8pin",
+   "score": 625
   },
   {
    "id": "gigabyte-aero-oc-geforce-rtx-4070",
@@ -4513,6 +5089,18 @@ window.RATIO_CATALOG = {
    "fans": 3,
    "connectors": "2x8pin",
    "score": 880
+  },
+  {
+   "id": "gigabyte-radeon-rx-9060-gaming-oc-8g",
+   "name": "Gigabyte Radeon RX 9060 Gaming OC 8G",
+   "brand": "Gigabyte",
+   "vram": 8,
+   "tdp": 132,
+   "length": 281,
+   "slots": 2,
+   "fans": 3,
+   "connectors": "1x8pin",
+   "score": 605
   },
   {
    "id": "gigabyte-windforce-oc-geforce-rtx-2080",
@@ -4827,6 +5415,18 @@ window.RATIO_CATALOG = {
    "score": 610
   },
   {
+   "id": "intel-arc-pro-b50",
+   "name": "Intel Arc Pro B50",
+   "brand": "Intel",
+   "vram": 16,
+   "tdp": 70,
+   "length": 168,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "none",
+   "score": 450
+  },
+  {
    "id": "msi-gaming-slim-geforce-rtx-4070-super",
    "name": "MSI Gaming Slim GeForce RTX 4070 Super",
    "brand": "MSI",
@@ -5067,6 +5667,18 @@ window.RATIO_CATALOG = {
    "score": 550
   },
   {
+   "id": "msi-radeon-vii-16g",
+   "name": "MSI Radeon VII 16G",
+   "brand": "MSI",
+   "vram": 16,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 3,
+   "connectors": "2x8pin",
+   "score": 500
+  },
+  {
    "id": "msi-shadow-2x-geforce-rtx-5060-ti-16gb",
    "name": "MSI Shadow 2X GeForce RTX 5060 Ti 16GB",
    "brand": "MSI",
@@ -5091,18 +5703,6 @@ window.RATIO_CATALOG = {
    "score": 560
   },
   {
-   "id": "msi-shadow-3x-geforce-rtx-4060-ti-16gb",
-   "name": "MSI Shadow 3X GeForce RTX 4060 Ti 16GB",
-   "brand": "MSI",
-   "vram": 16,
-   "tdp": 165,
-   "length": 270,
-   "slots": 2.5,
-   "fans": 3,
-   "connectors": "1x8pin",
-   "score": 625
-  },
-  {
    "id": "msi-shadow-3x-geforce-rtx-4060-ti-8gb",
    "name": "MSI Shadow 3X GeForce RTX 4060 Ti 8GB",
    "brand": "MSI",
@@ -5113,6 +5713,18 @@ window.RATIO_CATALOG = {
    "fans": 3,
    "connectors": "1x8pin",
    "score": 620
+  },
+  {
+   "id": "msi-shadow-3x-geforce-rtx-4060-ti-16gb",
+   "name": "MSI Shadow 3X GeForce RTX 4060 Ti 16GB",
+   "brand": "MSI",
+   "vram": 16,
+   "tdp": 165,
+   "length": 270,
+   "slots": 2.5,
+   "fans": 3,
+   "connectors": "1x8pin",
+   "score": 625
   },
   {
    "id": "msi-shadow-3x-geforce-rtx-5060-ti-8gb",
@@ -5235,6 +5847,18 @@ window.RATIO_CATALOG = {
    "score": 560
   },
   {
+   "id": "msi-ventus-2x-geforce-rtx-4060-ti-8gb",
+   "name": "MSI Ventus 2X GeForce RTX 4060 Ti 8GB",
+   "brand": "MSI",
+   "vram": 8,
+   "tdp": 160,
+   "length": 245,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x8pin",
+   "score": 620
+  },
+  {
    "id": "msi-ventus-2x-geforce-rtx-4060-ti-16gb",
    "name": "MSI Ventus 2X GeForce RTX 4060 Ti 16GB",
    "brand": "MSI",
@@ -5247,16 +5871,16 @@ window.RATIO_CATALOG = {
    "score": 625
   },
   {
-   "id": "msi-ventus-2x-geforce-rtx-4060-ti-8gb",
-   "name": "MSI Ventus 2X GeForce RTX 4060 Ti 8GB",
+   "id": "msi-ventus-2x-geforce-rtx-5050",
+   "name": "MSI Ventus 2X GeForce RTX 5050",
    "brand": "MSI",
    "vram": 8,
-   "tdp": 160,
-   "length": 245,
+   "tdp": 130,
+   "length": 197,
    "slots": 2,
    "fans": 2,
    "connectors": "1x8pin",
-   "score": 620
+   "score": 525
   },
   {
    "id": "msi-ventus-2x-geforce-rtx-5060-ti-8gb",
@@ -5305,6 +5929,78 @@ window.RATIO_CATALOG = {
    "fans": 3,
    "connectors": "1x8pin",
    "score": 470
+  },
+  {
+   "id": "nvidia-geforce-gtx-750-ti",
+   "name": "NVIDIA GeForce GTX 750 Ti",
+   "brand": "NVIDIA",
+   "vram": 2,
+   "tdp": 60,
+   "length": 145,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "none",
+   "score": 130
+  },
+  {
+   "id": "nvidia-geforce-gtx-950",
+   "name": "NVIDIA GeForce GTX 950",
+   "brand": "NVIDIA",
+   "vram": 2,
+   "tdp": 90,
+   "length": 203,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x6pin",
+   "score": 165
+  },
+  {
+   "id": "nvidia-geforce-gtx-960",
+   "name": "NVIDIA GeForce GTX 960",
+   "brand": "NVIDIA",
+   "vram": 2,
+   "tdp": 120,
+   "length": 240,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x6pin",
+   "score": 190
+  },
+  {
+   "id": "nvidia-geforce-gtx-970",
+   "name": "NVIDIA GeForce GTX 970",
+   "brand": "NVIDIA",
+   "vram": 4,
+   "tdp": 145,
+   "length": 265,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "2x6pin",
+   "score": 240
+  },
+  {
+   "id": "nvidia-geforce-gtx-980",
+   "name": "NVIDIA GeForce GTX 980",
+   "brand": "NVIDIA",
+   "vram": 4,
+   "tdp": 165,
+   "length": 279,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "2x6pin",
+   "score": 285
+  },
+  {
+   "id": "nvidia-geforce-gtx-980-ti",
+   "name": "NVIDIA GeForce GTX 980 Ti",
+   "brand": "NVIDIA",
+   "vram": 6,
+   "tdp": 250,
+   "length": 279,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "1x6pin+1x8pin",
+   "score": 350
   },
   {
    "id": "nvidia-geforce-gtx-1050",
@@ -5461,78 +6157,6 @@ window.RATIO_CATALOG = {
    "fans": 2,
    "connectors": "1x8pin",
    "score": 370
-  },
-  {
-   "id": "nvidia-geforce-gtx-750-ti",
-   "name": "NVIDIA GeForce GTX 750 Ti",
-   "brand": "NVIDIA",
-   "vram": 2,
-   "tdp": 60,
-   "length": 145,
-   "slots": 2,
-   "fans": 1,
-   "connectors": "none",
-   "score": 130
-  },
-  {
-   "id": "nvidia-geforce-gtx-950",
-   "name": "NVIDIA GeForce GTX 950",
-   "brand": "NVIDIA",
-   "vram": 2,
-   "tdp": 90,
-   "length": 203,
-   "slots": 2,
-   "fans": 2,
-   "connectors": "1x6pin",
-   "score": 165
-  },
-  {
-   "id": "nvidia-geforce-gtx-960",
-   "name": "NVIDIA GeForce GTX 960",
-   "brand": "NVIDIA",
-   "vram": 2,
-   "tdp": 120,
-   "length": 240,
-   "slots": 2,
-   "fans": 2,
-   "connectors": "1x6pin",
-   "score": 190
-  },
-  {
-   "id": "nvidia-geforce-gtx-970",
-   "name": "NVIDIA GeForce GTX 970",
-   "brand": "NVIDIA",
-   "vram": 4,
-   "tdp": 145,
-   "length": 265,
-   "slots": 2,
-   "fans": 2,
-   "connectors": "2x6pin",
-   "score": 240
-  },
-  {
-   "id": "nvidia-geforce-gtx-980",
-   "name": "NVIDIA GeForce GTX 980",
-   "brand": "NVIDIA",
-   "vram": 4,
-   "tdp": 165,
-   "length": 279,
-   "slots": 2,
-   "fans": 1,
-   "connectors": "2x6pin",
-   "score": 285
-  },
-  {
-   "id": "nvidia-geforce-gtx-980-ti",
-   "name": "NVIDIA GeForce GTX 980 Ti",
-   "brand": "NVIDIA",
-   "vram": 6,
-   "tdp": 250,
-   "length": 279,
-   "slots": 2,
-   "fans": 1,
-   "connectors": "1x6pin+1x8pin",
-   "score": 350
   },
   {
    "id": "nvidia-geforce-rtx-2060",
@@ -5727,18 +6351,6 @@ window.RATIO_CATALOG = {
    "score": 590
   },
   {
-   "id": "nvidia-geforce-rtx-4060-ti-16gb",
-   "name": "NVIDIA GeForce RTX 4060 Ti 16GB",
-   "brand": "NVIDIA",
-   "vram": 16,
-   "tdp": 165,
-   "length": 240,
-   "slots": 2,
-   "fans": 2,
-   "connectors": "1x8pin",
-   "score": 645
-  },
-  {
    "id": "nvidia-geforce-rtx-4060-ti-8gb",
    "name": "NVIDIA GeForce RTX 4060 Ti 8GB",
    "brand": "NVIDIA",
@@ -5749,6 +6361,18 @@ window.RATIO_CATALOG = {
    "fans": 2,
    "connectors": "1x8pin",
    "score": 640
+  },
+  {
+   "id": "nvidia-geforce-rtx-4060-ti-16gb",
+   "name": "NVIDIA GeForce RTX 4060 Ti 16GB",
+   "brand": "NVIDIA",
+   "vram": 16,
+   "tdp": 165,
+   "length": 240,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x8pin",
+   "score": 645
   },
   {
    "id": "nvidia-geforce-rtx-4070",
@@ -5905,6 +6529,186 @@ window.RATIO_CATALOG = {
    "fans": 2,
    "connectors": "12V-2x6",
    "score": 1000
+  },
+  {
+   "id": "nvidia-rtx-2000-ada-generation",
+   "name": "NVIDIA RTX 2000 Ada Generation",
+   "brand": "NVIDIA",
+   "vram": 16,
+   "tdp": 70,
+   "length": 168,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "none",
+   "score": 500
+  },
+  {
+   "id": "nvidia-rtx-4000-sff-ada-generation",
+   "name": "NVIDIA RTX 4000 SFF Ada Generation",
+   "brand": "NVIDIA",
+   "vram": 20,
+   "tdp": 70,
+   "length": 168,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "none",
+   "score": 560
+  },
+  {
+   "id": "nvidia-rtx-4500-ada-generation",
+   "name": "NVIDIA RTX 4500 Ada Generation",
+   "brand": "NVIDIA",
+   "vram": 24,
+   "tdp": 210,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12VHPWR",
+   "score": 760
+  },
+  {
+   "id": "nvidia-rtx-5000-ada-generation",
+   "name": "NVIDIA RTX 5000 Ada Generation",
+   "brand": "NVIDIA",
+   "vram": 32,
+   "tdp": 250,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12VHPWR",
+   "score": 860
+  },
+  {
+   "id": "nvidia-rtx-6000-ada-generation",
+   "name": "NVIDIA RTX 6000 Ada Generation",
+   "brand": "NVIDIA",
+   "vram": 48,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12VHPWR",
+   "score": 980
+  },
+  {
+   "id": "nvidia-rtx-a6000",
+   "name": "NVIDIA RTX A6000",
+   "brand": "NVIDIA",
+   "vram": 48,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "1x8pin EPS",
+   "score": 760
+  },
+  {
+   "id": "nvidia-rtx-pro-2000-blackwell",
+   "name": "NVIDIA RTX PRO 2000 Blackwell",
+   "brand": "NVIDIA",
+   "vram": 16,
+   "tdp": 70,
+   "length": 168,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "none",
+   "score": 650
+  },
+  {
+   "id": "nvidia-rtx-pro-4000-blackwell",
+   "name": "NVIDIA RTX PRO 4000 Blackwell",
+   "brand": "NVIDIA",
+   "vram": 24,
+   "tdp": 145,
+   "length": 241,
+   "slots": 1,
+   "fans": 1,
+   "connectors": "12V-2x6",
+   "score": 820
+  },
+  {
+   "id": "nvidia-rtx-pro-4000-blackwell-sff",
+   "name": "NVIDIA RTX PRO 4000 Blackwell SFF Edition",
+   "brand": "NVIDIA",
+   "vram": 24,
+   "tdp": 70,
+   "length": 168,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "none",
+   "score": 700
+  },
+  {
+   "id": "nvidia-rtx-pro-4500-blackwell",
+   "name": "NVIDIA RTX PRO 4500 Blackwell",
+   "brand": "NVIDIA",
+   "vram": 32,
+   "tdp": 200,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12V-2x6",
+   "score": 960
+  },
+  {
+   "id": "nvidia-rtx-pro-5000-blackwell-48gb",
+   "name": "NVIDIA RTX PRO 5000 Blackwell 48GB",
+   "brand": "NVIDIA",
+   "vram": 48,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12V-2x6",
+   "score": 1120
+  },
+  {
+   "id": "nvidia-rtx-pro-5000-blackwell-72gb",
+   "name": "NVIDIA RTX PRO 5000 Blackwell 72GB",
+   "brand": "NVIDIA",
+   "vram": 72,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12V-2x6",
+   "score": 1120
+  },
+  {
+   "id": "nvidia-rtx-pro-6000-blackwell-max-q",
+   "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+   "brand": "NVIDIA",
+   "vram": 96,
+   "tdp": 300,
+   "length": 267,
+   "slots": 2,
+   "fans": 1,
+   "connectors": "12V-2x6",
+   "score": 1280
+  },
+  {
+   "id": "nvidia-rtx-pro-6000-blackwell",
+   "name": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+   "brand": "NVIDIA",
+   "vram": 96,
+   "tdp": 600,
+   "length": 305,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "12V-2x6",
+   "score": 1450
+  },
+  {
+   "id": "nvidia-titan-rtx",
+   "name": "NVIDIA TITAN RTX",
+   "brand": "NVIDIA",
+   "vram": 24,
+   "tdp": 280,
+   "length": 267,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "2x8pin",
+   "score": 620
   },
   {
    "id": "palit-dual-geforce-rtx-3060",
@@ -6183,18 +6987,6 @@ window.RATIO_CATALOG = {
    "score": 660
   },
   {
-   "id": "pny-xlr8-gaming-geforce-rtx-4060-ti-16gb",
-   "name": "PNY XLR8 Gaming GeForce RTX 4060 Ti 16GB",
-   "brand": "PNY",
-   "vram": 16,
-   "tdp": 165,
-   "length": 280,
-   "slots": 2.5,
-   "fans": 3,
-   "connectors": "1x8pin",
-   "score": 625
-  },
-  {
    "id": "pny-xlr8-gaming-geforce-rtx-4060-ti-8gb",
    "name": "PNY XLR8 Gaming GeForce RTX 4060 Ti 8GB",
    "brand": "PNY",
@@ -6205,6 +6997,18 @@ window.RATIO_CATALOG = {
    "fans": 3,
    "connectors": "1x8pin",
    "score": 620
+  },
+  {
+   "id": "pny-xlr8-gaming-geforce-rtx-4060-ti-16gb",
+   "name": "PNY XLR8 Gaming GeForce RTX 4060 Ti 16GB",
+   "brand": "PNY",
+   "vram": 16,
+   "tdp": 165,
+   "length": 280,
+   "slots": 2.5,
+   "fans": 3,
+   "connectors": "1x8pin",
+   "score": 625
   },
   {
    "id": "pny-xlr8-gaming-geforce-rtx-4070",
@@ -6325,6 +7129,18 @@ window.RATIO_CATALOG = {
    "fans": 2,
    "connectors": "1x8pin",
    "score": 690
+  },
+  {
+   "id": "powercolor-reaper-radeon-rx-9070-gre",
+   "name": "PowerColor Reaper Radeon RX 9070 GRE",
+   "brand": "PowerColor",
+   "vram": 12,
+   "tdp": 220,
+   "length": 304,
+   "slots": 2,
+   "fans": 3,
+   "connectors": "2x8pin",
+   "score": 900
   },
   {
    "id": "powercolor-red-devil-radeon-rx-7700-xt",
@@ -6456,6 +7272,18 @@ window.RATIO_CATALOG = {
    "slots": 2,
    "fans": 2,
    "connectors": "1x8pin",
+   "score": 300
+  },
+  {
+   "id": "sapphire-pulse-radeon-rx-6500-xt-4gb",
+   "name": "Sapphire Pulse Radeon RX 6500 XT 4GB",
+   "brand": "Sapphire",
+   "vram": 4,
+   "tdp": 130,
+   "length": 194,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "1x6pin",
    "score": 300
   },
   {
@@ -6843,6 +7671,18 @@ window.RATIO_CATALOG = {
    "score": 520
   },
   {
+   "id": "zotac-twin-edge-geforce-rtx-3050-6gb",
+   "name": "Zotac Twin Edge GeForce RTX 3050 6GB",
+   "brand": "Zotac",
+   "vram": 6,
+   "tdp": 70,
+   "length": 162,
+   "slots": 2,
+   "fans": 2,
+   "connectors": "none",
+   "score": 390
+  },
+  {
    "id": "zotac-twin-edge-geforce-rtx-3060-ti",
    "name": "Zotac Twin Edge GeForce RTX 3060 Ti",
    "brand": "Zotac",
@@ -7122,12 +7962,56 @@ window.RATIO_CATALOG = {
    "pcie": 5
   },
   {
+   "id": "asrock-b850-pro-rs-wifi",
+   "name": "ASRock B850 Pro RS WiFi",
+   "brand": "ASRock",
+   "socket": "AM5",
+   "chipset": "B850",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "asrock-b850-steel-legend-wifi",
    "name": "ASRock B850 Steel Legend WiFi",
    "brand": "ASRock",
    "socket": "AM5",
    "chipset": "B850",
    "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asrock-b850m-pro-rs",
+   "name": "ASRock B850M Pro RS",
+   "brand": "ASRock",
+   "socket": "AM5",
+   "chipset": "B850",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asrock-b860-steel-legend-wifi",
+   "name": "ASRock B860 Steel Legend WiFi",
+   "brand": "ASRock",
+   "socket": "LGA1851",
+   "chipset": "B860",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asrock-b860m-pro-rs",
+   "name": "ASRock B860M Pro RS",
+   "brand": "ASRock",
+   "socket": "LGA1851",
+   "chipset": "B860",
+   "form": "mATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
    "pcie": 5
@@ -7188,6 +8072,45 @@ window.RATIO_CATALOG = {
    "pcie": 3
   },
   {
+   "id": "asrock-trx50-ws",
+   "name": "ASRock TRX50 WS",
+   "brand": "ASRock",
+   "socket": "sTR5",
+   "chipset": "TRX50",
+   "form": "E-ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 4
+  },
+  {
+   "id": "asrock-w790-ws",
+   "name": "ASRock W790 WS",
+   "brand": "ASRock",
+   "socket": "LGA4677",
+   "chipset": "W790",
+   "form": "E-ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 8,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 4
+  },
+  {
+   "id": "asrock-wrx90-ws-evo",
+   "name": "ASRock WRX90 WS EVO",
+   "brand": "ASRock",
+   "socket": "sTR5",
+   "chipset": "WRX90",
+   "form": "EEB",
+   "ramGen": "DDR5",
+   "ramSlots": 8,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 8
+  },
+  {
    "id": "asrock-x570-pro4",
    "name": "ASRock X570 Pro4",
    "brand": "ASRock",
@@ -7215,6 +8138,28 @@ window.RATIO_CATALOG = {
    "brand": "ASRock",
    "socket": "AM5",
    "chipset": "X670E",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asrock-x870-pro-rs-wifi",
+   "name": "ASRock X870 Pro RS WiFi",
+   "brand": "ASRock",
+   "socket": "AM5",
+   "chipset": "X870",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asrock-x870-riptide-wifi",
+   "name": "ASRock X870 Riptide WiFi",
+   "brand": "ASRock",
+   "socket": "AM5",
+   "chipset": "X870",
    "form": "ATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
@@ -7359,6 +8304,17 @@ window.RATIO_CATALOG = {
    "socket": "LGA1700",
    "chipset": "Z790",
    "form": "E-ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asrock-z890-steel-legend-wifi",
+   "name": "ASRock Z890 Steel Legend WiFi",
+   "brand": "ASRock",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "ATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
    "pcie": 5
@@ -7529,6 +8485,17 @@ window.RATIO_CATALOG = {
    "pcie": 5
   },
   {
+   "id": "asus-prime-b860m-a-wifi",
+   "name": "ASUS Prime B860M-A WiFi",
+   "brand": "ASUS",
+   "socket": "LGA1851",
+   "chipset": "B860",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "asus-prime-h310m-a",
    "name": "ASUS Prime H310M-A",
    "brand": "ASUS",
@@ -7559,6 +8526,17 @@ window.RATIO_CATALOG = {
    "form": "mATX",
    "ramGen": "DDR4",
    "ramSlots": 4,
+   "pcie": 4
+  },
+  {
+   "id": "asus-prime-h810m-a-wifi",
+   "name": "ASUS Prime H810M-A WiFi",
+   "brand": "ASUS",
+   "socket": "LGA1851",
+   "chipset": "H810",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 2,
    "pcie": 4
   },
   {
@@ -7670,6 +8648,82 @@ window.RATIO_CATALOG = {
    "ramGen": "DDR4",
    "ramSlots": 4,
    "pcie": 5
+  },
+  {
+   "id": "asus-prime-z890-p-wifi",
+   "name": "ASUS Prime Z890-P WiFi",
+   "brand": "ASUS",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asus-pro-ws-trx50-sage-wifi",
+   "name": "ASUS Pro WS TRX50-SAGE WIFI",
+   "brand": "ASUS",
+   "socket": "sTR5",
+   "chipset": "TRX50",
+   "form": "CEB",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 4
+  },
+  {
+   "id": "asus-pro-ws-w790-ace",
+   "name": "ASUS Pro WS W790-ACE",
+   "brand": "ASUS",
+   "socket": "LGA4677",
+   "chipset": "W790",
+   "form": "CEB",
+   "ramGen": "DDR5",
+   "ramSlots": 8,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 4
+  },
+  {
+   "id": "asus-pro-ws-w790e-sage-se",
+   "name": "ASUS Pro WS W790E-SAGE SE",
+   "brand": "ASUS",
+   "socket": "LGA4677",
+   "chipset": "W790",
+   "form": "EEB",
+   "ramGen": "DDR5",
+   "ramSlots": 8,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 8
+  },
+  {
+   "id": "asus-pro-ws-wrx80e-sage-se-wifi",
+   "name": "ASUS Pro WS WRX80E-SAGE SE WIFI",
+   "brand": "ASUS",
+   "socket": "sWRX8",
+   "chipset": "WRX80",
+   "form": "EEB",
+   "ramGen": "DDR4",
+   "ramSlots": 8,
+   "pcie": 4,
+   "ramKind": "RDIMM/UDIMM",
+   "ramChannels": 8
+  },
+  {
+   "id": "asus-pro-ws-wrx90e-sage-se",
+   "name": "ASUS Pro WS WRX90E-SAGE SE",
+   "brand": "ASUS",
+   "socket": "sTR5",
+   "chipset": "WRX90",
+   "form": "EEB",
+   "ramGen": "DDR5",
+   "ramSlots": 8,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 8
   },
   {
    "id": "asus-proart-b550-creator-wifi",
@@ -7848,6 +8902,18 @@ window.RATIO_CATALOG = {
    "pcie": 5
   },
   {
+   "id": "asus-rog-rampage-vi-extreme-omega",
+   "name": "ASUS ROG Rampage VI Extreme Omega",
+   "brand": "ASUS",
+   "socket": "LGA2066",
+   "chipset": "X299",
+   "form": "E-ATX",
+   "ramGen": "DDR4",
+   "ramSlots": 8,
+   "pcie": 3,
+   "ramChannels": 4
+  },
+  {
    "id": "asus-rog-strix-b450-f-gaming",
    "name": "ASUS ROG Strix B450-F Gaming",
    "brand": "ASUS",
@@ -8002,6 +9068,17 @@ window.RATIO_CATALOG = {
    "pcie": 4
   },
   {
+   "id": "asus-rog-strix-x870-f-gaming-wifi",
+   "name": "ASUS ROG Strix X870-F Gaming WiFi",
+   "brand": "ASUS",
+   "socket": "AM5",
+   "chipset": "X870",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "asus-rog-strix-x870e-e-gaming-wifi",
    "name": "ASUS ROG Strix X870E-E Gaming WiFi",
    "brand": "ASUS",
@@ -8109,6 +9186,17 @@ window.RATIO_CATALOG = {
    "form": "ITX",
    "ramGen": "DDR5",
    "ramSlots": 2,
+   "pcie": 5
+  },
+  {
+   "id": "asus-rog-strix-z890-e-gaming-wifi",
+   "name": "ASUS ROG Strix Z890-E Gaming WiFi",
+   "brand": "ASUS",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
    "pcie": 5
   },
   {
@@ -8283,6 +9371,17 @@ window.RATIO_CATALOG = {
    "socket": "AM5",
    "chipset": "B850",
    "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "asus-tuf-gaming-b860m-plus-wifi",
+   "name": "ASUS TUF Gaming B860M-Plus WiFi",
+   "brand": "ASUS",
+   "socket": "LGA1851",
+   "chipset": "B860",
+   "form": "mATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
    "pcie": 5
@@ -8706,12 +9805,78 @@ window.RATIO_CATALOG = {
    "pcie": 4
   },
   {
+   "id": "gigabyte-b850-aorus-elite-wifi7",
+   "name": "Gigabyte B850 AORUS ELITE WIFI7",
+   "brand": "Gigabyte",
+   "socket": "AM5",
+   "chipset": "B850",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "gigabyte-b850-gaming-x-ax",
    "name": "Gigabyte B850 Gaming X AX",
    "brand": "Gigabyte",
    "socket": "AM5",
    "chipset": "B850",
    "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-b850i-aorus-pro",
+   "name": "Gigabyte B850I AORUS PRO",
+   "brand": "Gigabyte",
+   "socket": "AM5",
+   "chipset": "B850",
+   "form": "ITX",
+   "ramGen": "DDR5",
+   "ramSlots": 2,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-b850m-aorus-elite",
+   "name": "Gigabyte B850M AORUS ELITE",
+   "brand": "Gigabyte",
+   "socket": "AM5",
+   "chipset": "B850",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-b850m-aorus-elite-wifi7-ice-p",
+   "name": "Gigabyte B850M AORUS ELITE WIFI7 ICE-P",
+   "brand": "Gigabyte",
+   "socket": "AM5",
+   "chipset": "B850",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-b860-aorus-elite-wifi7-ice",
+   "name": "Gigabyte B860 AORUS ELITE WIFI7 ICE",
+   "brand": "Gigabyte",
+   "socket": "LGA1851",
+   "chipset": "B860",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-b860m-gaming-x-wifi6e",
+   "name": "Gigabyte B860M GAMING X WIFI6E",
+   "brand": "Gigabyte",
+   "socket": "LGA1851",
+   "chipset": "B860",
+   "form": "mATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
    "pcie": 5
@@ -8739,17 +9904,6 @@ window.RATIO_CATALOG = {
    "pcie": 2
   },
   {
-   "id": "gigabyte-ga-z170x-gaming-3",
-   "name": "Gigabyte GA-Z170X-Gaming 3",
-   "brand": "Gigabyte",
-   "socket": "LGA1151",
-   "chipset": "Z170",
-   "form": "ATX",
-   "ramGen": "DDR4",
-   "ramSlots": 4,
-   "pcie": 3
-  },
-  {
    "id": "gigabyte-ga-z77x-ud3h",
    "name": "Gigabyte GA-Z77X-UD3H",
    "brand": "Gigabyte",
@@ -8757,6 +9911,17 @@ window.RATIO_CATALOG = {
    "chipset": "Z77",
    "form": "ATX",
    "ramGen": "DDR3",
+   "ramSlots": 4,
+   "pcie": 3
+  },
+  {
+   "id": "gigabyte-ga-z170x-gaming-3",
+   "name": "Gigabyte GA-Z170X-Gaming 3",
+   "brand": "Gigabyte",
+   "socket": "LGA1151",
+   "chipset": "Z170",
+   "form": "ATX",
+   "ramGen": "DDR4",
    "ramSlots": 4,
    "pcie": 3
   },
@@ -8827,6 +9992,66 @@ window.RATIO_CATALOG = {
    "pcie": 4
   },
   {
+   "id": "gigabyte-h810m-gaming-wifi6",
+   "name": "Gigabyte H810M GAMING WIFI6",
+   "brand": "Gigabyte",
+   "socket": "LGA1851",
+   "chipset": "H810",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 2,
+   "pcie": 4
+  },
+  {
+   "id": "gigabyte-h810m-gaming-wifi6-gen5",
+   "name": "Gigabyte H810M GAMING WIFI6 GEN5",
+   "brand": "Gigabyte",
+   "socket": "LGA1851",
+   "chipset": "H810",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 2,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-trx50-aero-d",
+   "name": "Gigabyte TRX50 AERO D",
+   "brand": "Gigabyte",
+   "socket": "sTR5",
+   "chipset": "TRX50",
+   "form": "E-ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 4
+  },
+  {
+   "id": "gigabyte-wrx90-ai-top",
+   "name": "Gigabyte WRX90 AI TOP",
+   "brand": "Gigabyte",
+   "socket": "sTR5",
+   "chipset": "WRX90",
+   "form": "EEB",
+   "ramGen": "DDR5",
+   "ramSlots": 8,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 8
+  },
+  {
+   "id": "gigabyte-x299-aorus-master",
+   "name": "Gigabyte X299 AORUS MASTER",
+   "brand": "Gigabyte",
+   "socket": "LGA2066",
+   "chipset": "X299",
+   "form": "E-ATX",
+   "ramGen": "DDR4",
+   "ramSlots": 8,
+   "pcie": 3,
+   "ramChannels": 4
+  },
+  {
    "id": "gigabyte-x570-aorus-elite",
    "name": "Gigabyte X570 Aorus Elite",
    "brand": "Gigabyte",
@@ -8888,6 +10113,28 @@ window.RATIO_CATALOG = {
    "socket": "AM5",
    "chipset": "X870E",
    "form": "E-ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-x870m-aorus-elite-wifi7",
+   "name": "Gigabyte X870M AORUS ELITE WIFI7",
+   "brand": "Gigabyte",
+   "socket": "AM5",
+   "chipset": "X870",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-x870m-aorus-elite-wifi7-ice",
+   "name": "Gigabyte X870M AORUS ELITE WIFI7 ICE",
+   "brand": "Gigabyte",
+   "socket": "AM5",
+   "chipset": "X870",
+   "form": "mATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
    "pcie": 5
@@ -9091,6 +10338,28 @@ window.RATIO_CATALOG = {
    "pcie": 5
   },
   {
+   "id": "gigabyte-z890-aorus-pro-ice",
+   "name": "Gigabyte Z890 AORUS PRO ICE",
+   "brand": "Gigabyte",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "gigabyte-z890m-aorus-elite-wifi7-ice",
+   "name": "Gigabyte Z890M AORUS ELITE WIFI7 ICE",
+   "brand": "Gigabyte",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "msi-970-gaming",
    "name": "MSI 970 Gaming",
    "brand": "MSI",
@@ -9144,6 +10413,18 @@ window.RATIO_CATALOG = {
    "ramGen": "DDR4",
    "ramSlots": 4,
    "pcie": 3
+  },
+  {
+   "id": "msi-creator-x299",
+   "name": "MSI Creator X299",
+   "brand": "MSI",
+   "socket": "LGA2066",
+   "chipset": "X299",
+   "form": "E-ATX",
+   "ramGen": "DDR4",
+   "ramSlots": 8,
+   "pcie": 3,
+   "ramChannels": 4
   },
   {
    "id": "msi-mag-b460-tomahawk",
@@ -9278,11 +10559,33 @@ window.RATIO_CATALOG = {
    "pcie": 5
   },
   {
+   "id": "msi-mag-b860-tomahawk-wifi",
+   "name": "MSI MAG B860 Tomahawk WiFi",
+   "brand": "MSI",
+   "socket": "LGA1851",
+   "chipset": "B860",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "msi-mag-x670e-tomahawk-wifi",
    "name": "MSI MAG X670E Tomahawk WiFi",
    "brand": "MSI",
    "socket": "AM5",
    "chipset": "X670E",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "msi-mag-x870-tomahawk-wifi",
+   "name": "MSI MAG X870 Tomahawk WiFi",
+   "brand": "MSI",
+   "socket": "AM5",
+   "chipset": "X870",
    "form": "ATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
@@ -9454,6 +10757,17 @@ window.RATIO_CATALOG = {
    "pcie": 5
   },
   {
+   "id": "msi-meg-z890-ace",
+   "name": "MSI MEG Z890 ACE",
+   "brand": "MSI",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "msi-mpg-b550-carbon-wifi",
    "name": "MSI MPG B550 Carbon WiFi",
    "brand": "MSI",
@@ -9496,6 +10810,17 @@ window.RATIO_CATALOG = {
    "ramGen": "DDR5",
    "ramSlots": 4,
    "pcie": 4
+  },
+  {
+   "id": "msi-mpg-b850-edge-ti-wifi",
+   "name": "MSI MPG B850 EDGE TI WIFI",
+   "brand": "MSI",
+   "socket": "AM5",
+   "chipset": "B850",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
   },
   {
    "id": "msi-mpg-b850-gaming-plus-wifi",
@@ -9608,6 +10933,17 @@ window.RATIO_CATALOG = {
    "pcie": 5
   },
   {
+   "id": "msi-mpg-z890-edge-ti-wifi",
+   "name": "MSI MPG Z890 EDGE TI WIFI",
+   "brand": "MSI",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5
+  },
+  {
    "id": "msi-mpg-z890-gaming-plus-wifi",
    "name": "MSI MPG Z890 Gaming Plus WiFi",
    "brand": "MSI",
@@ -9616,6 +10952,17 @@ window.RATIO_CATALOG = {
    "form": "ATX",
    "ramGen": "DDR5",
    "ramSlots": 4,
+   "pcie": 5
+  },
+  {
+   "id": "msi-mpg-z890i-edge-ti-wifi",
+   "name": "MSI MPG Z890I EDGE TI WIFI",
+   "brand": "MSI",
+   "socket": "LGA1851",
+   "chipset": "Z890",
+   "form": "ITX",
+   "ramGen": "DDR5",
+   "ramSlots": 2,
    "pcie": 5
   },
   {
@@ -9663,6 +11010,17 @@ window.RATIO_CATALOG = {
    "pcie": 4
   },
   {
+   "id": "msi-pro-h810m-b",
+   "name": "MSI PRO H810M-B",
+   "brand": "MSI",
+   "socket": "LGA1851",
+   "chipset": "H810",
+   "form": "mATX",
+   "ramGen": "DDR5",
+   "ramSlots": 2,
+   "pcie": 5
+  },
+  {
    "id": "msi-pro-h810m-e",
    "name": "MSI PRO H810M-E",
    "brand": "MSI",
@@ -9671,7 +11029,7 @@ window.RATIO_CATALOG = {
    "form": "mATX",
    "ramGen": "DDR5",
    "ramSlots": 2,
-   "pcie": 4
+   "pcie": 5
   },
   {
    "id": "msi-x470-gaming-plus",
@@ -9727,9 +11085,45 @@ window.RATIO_CATALOG = {
    "ramGen": "DDR4",
    "ramSlots": 4,
    "pcie": 4
+  },
+  {
+   "id": "supermicro-h13sra-tf",
+   "name": "Supermicro H13SRA-TF",
+   "brand": "Supermicro",
+   "socket": "sTR5",
+   "chipset": "TRX50",
+   "form": "ATX",
+   "ramGen": "DDR5",
+   "ramSlots": 4,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 4
+  },
+  {
+   "id": "supermicro-x13sra-tf",
+   "name": "Supermicro X13SRA-TF",
+   "brand": "Supermicro",
+   "socket": "LGA4677",
+   "chipset": "W790",
+   "form": "CEB",
+   "ramGen": "DDR5",
+   "ramSlots": 8,
+   "pcie": 5,
+   "ramKind": "RDIMM",
+   "ramChannels": 4
   }
  ],
  "ram": [
+  {
+   "id": "adata-xpg-gammix-d10-2x8gb-ddr4-3200-cl16",
+   "name": "ADATA XPG Gammix D10 2x8GB DDR4-3200 CL16",
+   "brand": "ADATA",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
+  },
   {
    "id": "adata-xpg-gammix-d10-2x16gb-ddr4-2666-cl16",
    "name": "ADATA XPG Gammix D10 2x16GB DDR4-2666 CL16",
@@ -9746,16 +11140,6 @@ window.RATIO_CATALOG = {
    "brand": "ADATA",
    "gen": "DDR4",
    "capacity": 32,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
-   "id": "adata-xpg-gammix-d10-2x8gb-ddr4-3200-cl16",
-   "name": "ADATA XPG Gammix D10 2x8GB DDR4-3200 CL16",
-   "brand": "ADATA",
-   "gen": "DDR4",
-   "capacity": 16,
    "sticks": 2,
    "speed": 3200,
    "cl": 16
@@ -9851,16 +11235,6 @@ window.RATIO_CATALOG = {
    "cl": 18
   },
   {
-   "id": "adata-xpg-spectrix-d50-2x16gb-ddr4-3200-cl16",
-   "name": "ADATA XPG Spectrix D50 2x16GB DDR4-3200 CL16",
-   "brand": "ADATA",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
    "id": "adata-xpg-spectrix-d50-2x8gb-ddr4-3600-cl18",
    "name": "ADATA XPG Spectrix D50 2x8GB DDR4-3600 CL18",
    "brand": "ADATA",
@@ -9871,24 +11245,14 @@ window.RATIO_CATALOG = {
    "cl": 18
   },
   {
-   "id": "corsair-dominator-platinum-2x16gb-ddr4-3600-cl18",
-   "name": "Corsair Dominator Platinum 2x16GB DDR4-3600 CL18",
-   "brand": "Corsair",
+   "id": "adata-xpg-spectrix-d50-2x16gb-ddr4-3200-cl16",
+   "name": "ADATA XPG Spectrix D50 2x16GB DDR4-3200 CL16",
+   "brand": "ADATA",
    "gen": "DDR4",
    "capacity": 32,
    "sticks": 2,
-   "speed": 3600,
-   "cl": 18
-  },
-  {
-   "id": "corsair-dominator-platinum-2x16gb-ddr4-4000-cl19",
-   "name": "Corsair Dominator Platinum 2x16GB DDR4-4000 CL19",
-   "brand": "Corsair",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 4000,
-   "cl": 19
+   "speed": 3200,
+   "cl": 16
   },
   {
    "id": "corsair-dominator-platinum-2x8gb-ddr4-3000-cl15",
@@ -9909,6 +11273,26 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 3200,
    "cl": 16
+  },
+  {
+   "id": "corsair-dominator-platinum-2x16gb-ddr4-3600-cl18",
+   "name": "Corsair Dominator Platinum 2x16GB DDR4-3600 CL18",
+   "brand": "Corsair",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 18
+  },
+  {
+   "id": "corsair-dominator-platinum-2x16gb-ddr4-4000-cl19",
+   "name": "Corsair Dominator Platinum 2x16GB DDR4-4000 CL19",
+   "brand": "Corsair",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 4000,
+   "cl": 19
   },
   {
    "id": "corsair-dominator-platinum-rgb-2x16gb-ddr5-6000-cl30",
@@ -9981,6 +11365,26 @@ window.RATIO_CATALOG = {
    "cl": 30
   },
   {
+   "id": "corsair-vengeance-2x8gb-ddr5-5200-cl40",
+   "name": "Corsair Vengeance 2x8GB DDR5-5200 CL40",
+   "brand": "Corsair",
+   "gen": "DDR5",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 5200,
+   "cl": 40
+  },
+  {
+   "id": "corsair-vengeance-2x8gb-ddr5-6400-cl32",
+   "name": "Corsair Vengeance 2x8GB DDR5-6400 CL32",
+   "brand": "Corsair",
+   "gen": "DDR5",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 6400,
+   "cl": 32
+  },
+  {
    "id": "corsair-vengeance-2x16gb-ddr5-5200-cl40",
    "name": "Corsair Vengeance 2x16GB DDR5-5200 CL40",
    "brand": "Corsair",
@@ -10011,34 +11415,24 @@ window.RATIO_CATALOG = {
    "cl": 30
   },
   {
-   "id": "corsair-vengeance-2x8gb-ddr5-5200-cl40",
-   "name": "Corsair Vengeance 2x8GB DDR5-5200 CL40",
+   "id": "corsair-vengeance-2x64gb-ddr5-6000-cl40",
+   "name": "Corsair Vengeance 2x64GB DDR5-6000 CL40",
    "brand": "Corsair",
    "gen": "DDR5",
-   "capacity": 16,
+   "capacity": 128,
    "sticks": 2,
-   "speed": 5200,
+   "speed": 6000,
    "cl": 40
   },
   {
-   "id": "corsair-vengeance-2x8gb-ddr5-6400-cl32",
-   "name": "Corsair Vengeance 2x8GB DDR5-6400 CL32",
+   "id": "corsair-vengeance-2x64gb-ddr5-6400-cl42",
+   "name": "Corsair Vengeance 2x64GB DDR5-6400 CL42",
    "brand": "Corsair",
    "gen": "DDR5",
-   "capacity": 16,
+   "capacity": 128,
    "sticks": 2,
    "speed": 6400,
-   "cl": 32
-  },
-  {
-   "id": "corsair-vengeance-lpx-2x16gb-ddr4-3600-cl18",
-   "name": "Corsair Vengeance LPX 2x16GB DDR4-3600 CL18",
-   "brand": "Corsair",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3600,
-   "cl": 18
+   "cl": 42
   },
   {
    "id": "corsair-vengeance-lpx-2x4gb-ddr4-2400-cl14",
@@ -10106,6 +11500,16 @@ window.RATIO_CATALOG = {
    "brand": "Corsair",
    "gen": "DDR4",
    "capacity": 16,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 18
+  },
+  {
+   "id": "corsair-vengeance-lpx-2x16gb-ddr4-3600-cl18",
+   "name": "Corsair Vengeance LPX 2x16GB DDR4-3600 CL18",
+   "brand": "Corsair",
+   "gen": "DDR4",
+   "capacity": 32,
    "sticks": 2,
    "speed": 3600,
    "cl": 18
@@ -10181,14 +11585,24 @@ window.RATIO_CATALOG = {
    "cl": 32
   },
   {
-   "id": "corsair-vengeance-rgb-pro-2x16gb-ddr4-3200-cl16",
-   "name": "Corsair Vengeance RGB Pro 2x16GB DDR4-3200 CL16",
+   "id": "corsair-vengeance-rgb-2x64gb-ddr5-6000-cl40",
+   "name": "Corsair Vengeance RGB 2x64GB DDR5-6000 CL40",
    "brand": "Corsair",
-   "gen": "DDR4",
-   "capacity": 32,
+   "gen": "DDR5",
+   "capacity": 128,
    "sticks": 2,
-   "speed": 3200,
-   "cl": 16
+   "speed": 6000,
+   "cl": 40
+  },
+  {
+   "id": "corsair-vengeance-rgb-2x64gb-ddr5-6400-cl42",
+   "name": "Corsair Vengeance RGB 2x64GB DDR5-6400 CL42",
+   "brand": "Corsair",
+   "gen": "DDR5",
+   "capacity": 128,
+   "sticks": 2,
+   "speed": 6400,
+   "cl": 42
   },
   {
    "id": "corsair-vengeance-rgb-pro-2x8gb-ddr4-3600-cl18",
@@ -10199,6 +11613,16 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 3600,
    "cl": 18
+  },
+  {
+   "id": "corsair-vengeance-rgb-pro-2x16gb-ddr4-3200-cl16",
+   "name": "Corsair Vengeance RGB Pro 2x16GB DDR4-3200 CL16",
+   "brand": "Corsair",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
   },
   {
    "id": "corsair-vengeance-rgb-pro-4x8gb-ddr4-2666-cl16",
@@ -10241,6 +11665,17 @@ window.RATIO_CATALOG = {
    "cl": 16
   },
   {
+   "id": "corsair-ws-ecc-rdimm-8x32gb-ddr5-5600-cl40",
+   "name": "Corsair WS ECC RDIMM 8x32GB DDR5-5600 CL40",
+   "brand": "Corsair",
+   "gen": "DDR5",
+   "capacity": 256,
+   "sticks": 8,
+   "speed": 5600,
+   "cl": 40,
+   "ramKind": "RDIMM"
+  },
+  {
    "id": "corsair-xms2-2x2gb-ddr2-800-cl5",
    "name": "Corsair XMS2 2x2GB DDR2-800 CL5",
    "brand": "Corsair",
@@ -10281,26 +11716,6 @@ window.RATIO_CATALOG = {
    "cl": 17
   },
   {
-   "id": "crucial-ballistix-2x16gb-ddr4-3600-cl16",
-   "name": "Crucial Ballistix 2x16GB DDR4-3600 CL16",
-   "brand": "Crucial",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3600,
-   "cl": 16
-  },
-  {
-   "id": "crucial-ballistix-2x32gb-ddr4-3200-cl16",
-   "name": "Crucial Ballistix 2x32GB DDR4-3200 CL16",
-   "brand": "Crucial",
-   "gen": "DDR4",
-   "capacity": 64,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
    "id": "crucial-ballistix-2x8gb-ddr4-2666-cl16",
    "name": "Crucial Ballistix 2x8GB DDR4-2666 CL16",
    "brand": "Crucial",
@@ -10331,6 +11746,26 @@ window.RATIO_CATALOG = {
    "cl": 16
   },
   {
+   "id": "crucial-ballistix-2x16gb-ddr4-3600-cl16",
+   "name": "Crucial Ballistix 2x16GB DDR4-3600 CL16",
+   "brand": "Crucial",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 16
+  },
+  {
+   "id": "crucial-ballistix-2x32gb-ddr4-3200-cl16",
+   "name": "Crucial Ballistix 2x32GB DDR4-3200 CL16",
+   "brand": "Crucial",
+   "gen": "DDR4",
+   "capacity": 64,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
+  },
+  {
    "id": "crucial-ballistix-rgb-2x8gb-ddr4-3200-cl16",
    "name": "Crucial Ballistix RGB 2x8GB DDR4-3200 CL16",
    "brand": "Crucial",
@@ -10339,6 +11774,26 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 3200,
    "cl": 16
+  },
+  {
+   "id": "crucial-pro-2x8gb-ddr5-4800-cl40",
+   "name": "Crucial Pro 2x8GB DDR5-4800 CL40",
+   "brand": "Crucial",
+   "gen": "DDR5",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 4800,
+   "cl": 40
+  },
+  {
+   "id": "crucial-pro-2x8gb-ddr5-5200-cl40",
+   "name": "Crucial Pro 2x8GB DDR5-5200 CL40",
+   "brand": "Crucial",
+   "gen": "DDR5",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 5200,
+   "cl": 40
   },
   {
    "id": "crucial-pro-2x16gb-ddr5-5600-cl46",
@@ -10361,24 +11816,14 @@ window.RATIO_CATALOG = {
    "cl": 46
   },
   {
-   "id": "crucial-pro-2x8gb-ddr5-4800-cl40",
-   "name": "Crucial Pro 2x8GB DDR5-4800 CL40",
+   "id": "crucial-pro-2x64gb-ddr5-5600-cl46",
+   "name": "Crucial Pro 2x64GB DDR5-5600 CL46",
    "brand": "Crucial",
    "gen": "DDR5",
-   "capacity": 16,
+   "capacity": 128,
    "sticks": 2,
-   "speed": 4800,
-   "cl": 40
-  },
-  {
-   "id": "crucial-pro-2x8gb-ddr5-5200-cl40",
-   "name": "Crucial Pro 2x8GB DDR5-5200 CL40",
-   "brand": "Crucial",
-   "gen": "DDR5",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 5200,
-   "cl": 40
+   "speed": 5600,
+   "cl": 46
   },
   {
    "id": "crucial-pro-overclocking-2x16gb-ddr5-6000-cl36",
@@ -10461,6 +11906,26 @@ window.RATIO_CATALOG = {
    "cl": 32
   },
   {
+   "id": "g-skill-flare-x5-2x64gb-ddr5-6000-cl34",
+   "name": "G.Skill Flare X5 2x64GB DDR5-6000 CL34",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 128,
+   "sticks": 2,
+   "speed": 6000,
+   "cl": 34
+  },
+  {
+   "id": "g-skill-flare-x5-4x64gb-ddr5-6000-cl36",
+   "name": "G.Skill Flare X5 4x64GB DDR5-6000 CL36",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 256,
+   "sticks": 4,
+   "speed": 6000,
+   "cl": 36
+  },
+  {
    "id": "g-skill-ripjaws-2x4gb-ddr3-1600-cl9",
    "name": "G.Skill Ripjaws 2x4GB DDR3-1600 CL9",
    "brand": "G.Skill",
@@ -10499,6 +11964,26 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 5600,
    "cl": 36
+  },
+  {
+   "id": "g-skill-ripjaws-v-2x8gb-ddr4-3200-cl16",
+   "name": "G.Skill Ripjaws V 2x8GB DDR4-3200 CL16",
+   "brand": "G.Skill",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
+  },
+  {
+   "id": "g-skill-ripjaws-v-2x8gb-ddr4-4000-cl18",
+   "name": "G.Skill Ripjaws V 2x8GB DDR4-4000 CL18",
+   "brand": "G.Skill",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 4000,
+   "cl": 18
   },
   {
    "id": "g-skill-ripjaws-v-2x16gb-ddr4-3000-cl15",
@@ -10541,26 +12026,6 @@ window.RATIO_CATALOG = {
    "cl": 16
   },
   {
-   "id": "g-skill-ripjaws-v-2x8gb-ddr4-3200-cl16",
-   "name": "G.Skill Ripjaws V 2x8GB DDR4-3200 CL16",
-   "brand": "G.Skill",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
-   "id": "g-skill-ripjaws-v-2x8gb-ddr4-4000-cl18",
-   "name": "G.Skill Ripjaws V 2x8GB DDR4-4000 CL18",
-   "brand": "G.Skill",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 4000,
-   "cl": 18
-  },
-  {
    "id": "g-skill-sniper-2x8gb-ddr3-1866-cl10",
    "name": "G.Skill Sniper 2x8GB DDR3-1866 CL10",
    "brand": "G.Skill",
@@ -10569,16 +12034,6 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 1866,
    "cl": 10
-  },
-  {
-   "id": "g-skill-trident-z-neo-2x16gb-ddr4-3600-cl16",
-   "name": "G.Skill Trident Z Neo 2x16GB DDR4-3600 CL16",
-   "brand": "G.Skill",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3600,
-   "cl": 16
   },
   {
    "id": "g-skill-trident-z-neo-2x8gb-ddr4-3200-cl14",
@@ -10611,8 +12066,8 @@ window.RATIO_CATALOG = {
    "cl": 16
   },
   {
-   "id": "g-skill-trident-z-rgb-2x16gb-ddr4-3600-cl16",
-   "name": "G.Skill Trident Z RGB 2x16GB DDR4-3600 CL16",
+   "id": "g-skill-trident-z-neo-2x16gb-ddr4-3600-cl16",
+   "name": "G.Skill Trident Z Neo 2x16GB DDR4-3600 CL16",
    "brand": "G.Skill",
    "gen": "DDR4",
    "capacity": 32,
@@ -10651,6 +12106,16 @@ window.RATIO_CATALOG = {
    "cl": 16
   },
   {
+   "id": "g-skill-trident-z-rgb-2x16gb-ddr4-3600-cl16",
+   "name": "G.Skill Trident Z RGB 2x16GB DDR4-3600 CL16",
+   "brand": "G.Skill",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 16
+  },
+  {
    "id": "g-skill-trident-z5-neo-rgb-2x16gb-ddr5-6000-cl30",
    "name": "G.Skill Trident Z5 Neo RGB 2x16GB DDR5-6000 CL30",
    "brand": "G.Skill",
@@ -10669,6 +12134,26 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 6000,
    "cl": 30
+  },
+  {
+   "id": "g-skill-trident-z5-neo-rgb-2x64gb-ddr5-6000-cl34",
+   "name": "G.Skill Trident Z5 Neo RGB 2x64GB DDR5-6000 CL34",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 128,
+   "sticks": 2,
+   "speed": 6000,
+   "cl": 34
+  },
+  {
+   "id": "g-skill-trident-z5-neo-rgb-4x64gb-ddr5-6000-cl36",
+   "name": "G.Skill Trident Z5 Neo RGB 4x64GB DDR5-6000 CL36",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 256,
+   "sticks": 4,
+   "speed": 6000,
+   "cl": 36
   },
   {
    "id": "g-skill-trident-z5-rgb-2x16gb-ddr5-6000-cl30",
@@ -10731,6 +12216,49 @@ window.RATIO_CATALOG = {
    "cl": 36
   },
   {
+   "id": "g-skill-trident-z5-rgb-2x64gb-ddr5-6000-cl34",
+   "name": "G.Skill Trident Z5 RGB 2x64GB DDR5-6000 CL34",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 128,
+   "sticks": 2,
+   "speed": 6000,
+   "cl": 34
+  },
+  {
+   "id": "g-skill-zeta-r5-neo-rdimm-4x32gb-ddr5-6400-cl32",
+   "name": "G.Skill Zeta R5 Neo RDIMM 4x32GB DDR5-6400 CL32",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 128,
+   "sticks": 4,
+   "speed": 6400,
+   "cl": 32,
+   "ramKind": "RDIMM"
+  },
+  {
+   "id": "g-skill-zeta-r5-neo-rdimm-4x48gb-ddr5-6400-cl32",
+   "name": "G.Skill Zeta R5 Neo RDIMM 4x48GB DDR5-6400 CL32",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 192,
+   "sticks": 4,
+   "speed": 6400,
+   "cl": 32,
+   "ramKind": "RDIMM"
+  },
+  {
+   "id": "g-skill-zeta-r5-neo-rdimm-8x48gb-ddr5-6400-cl32",
+   "name": "G.Skill Zeta R5 Neo RDIMM 8x48GB DDR5-6400 CL32",
+   "brand": "G.Skill",
+   "gen": "DDR5",
+   "capacity": 384,
+   "sticks": 8,
+   "speed": 6400,
+   "cl": 32,
+   "ramKind": "RDIMM"
+  },
+  {
    "id": "geil-orion-rgb-2x8gb-ddr4-3600-cl18",
    "name": "GeIL Orion RGB 2x8GB DDR4-3600 CL18",
    "brand": "GeIL",
@@ -10759,6 +12287,46 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 5600,
    "cl": 36
+  },
+  {
+   "id": "kingston-fury-beast-2x8gb-ddr4-2666-cl16",
+   "name": "Kingston Fury Beast 2x8GB DDR4-2666 CL16",
+   "brand": "Kingston",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 2666,
+   "cl": 16
+  },
+  {
+   "id": "kingston-fury-beast-2x8gb-ddr4-3200-cl16",
+   "name": "Kingston Fury Beast 2x8GB DDR4-3200 CL16",
+   "brand": "Kingston",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
+  },
+  {
+   "id": "kingston-fury-beast-2x8gb-ddr4-3733-cl19",
+   "name": "Kingston Fury Beast 2x8GB DDR4-3733 CL19",
+   "brand": "Kingston",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 3733,
+   "cl": 19
+  },
+  {
+   "id": "kingston-fury-beast-2x8gb-ddr5-6000-cl30",
+   "name": "Kingston Fury Beast 2x8GB DDR5-6000 CL30",
+   "brand": "Kingston",
+   "gen": "DDR5",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 6000,
+   "cl": 30
   },
   {
    "id": "kingston-fury-beast-2x16gb-ddr4-3200-cl16",
@@ -10811,46 +12379,6 @@ window.RATIO_CATALOG = {
    "cl": 40
   },
   {
-   "id": "kingston-fury-beast-2x8gb-ddr4-2666-cl16",
-   "name": "Kingston Fury Beast 2x8GB DDR4-2666 CL16",
-   "brand": "Kingston",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 2666,
-   "cl": 16
-  },
-  {
-   "id": "kingston-fury-beast-2x8gb-ddr4-3200-cl16",
-   "name": "Kingston Fury Beast 2x8GB DDR4-3200 CL16",
-   "brand": "Kingston",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
-   "id": "kingston-fury-beast-2x8gb-ddr4-3733-cl19",
-   "name": "Kingston Fury Beast 2x8GB DDR4-3733 CL19",
-   "brand": "Kingston",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 3733,
-   "cl": 19
-  },
-  {
-   "id": "kingston-fury-beast-2x8gb-ddr5-6000-cl30",
-   "name": "Kingston Fury Beast 2x8GB DDR5-6000 CL30",
-   "brand": "Kingston",
-   "gen": "DDR5",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 6000,
-   "cl": 30
-  },
-  {
    "id": "kingston-fury-beast-rgb-2x16gb-ddr4-3200-cl16",
    "name": "Kingston Fury Beast RGB 2x16GB DDR4-3200 CL16",
    "brand": "Kingston",
@@ -10891,16 +12419,6 @@ window.RATIO_CATALOG = {
    "cl": 30
   },
   {
-   "id": "kingston-fury-renegade-2x16gb-ddr4-3200-cl16",
-   "name": "Kingston Fury Renegade 2x16GB DDR4-3200 CL16",
-   "brand": "Kingston",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
    "id": "kingston-fury-renegade-2x8gb-ddr4-4000-cl19",
    "name": "Kingston Fury Renegade 2x8GB DDR4-4000 CL19",
    "brand": "Kingston",
@@ -10919,6 +12437,38 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 4600,
    "cl": 19
+  },
+  {
+   "id": "kingston-fury-renegade-2x16gb-ddr4-3200-cl16",
+   "name": "Kingston Fury Renegade 2x16GB DDR4-3200 CL16",
+   "brand": "Kingston",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
+  },
+  {
+   "id": "kingston-fury-renegade-pro-rdimm-8x32gb-ddr5-6000-cl32",
+   "name": "Kingston FURY Renegade Pro RDIMM 8x32GB DDR5-6000 CL32",
+   "brand": "Kingston",
+   "gen": "DDR5",
+   "capacity": 256,
+   "sticks": 8,
+   "speed": 6000,
+   "cl": 32,
+   "ramKind": "RDIMM"
+  },
+  {
+   "id": "kingston-fury-renegade-pro-rdimm-8x32gb-ddr5-6400-cl32",
+   "name": "Kingston FURY Renegade Pro RDIMM 8x32GB DDR5-6400 CL32",
+   "brand": "Kingston",
+   "gen": "DDR5",
+   "capacity": 256,
+   "sticks": 8,
+   "speed": 6400,
+   "cl": 32,
+   "ramKind": "RDIMM"
   },
   {
    "id": "kingston-fury-renegade-rgb-2x16gb-ddr4-3600-cl16",
@@ -10959,16 +12509,6 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 7200,
    "cl": 38
-  },
-  {
-   "id": "kingston-hyperx-fury-2x16gb-ddr4-2133-cl14",
-   "name": "Kingston HyperX Fury 2x16GB DDR4-2133 CL14",
-   "brand": "Kingston",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 2133,
-   "cl": 14
   },
   {
    "id": "kingston-hyperx-fury-2x4gb-ddr3-1333-cl9",
@@ -11031,6 +12571,16 @@ window.RATIO_CATALOG = {
    "cl": 16
   },
   {
+   "id": "kingston-hyperx-fury-2x16gb-ddr4-2133-cl14",
+   "name": "Kingston HyperX Fury 2x16GB DDR4-2133 CL14",
+   "brand": "Kingston",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 2133,
+   "cl": 14
+  },
+  {
    "id": "klevv-bolt-x-2x16gb-ddr4-3200-cl16",
    "name": "KLEVV Bolt X 2x16GB DDR4-3200 CL16",
    "brand": "KLEVV",
@@ -11081,21 +12631,21 @@ window.RATIO_CATALOG = {
    "cl": 30
   },
   {
-   "id": "lexar-thor-2x16gb-ddr4-3600-cl18",
-   "name": "Lexar Thor 2x16GB DDR4-3600 CL18",
-   "brand": "Lexar",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3600,
-   "cl": 18
-  },
-  {
    "id": "lexar-thor-2x8gb-ddr4-3600-cl18",
    "name": "Lexar Thor 2x8GB DDR4-3600 CL18",
    "brand": "Lexar",
    "gen": "DDR4",
    "capacity": 16,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 18
+  },
+  {
+   "id": "lexar-thor-2x16gb-ddr4-3600-cl18",
+   "name": "Lexar Thor 2x16GB DDR4-3600 CL18",
+   "brand": "Lexar",
+   "gen": "DDR4",
+   "capacity": 32,
    "sticks": 2,
    "speed": 3600,
    "cl": 18
@@ -11151,16 +12701,6 @@ window.RATIO_CATALOG = {
    "cl": 30
   },
   {
-   "id": "patriot-viper-elite-ii-2x16gb-ddr4-4000-cl20",
-   "name": "Patriot Viper Elite II 2x16GB DDR4-4000 CL20",
-   "brand": "Patriot",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 4000,
-   "cl": 20
-  },
-  {
    "id": "patriot-viper-elite-ii-2x8gb-ddr4-3200-cl16",
    "name": "Patriot Viper Elite II 2x8GB DDR4-3200 CL16",
    "brand": "Patriot",
@@ -11179,6 +12719,26 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 4000,
    "cl": 20
+  },
+  {
+   "id": "patriot-viper-elite-ii-2x16gb-ddr4-4000-cl20",
+   "name": "Patriot Viper Elite II 2x16GB DDR4-4000 CL20",
+   "brand": "Patriot",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 4000,
+   "cl": 20
+  },
+  {
+   "id": "patriot-viper-steel-2x8gb-ddr4-3600-cl17",
+   "name": "Patriot Viper Steel 2x8GB DDR4-3600 CL17",
+   "brand": "Patriot",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 17
   },
   {
    "id": "patriot-viper-steel-2x16gb-ddr4-3000-cl16",
@@ -11209,16 +12769,6 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 4133,
    "cl": 19
-  },
-  {
-   "id": "patriot-viper-steel-2x8gb-ddr4-3600-cl17",
-   "name": "Patriot Viper Steel 2x8GB DDR4-3600 CL17",
-   "brand": "Patriot",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 3600,
-   "cl": 17
   },
   {
    "id": "patriot-viper-venom-2x16gb-ddr5-5600-cl36",
@@ -11321,16 +12871,6 @@ window.RATIO_CATALOG = {
    "cl": 32
   },
   {
-   "id": "silicon-power-xpower-turbine-2x16gb-ddr4-3600-cl18",
-   "name": "Silicon Power XPOWER Turbine 2x16GB DDR4-3600 CL18",
-   "brand": "Silicon Power",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3600,
-   "cl": 18
-  },
-  {
    "id": "silicon-power-xpower-turbine-2x8gb-ddr4-3200-cl16",
    "name": "Silicon Power XPOWER Turbine 2x8GB DDR4-3200 CL16",
    "brand": "Silicon Power",
@@ -11339,6 +12879,16 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 3200,
    "cl": 16
+  },
+  {
+   "id": "silicon-power-xpower-turbine-2x16gb-ddr4-3600-cl18",
+   "name": "Silicon Power XPOWER Turbine 2x16GB DDR4-3600 CL18",
+   "brand": "Silicon Power",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 18
   },
   {
    "id": "silicon-power-xpower-zenith-rgb-2x32gb-ddr5-6000-cl30",
@@ -11391,6 +12941,46 @@ window.RATIO_CATALOG = {
    "cl": 36
   },
   {
+   "id": "teamgroup-t-create-expert-2x64gb-ddr5-6400-cl36",
+   "name": "TeamGroup T-Create Expert 2x64GB DDR5-6400 CL36",
+   "brand": "TeamGroup",
+   "gen": "DDR5",
+   "capacity": 128,
+   "sticks": 2,
+   "speed": 6400,
+   "cl": 36
+  },
+  {
+   "id": "teamgroup-t-create-expert-2x64gb-ddr5-6400-cl42",
+   "name": "TeamGroup T-Create Expert 2x64GB DDR5-6400 CL42",
+   "brand": "TeamGroup",
+   "gen": "DDR5",
+   "capacity": 128,
+   "sticks": 2,
+   "speed": 6400,
+   "cl": 42
+  },
+  {
+   "id": "teamgroup-t-force-delta-rgb-2x8gb-ddr4-3200-cl16",
+   "name": "TeamGroup T-Force Delta RGB 2x8GB DDR4-3200 CL16",
+   "brand": "TeamGroup",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
+  },
+  {
+   "id": "teamgroup-t-force-delta-rgb-2x8gb-ddr4-3600-cl18",
+   "name": "TeamGroup T-Force Delta RGB 2x8GB DDR4-3600 CL18",
+   "brand": "TeamGroup",
+   "gen": "DDR4",
+   "capacity": 16,
+   "sticks": 2,
+   "speed": 3600,
+   "cl": 18
+  },
+  {
    "id": "teamgroup-t-force-delta-rgb-2x16gb-ddr5-5600-cl36",
    "name": "TeamGroup T-Force Delta RGB 2x16GB DDR5-5600 CL36",
    "brand": "TeamGroup",
@@ -11421,26 +13011,6 @@ window.RATIO_CATALOG = {
    "cl": 32
   },
   {
-   "id": "teamgroup-t-force-delta-rgb-2x8gb-ddr4-3200-cl16",
-   "name": "TeamGroup T-Force Delta RGB 2x8GB DDR4-3200 CL16",
-   "brand": "TeamGroup",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
-   "id": "teamgroup-t-force-delta-rgb-2x8gb-ddr4-3600-cl18",
-   "name": "TeamGroup T-Force Delta RGB 2x8GB DDR4-3600 CL18",
-   "brand": "TeamGroup",
-   "gen": "DDR4",
-   "capacity": 16,
-   "sticks": 2,
-   "speed": 3600,
-   "cl": 18
-  },
-  {
    "id": "teamgroup-t-force-vulcan-2x32gb-ddr5-5200-cl40",
    "name": "TeamGroup T-Force Vulcan 2x32GB DDR5-5200 CL40",
    "brand": "TeamGroup",
@@ -11461,16 +13031,6 @@ window.RATIO_CATALOG = {
    "cl": 30
   },
   {
-   "id": "teamgroup-t-force-vulcan-z-2x16gb-ddr4-3200-cl16",
-   "name": "TeamGroup T-Force Vulcan Z 2x16GB DDR4-3200 CL16",
-   "brand": "TeamGroup",
-   "gen": "DDR4",
-   "capacity": 32,
-   "sticks": 2,
-   "speed": 3200,
-   "cl": 16
-  },
-  {
    "id": "teamgroup-t-force-vulcan-z-2x8gb-ddr4-3000-cl16",
    "name": "TeamGroup T-Force Vulcan Z 2x8GB DDR4-3000 CL16",
    "brand": "TeamGroup",
@@ -11489,17 +13049,52 @@ window.RATIO_CATALOG = {
    "sticks": 2,
    "speed": 3600,
    "cl": 18
+  },
+  {
+   "id": "teamgroup-t-force-vulcan-z-2x16gb-ddr4-3200-cl16",
+   "name": "TeamGroup T-Force Vulcan Z 2x16GB DDR4-3200 CL16",
+   "brand": "TeamGroup",
+   "gen": "DDR4",
+   "capacity": 32,
+   "sticks": 2,
+   "speed": 3200,
+   "cl": 16
+  },
+  {
+   "id": "v-color-oc-r-dimm-8x24gb-ddr5-6400-cl32",
+   "name": "V-Color OC R-DIMM 8x24GB DDR5-6400 CL32",
+   "brand": "V-Color",
+   "gen": "DDR5",
+   "capacity": 192,
+   "sticks": 8,
+   "speed": 6400,
+   "cl": 32,
+   "ramKind": "RDIMM"
+  },
+  {
+   "id": "v-color-oc-r-dimm-8x32gb-ddr5-5600-cl36",
+   "name": "V-Color OC R-DIMM 8x32GB DDR5-5600 CL36",
+   "brand": "V-Color",
+   "gen": "DDR5",
+   "capacity": 256,
+   "sticks": 8,
+   "speed": 5600,
+   "cl": 36,
+   "ramKind": "RDIMM"
+  },
+  {
+   "id": "v-color-oc-r-dimm-8x32gb-ddr5-6400-cl32",
+   "name": "V-Color OC R-DIMM 8x32GB DDR5-6400 CL32",
+   "brand": "V-Color",
+   "gen": "DDR5",
+   "capacity": 256,
+   "sticks": 8,
+   "speed": 6400,
+   "cl": 32,
+   "ramKind": "RDIMM"
   }
  ],
  "psus": [
-  {
-   "id": "adata-xpg-core-reactor-1000w",
-   "name": "ADATA XPG Core Reactor 1000W",
-   "brand": "ADATA",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
   {
    "id": "adata-xpg-core-reactor-650w",
    "name": "ADATA XPG Core Reactor 650W",
@@ -11525,18 +13120,10 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "adata-xpg-core-reactor-ii-1000w",
-   "name": "ADATA XPG Core Reactor II 1000W",
+   "id": "adata-xpg-core-reactor-1000w",
+   "name": "ADATA XPG Core Reactor 1000W",
    "brand": "ADATA",
    "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "adata-xpg-core-reactor-ii-1200w",
-   "name": "ADATA XPG Core Reactor II 1200W",
-   "brand": "ADATA",
-   "watts": 1200,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -11553,6 +13140,22 @@ window.RATIO_CATALOG = {
    "name": "ADATA XPG Core Reactor II 850W",
    "brand": "ADATA",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "adata-xpg-core-reactor-ii-1000w",
+   "name": "ADATA XPG Core Reactor II 1000W",
+   "brand": "ADATA",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "adata-xpg-core-reactor-ii-1200w",
+   "name": "ADATA XPG Core Reactor II 1200W",
+   "brand": "ADATA",
+   "watts": 1200,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -11853,14 +13456,6 @@ window.RATIO_CATALOG = {
    "modular": "semi"
   },
   {
-   "id": "antec-high-current-gamer-extreme-1000w",
-   "name": "Antec High Current Gamer Extreme 1000W",
-   "brand": "Antec",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "antec-high-current-gamer-extreme-850w",
    "name": "Antec High Current Gamer Extreme 850W",
    "brand": "Antec",
@@ -11869,8 +13464,8 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "antec-high-current-gamer-gold-1000w",
-   "name": "Antec High Current Gamer Gold 1000W",
+   "id": "antec-high-current-gamer-extreme-1000w",
+   "name": "Antec High Current Gamer Extreme 1000W",
    "brand": "Antec",
    "watts": 1000,
    "efficiency": "80+ Gold",
@@ -11889,6 +13484,14 @@ window.RATIO_CATALOG = {
    "name": "Antec High Current Gamer Gold 750W",
    "brand": "Antec",
    "watts": 750,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "antec-high-current-gamer-gold-1000w",
+   "name": "Antec High Current Gamer Gold 1000W",
+   "brand": "Antec",
+   "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -11957,22 +13560,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "antec-signature-platinum-1000w",
-   "name": "Antec Signature Platinum 1000W",
-   "brand": "Antec",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "antec-signature-platinum-1300w",
-   "name": "Antec Signature Platinum 1300W",
-   "brand": "Antec",
-   "watts": 1300,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
    "id": "antec-signature-platinum-650w",
    "name": "Antec Signature Platinum 650W",
    "brand": "Antec",
@@ -11989,11 +13576,19 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "antec-signature-titanium-1000w",
-   "name": "Antec Signature Titanium 1000W",
+   "id": "antec-signature-platinum-1000w",
+   "name": "Antec Signature Platinum 1000W",
    "brand": "Antec",
    "watts": 1000,
-   "efficiency": "80+ Titanium",
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "antec-signature-platinum-1300w",
+   "name": "Antec Signature Platinum 1300W",
+   "brand": "Antec",
+   "watts": 1300,
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -12001,6 +13596,14 @@ window.RATIO_CATALOG = {
    "name": "Antec Signature Titanium 850W",
    "brand": "Antec",
    "watts": 850,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "antec-signature-titanium-1000w",
+   "name": "Antec Signature Titanium 1000W",
+   "brand": "Antec",
+   "watts": 1000,
    "efficiency": "80+ Titanium",
    "modular": "full"
   },
@@ -12069,22 +13672,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "asus-rog-loki-1000w-platinum",
-   "name": "ASUS ROG Loki 1000W Platinum",
-   "brand": "ASUS",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "asus-rog-loki-1200w-platinum",
-   "name": "ASUS ROG Loki 1200W Platinum",
-   "brand": "ASUS",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
    "id": "asus-rog-loki-750w-platinum",
    "name": "ASUS ROG Loki 750W Platinum",
    "brand": "ASUS",
@@ -12101,27 +13688,19 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "asus-rog-strix-1000w-gold",
-   "name": "ASUS ROG Strix 1000W Gold",
+   "id": "asus-rog-loki-1000w-platinum",
+   "name": "ASUS ROG Loki 1000W Platinum",
    "brand": "ASUS",
    "watts": 1000,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
-   "id": "asus-rog-strix-1000w-gold-aura-edition",
-   "name": "ASUS ROG Strix 1000W Gold Aura Edition",
-   "brand": "ASUS",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "asus-rog-strix-1200w-gold-aura-edition",
-   "name": "ASUS ROG Strix 1200W Gold Aura Edition",
+   "id": "asus-rog-loki-1200w-platinum",
+   "name": "ASUS ROG Loki 1200W Platinum",
    "brand": "ASUS",
    "watts": 1200,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -12173,19 +13752,27 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "asus-rog-thor-1000w-platinum-ii",
-   "name": "ASUS ROG Thor 1000W Platinum II",
+   "id": "asus-rog-strix-1000w-gold",
+   "name": "ASUS ROG Strix 1000W Gold",
    "brand": "ASUS",
    "watts": 1000,
-   "efficiency": "80+ Platinum",
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
-   "id": "asus-rog-thor-1600w-platinum-ii",
-   "name": "ASUS ROG Thor 1600W Platinum II",
+   "id": "asus-rog-strix-1000w-gold-aura-edition",
+   "name": "ASUS ROG Strix 1000W Gold Aura Edition",
    "brand": "ASUS",
-   "watts": 1600,
-   "efficiency": "80+ Platinum",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "asus-rog-strix-1200w-gold-aura-edition",
+   "name": "ASUS ROG Strix 1200W Gold Aura Edition",
+   "brand": "ASUS",
+   "watts": 1200,
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -12197,11 +13784,27 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "asus-tuf-gaming-1000w-gold",
-   "name": "ASUS TUF Gaming 1000W Gold",
+   "id": "asus-rog-thor-1000w-platinum-ii",
+   "name": "ASUS ROG Thor 1000W Platinum II",
    "brand": "ASUS",
    "watts": 1000,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "asus-rog-thor-1200w-platinum-iii",
+   "name": "ASUS ROG Thor 1200W Platinum III",
+   "brand": "ASUS",
+   "watts": 1200,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "asus-rog-thor-1600w-platinum-ii",
+   "name": "ASUS ROG Thor 1600W Platinum II",
+   "brand": "ASUS",
+   "watts": 1600,
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -12269,6 +13872,30 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "asus-tuf-gaming-1000w-gold",
+   "name": "ASUS TUF Gaming 1000W Gold",
+   "brand": "ASUS",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "be-quiet-dark-power-12-750w",
+   "name": "be quiet! Dark Power 12 750W",
+   "brand": "be quiet!",
+   "watts": 750,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "be-quiet-dark-power-12-850w",
+   "name": "be quiet! Dark Power 12 850W",
+   "brand": "be quiet!",
+   "watts": 850,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
    "id": "be-quiet-dark-power-12-1200w",
    "name": "be quiet! Dark Power 12 1200W",
    "brand": "be quiet!",
@@ -12285,16 +13912,16 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "be-quiet-dark-power-12-750w",
-   "name": "be quiet! Dark Power 12 750W",
+   "id": "be-quiet-dark-power-13-750w",
+   "name": "be quiet! Dark Power 13 750W",
    "brand": "be quiet!",
    "watts": 750,
    "efficiency": "80+ Titanium",
    "modular": "full"
   },
   {
-   "id": "be-quiet-dark-power-12-850w",
-   "name": "be quiet! Dark Power 12 850W",
+   "id": "be-quiet-dark-power-13-850w",
+   "name": "be quiet! Dark Power 13 850W",
    "brand": "be quiet!",
    "watts": 850,
    "efficiency": "80+ Titanium",
@@ -12321,22 +13948,6 @@ window.RATIO_CATALOG = {
    "name": "be quiet! Dark Power 13 1600W",
    "brand": "be quiet!",
    "watts": 1600,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
-   "id": "be-quiet-dark-power-13-750w",
-   "name": "be quiet! Dark Power 13 750W",
-   "brand": "be quiet!",
-   "watts": 750,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
-   "id": "be-quiet-dark-power-13-850w",
-   "name": "be quiet! Dark Power 13 850W",
-   "brand": "be quiet!",
-   "watts": 850,
    "efficiency": "80+ Titanium",
    "modular": "full"
   },
@@ -12437,14 +14048,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "be-quiet-pure-power-11-fm-1000w",
-   "name": "be quiet! Pure Power 11 FM 1000W",
-   "brand": "be quiet!",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "be-quiet-pure-power-11-fm-550w",
    "name": "be quiet! Pure Power 11 FM 550W",
    "brand": "be quiet!",
@@ -12477,8 +14080,8 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "be-quiet-pure-power-12-m-1000w",
-   "name": "be quiet! Pure Power 12 M 1000W",
+   "id": "be-quiet-pure-power-11-fm-1000w",
+   "name": "be quiet! Pure Power 11 FM 1000W",
    "brand": "be quiet!",
    "watts": 1000,
    "efficiency": "80+ Gold",
@@ -12517,6 +14120,14 @@ window.RATIO_CATALOG = {
    "modular": "semi"
   },
   {
+   "id": "be-quiet-pure-power-12-m-1000w",
+   "name": "be quiet! Pure Power 12 M 1000W",
+   "brand": "be quiet!",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
    "id": "be-quiet-sfx-l-power-500w",
    "name": "be quiet! SFX L Power 500W",
    "brand": "be quiet!",
@@ -12530,22 +14141,6 @@ window.RATIO_CATALOG = {
    "brand": "be quiet!",
    "watts": 600,
    "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "be-quiet-straight-power-11-1000w",
-   "name": "be quiet! Straight Power 11 1000W",
-   "brand": "be quiet!",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "be-quiet-straight-power-11-1200w",
-   "name": "be quiet! Straight Power 11 1200W",
-   "brand": "be quiet!",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -12581,6 +14176,38 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "be-quiet-straight-power-11-1000w",
+   "name": "be quiet! Straight Power 11 1000W",
+   "brand": "be quiet!",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "be-quiet-straight-power-11-1200w",
+   "name": "be quiet! Straight Power 11 1200W",
+   "brand": "be quiet!",
+   "watts": 1200,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "be-quiet-straight-power-12-750w",
+   "name": "be quiet! Straight Power 12 750W",
+   "brand": "be quiet!",
+   "watts": 750,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "be-quiet-straight-power-12-850w",
+   "name": "be quiet! Straight Power 12 850W",
+   "brand": "be quiet!",
+   "watts": 850,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
    "id": "be-quiet-straight-power-12-1000w",
    "name": "be quiet! Straight Power 12 1000W",
    "brand": "be quiet!",
@@ -12603,54 +14230,6 @@ window.RATIO_CATALOG = {
    "watts": 1500,
    "efficiency": "80+ Platinum",
    "modular": "full"
-  },
-  {
-   "id": "be-quiet-straight-power-12-750w",
-   "name": "be quiet! Straight Power 12 750W",
-   "brand": "be quiet!",
-   "watts": 750,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "be-quiet-straight-power-12-850w",
-   "name": "be quiet! Straight Power 12 850W",
-   "brand": "be quiet!",
-   "watts": 850,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "be-quiet-system-power-10-450w",
-   "name": "be quiet! System Power 10 450W",
-   "brand": "be quiet!",
-   "watts": 450,
-   "efficiency": "80+ Bronze",
-   "modular": "no"
-  },
-  {
-   "id": "be-quiet-system-power-10-550w",
-   "name": "be quiet! System Power 10 550W",
-   "brand": "be quiet!",
-   "watts": 550,
-   "efficiency": "80+ Bronze",
-   "modular": "no"
-  },
-  {
-   "id": "be-quiet-system-power-10-650w",
-   "name": "be quiet! System Power 10 650W",
-   "brand": "be quiet!",
-   "watts": 650,
-   "efficiency": "80+ Bronze",
-   "modular": "no"
-  },
-  {
-   "id": "be-quiet-system-power-10-750w",
-   "name": "be quiet! System Power 10 750W",
-   "brand": "be quiet!",
-   "watts": 750,
-   "efficiency": "80+ Bronze",
-   "modular": "no"
   },
   {
    "id": "be-quiet-system-power-9-400w",
@@ -12697,6 +14276,38 @@ window.RATIO_CATALOG = {
    "name": "be quiet! System Power 9 700W",
    "brand": "be quiet!",
    "watts": 700,
+   "efficiency": "80+ Bronze",
+   "modular": "no"
+  },
+  {
+   "id": "be-quiet-system-power-10-450w",
+   "name": "be quiet! System Power 10 450W",
+   "brand": "be quiet!",
+   "watts": 450,
+   "efficiency": "80+ Bronze",
+   "modular": "no"
+  },
+  {
+   "id": "be-quiet-system-power-10-550w",
+   "name": "be quiet! System Power 10 550W",
+   "brand": "be quiet!",
+   "watts": 550,
+   "efficiency": "80+ Bronze",
+   "modular": "no"
+  },
+  {
+   "id": "be-quiet-system-power-10-650w",
+   "name": "be quiet! System Power 10 650W",
+   "brand": "be quiet!",
+   "watts": 650,
+   "efficiency": "80+ Bronze",
+   "modular": "no"
+  },
+  {
+   "id": "be-quiet-system-power-10-750w",
+   "name": "be quiet! System Power 10 750W",
+   "brand": "be quiet!",
+   "watts": 750,
    "efficiency": "80+ Bronze",
    "modular": "no"
   },
@@ -12773,22 +14384,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "chieftec-polaris-1050w",
-   "name": "Chieftec Polaris 1050W",
-   "brand": "Chieftec",
-   "watts": 1050,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "chieftec-polaris-1250w",
-   "name": "Chieftec Polaris 1250W",
-   "brand": "Chieftec",
-   "watts": 1250,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "chieftec-polaris-550w",
    "name": "Chieftec Polaris 550W",
    "brand": "Chieftec",
@@ -12813,12 +14408,20 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "chieftec-proton-1000w",
-   "name": "Chieftec Proton 1000W",
+   "id": "chieftec-polaris-1050w",
+   "name": "Chieftec Polaris 1050W",
    "brand": "Chieftec",
-   "watts": 1000,
-   "efficiency": "80+ Bronze",
-   "modular": "no"
+   "watts": 1050,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "chieftec-polaris-1250w",
+   "name": "Chieftec Polaris 1250W",
+   "brand": "Chieftec",
+   "watts": 1250,
+   "efficiency": "80+ Gold",
+   "modular": "full"
   },
   {
    "id": "chieftec-proton-400w",
@@ -12857,6 +14460,14 @@ window.RATIO_CATALOG = {
    "name": "Chieftec Proton 850W",
    "brand": "Chieftec",
    "watts": 850,
+   "efficiency": "80+ Bronze",
+   "modular": "no"
+  },
+  {
+   "id": "chieftec-proton-1000w",
+   "name": "Chieftec Proton 1000W",
+   "brand": "Chieftec",
+   "watts": 1000,
    "efficiency": "80+ Bronze",
    "modular": "no"
   },
@@ -12933,22 +14544,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "cooler-master-gx-iii-gold-1050",
-   "name": "Cooler Master GX III Gold 1050",
-   "brand": "Cooler Master",
-   "watts": 1050,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "cooler-master-gx-iii-gold-1250",
-   "name": "Cooler Master GX III Gold 1250",
-   "brand": "Cooler Master",
-   "watts": 1250,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "cooler-master-gx-iii-gold-650",
    "name": "Cooler Master GX III Gold 650",
    "brand": "Cooler Master",
@@ -12961,6 +14556,22 @@ window.RATIO_CATALOG = {
    "name": "Cooler Master GX III Gold 850",
    "brand": "Cooler Master",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "cooler-master-gx-iii-gold-1050",
+   "name": "Cooler Master GX III Gold 1050",
+   "brand": "Cooler Master",
+   "watts": 1050,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "cooler-master-gx-iii-gold-1250",
+   "name": "Cooler Master GX III Gold 1250",
+   "brand": "Cooler Master",
+   "watts": 1250,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -13037,22 +14648,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "cooler-master-mwe-gold-1050-v2",
-   "name": "Cooler Master MWE Gold 1050 V2",
-   "brand": "Cooler Master",
-   "watts": 1050,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "cooler-master-mwe-gold-1250-v2",
-   "name": "Cooler Master MWE Gold 1250 V2",
-   "brand": "Cooler Master",
-   "watts": 1250,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "cooler-master-mwe-gold-550-v2",
    "name": "Cooler Master MWE Gold 550 V2",
    "brand": "Cooler Master",
@@ -13105,6 +14700,22 @@ window.RATIO_CATALOG = {
    "name": "Cooler Master MWE Gold 850 V3",
    "brand": "Cooler Master",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "cooler-master-mwe-gold-1050-v2",
+   "name": "Cooler Master MWE Gold 1050 V2",
+   "brand": "Cooler Master",
+   "watts": 1050,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "cooler-master-mwe-gold-1250-v2",
+   "name": "Cooler Master MWE Gold 1250 V2",
+   "brand": "Cooler Master",
+   "watts": 1250,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -13163,22 +14774,6 @@ window.RATIO_CATALOG = {
    "watts": 750,
    "efficiency": "80+ White",
    "modular": "no"
-  },
-  {
-   "id": "cooler-master-v1000-platinum",
-   "name": "Cooler Master V1000 Platinum",
-   "brand": "Cooler Master",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "cooler-master-v1300-platinum",
-   "name": "Cooler Master V1300 Platinum",
-   "brand": "Cooler Master",
-   "watts": 1300,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
   },
   {
    "id": "cooler-master-v550-gold-v2",
@@ -13245,6 +14840,22 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "cooler-master-v1000-platinum",
+   "name": "Cooler Master V1000 Platinum",
+   "brand": "Cooler Master",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "cooler-master-v1300-platinum",
+   "name": "Cooler Master V1300 Platinum",
+   "brand": "Cooler Master",
+   "watts": 1300,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
    "id": "cooler-master-xg650-plus-platinum",
    "name": "Cooler Master XG650 Plus Platinum",
    "brand": "Cooler Master",
@@ -13266,6 +14877,30 @@ window.RATIO_CATALOG = {
    "brand": "Cooler Master",
    "watts": 850,
    "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-ax760",
+   "name": "Corsair AX760",
+   "brand": "Corsair",
+   "watts": 760,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-ax860",
+   "name": "Corsair AX860",
+   "brand": "Corsair",
+   "watts": 860,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-ax860i",
+   "name": "Corsair AX860i",
+   "brand": "Corsair",
+   "watts": 860,
+   "efficiency": "80+ Titanium",
    "modular": "full"
   },
   {
@@ -13305,30 +14940,6 @@ window.RATIO_CATALOG = {
    "name": "Corsair AX1600i",
    "brand": "Corsair",
    "watts": 1600,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
-   "id": "corsair-ax760",
-   "name": "Corsair AX760",
-   "brand": "Corsair",
-   "watts": 760,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "corsair-ax860",
-   "name": "Corsair AX860",
-   "brand": "Corsair",
-   "watts": 860,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "corsair-ax860i",
-   "name": "Corsair AX860i",
-   "brand": "Corsair",
-   "watts": 860,
    "efficiency": "80+ Titanium",
    "modular": "full"
   },
@@ -13421,38 +15032,6 @@ window.RATIO_CATALOG = {
    "modular": "semi"
   },
   {
-   "id": "corsair-hx1000",
-   "name": "Corsair HX1000",
-   "brand": "Corsair",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "corsair-hx1000i",
-   "name": "Corsair HX1000i",
-   "brand": "Corsair",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "corsair-hx1200i",
-   "name": "Corsair HX1200i",
-   "brand": "Corsair",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "corsair-hx1500i",
-   "name": "Corsair HX1500i",
-   "brand": "Corsair",
-   "watts": 1500,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
    "id": "corsair-hx750",
    "name": "Corsair HX750",
    "brand": "Corsair",
@@ -13485,35 +15064,35 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "corsair-rm1000",
-   "name": "Corsair RM1000",
+   "id": "corsair-hx1000",
+   "name": "Corsair HX1000",
    "brand": "Corsair",
    "watts": 1000,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
-   "id": "corsair-rm1000x",
-   "name": "Corsair RM1000x",
+   "id": "corsair-hx1000i",
+   "name": "Corsair HX1000i",
    "brand": "Corsair",
    "watts": 1000,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
-   "id": "corsair-rm1000x-shift",
-   "name": "Corsair RM1000x Shift",
-   "brand": "Corsair",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "corsair-rm1200x-shift",
-   "name": "Corsair RM1200x Shift",
+   "id": "corsair-hx1200i",
+   "name": "Corsair HX1200i",
    "brand": "Corsair",
    "watts": 1200,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-hx1500i",
+   "name": "Corsair HX1500i",
+   "brand": "Corsair",
+   "watts": 1500,
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -13589,16 +15168,32 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "corsair-rme-1000",
-   "name": "Corsair RMe 1000",
+   "id": "corsair-rm1000",
+   "name": "Corsair RM1000",
    "brand": "Corsair",
    "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
-   "id": "corsair-rme-1200",
-   "name": "Corsair RMe 1200",
+   "id": "corsair-rm1000x",
+   "name": "Corsair RM1000x",
+   "brand": "Corsair",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-rm1000x-shift",
+   "name": "Corsair RM1000x Shift",
+   "brand": "Corsair",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-rm1200x-shift",
+   "name": "Corsair RM1200x Shift",
    "brand": "Corsair",
    "watts": 1200,
    "efficiency": "80+ Gold",
@@ -13629,18 +15224,18 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "corsair-sf1000",
-   "name": "Corsair SF1000",
+   "id": "corsair-rme-1000",
+   "name": "Corsair RMe 1000",
    "brand": "Corsair",
    "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
-   "id": "corsair-sf1000l",
-   "name": "Corsair SF1000L",
+   "id": "corsair-rme-1200",
+   "name": "Corsair RMe 1200",
    "brand": "Corsair",
-   "watts": 1000,
+   "watts": 1200,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -13689,6 +15284,22 @@ window.RATIO_CATALOG = {
    "name": "Corsair SF850L",
    "brand": "Corsair",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-sf1000",
+   "name": "Corsair SF1000",
+   "brand": "Corsair",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "corsair-sf1000l",
+   "name": "Corsair SF1000L",
+   "brand": "Corsair",
+   "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -13813,14 +15424,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "cougar-gx-1050",
-   "name": "Cougar GX 1050",
-   "brand": "Cougar",
-   "watts": 1050,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "cougar-gx-600",
    "name": "Cougar GX 600",
    "brand": "Cougar",
@@ -13833,6 +15436,14 @@ window.RATIO_CATALOG = {
    "name": "Cougar GX 800",
    "brand": "Cougar",
    "watts": 800,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "cougar-gx-1050",
+   "name": "Cougar GX 1050",
+   "brand": "Cougar",
+   "watts": 1050,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -14077,14 +15688,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "deepcool-pq1000m",
-   "name": "DeepCool PQ1000M",
-   "brand": "DeepCool",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "deepcool-pq650m",
    "name": "DeepCool PQ650M",
    "brand": "DeepCool",
@@ -14103,6 +15706,22 @@ window.RATIO_CATALOG = {
   {
    "id": "deepcool-pq850m",
    "name": "DeepCool PQ850M",
+   "brand": "DeepCool",
+   "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "deepcool-pq1000m",
+   "name": "DeepCool PQ1000M",
+   "brand": "DeepCool",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "deepcool-px850g",
+   "name": "DeepCool PX850G",
    "brand": "DeepCool",
    "watts": 850,
    "efficiency": "80+ Gold",
@@ -14138,14 +15757,6 @@ window.RATIO_CATALOG = {
    "brand": "DeepCool",
    "watts": 1300,
    "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "deepcool-px850g",
-   "name": "DeepCool PX850G",
-   "brand": "DeepCool",
-   "watts": 850,
-   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -14197,22 +15808,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "enermax-platimax-d-f-1050w",
-   "name": "Enermax Platimax D.F. 1050W",
-   "brand": "Enermax",
-   "watts": 1050,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "enermax-platimax-d-f-1200w",
-   "name": "Enermax Platimax D.F. 1200W",
-   "brand": "Enermax",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
    "id": "enermax-platimax-d-f-500w",
    "name": "Enermax Platimax D.F. 500W",
    "brand": "Enermax",
@@ -14245,6 +15840,30 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "enermax-platimax-d-f-1050w",
+   "name": "Enermax Platimax D.F. 1050W",
+   "brand": "Enermax",
+   "watts": 1050,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "enermax-platimax-d-f-1200w",
+   "name": "Enermax Platimax D.F. 1200W",
+   "brand": "Enermax",
+   "watts": 1200,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "enermax-revolution-d-f-2-850w",
+   "name": "Enermax Revolution D.F. 2 850W",
+   "brand": "Enermax",
+   "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
    "id": "enermax-revolution-d-f-2-1050w",
    "name": "Enermax Revolution D.F. 2 1050W",
    "brand": "Enermax",
@@ -14257,14 +15876,6 @@ window.RATIO_CATALOG = {
    "name": "Enermax Revolution D.F. 2 1200W",
    "brand": "Enermax",
    "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "enermax-revolution-d-f-2-850w",
-   "name": "Enermax Revolution D.F. 2 850W",
-   "brand": "Enermax",
-   "watts": 850,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -14297,14 +15908,6 @@ window.RATIO_CATALOG = {
    "name": "Enermax Revolution SFX 650W",
    "brand": "Enermax",
    "watts": 650,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "evga-1000-gt",
-   "name": "EVGA 1000 GT",
-   "brand": "EVGA",
-   "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -14493,139 +16096,11 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "evga-supernova-1000-g2",
-   "name": "EVGA SuperNOVA 1000 G2",
+   "id": "evga-1000-gt",
+   "name": "EVGA 1000 GT",
    "brand": "EVGA",
    "watts": 1000,
    "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-g3",
-   "name": "EVGA SuperNOVA 1000 G3",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-g5",
-   "name": "EVGA SuperNOVA 1000 G5",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-g6",
-   "name": "EVGA SuperNOVA 1000 G6",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-g7",
-   "name": "EVGA SuperNOVA 1000 G7",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-gq",
-   "name": "EVGA SuperNOVA 1000 GQ",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "semi"
-  },
-  {
-   "id": "evga-supernova-1000-p2",
-   "name": "EVGA SuperNOVA 1000 P2",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-p5",
-   "name": "EVGA SuperNOVA 1000 P5",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-p6",
-   "name": "EVGA SuperNOVA 1000 P6",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1000-t2",
-   "name": "EVGA SuperNOVA 1000 T2",
-   "brand": "EVGA",
-   "watts": 1000,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1200-p2",
-   "name": "EVGA SuperNOVA 1200 P2",
-   "brand": "EVGA",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1200-p3",
-   "name": "EVGA SuperNOVA 1200 P3",
-   "brand": "EVGA",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1200-t2",
-   "name": "EVGA SuperNOVA 1200 T2",
-   "brand": "EVGA",
-   "watts": 1200,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1300-g2",
-   "name": "EVGA SuperNOVA 1300 G2",
-   "brand": "EVGA",
-   "watts": 1300,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1600-p3",
-   "name": "EVGA SuperNOVA 1600 P3",
-   "brand": "EVGA",
-   "watts": 1600,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-1600-t2",
-   "name": "EVGA SuperNOVA 1600 T2",
-   "brand": "EVGA",
-   "watts": 1600,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
-   "id": "evga-supernova-2200-p3",
-   "name": "EVGA SuperNOVA 2200 P3",
-   "brand": "EVGA",
-   "watts": 2200,
-   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -14861,6 +16336,150 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "evga-supernova-1000-g2",
+   "name": "EVGA SuperNOVA 1000 G2",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-g3",
+   "name": "EVGA SuperNOVA 1000 G3",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-g5",
+   "name": "EVGA SuperNOVA 1000 G5",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-g6",
+   "name": "EVGA SuperNOVA 1000 G6",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-g7",
+   "name": "EVGA SuperNOVA 1000 G7",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-gq",
+   "name": "EVGA SuperNOVA 1000 GQ",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "semi"
+  },
+  {
+   "id": "evga-supernova-1000-p2",
+   "name": "EVGA SuperNOVA 1000 P2",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-p5",
+   "name": "EVGA SuperNOVA 1000 P5",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-p6",
+   "name": "EVGA SuperNOVA 1000 P6",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1000-t2",
+   "name": "EVGA SuperNOVA 1000 T2",
+   "brand": "EVGA",
+   "watts": 1000,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1200-p2",
+   "name": "EVGA SuperNOVA 1200 P2",
+   "brand": "EVGA",
+   "watts": 1200,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1200-p3",
+   "name": "EVGA SuperNOVA 1200 P3",
+   "brand": "EVGA",
+   "watts": 1200,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1200-t2",
+   "name": "EVGA SuperNOVA 1200 T2",
+   "brand": "EVGA",
+   "watts": 1200,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1300-g2",
+   "name": "EVGA SuperNOVA 1300 G2",
+   "brand": "EVGA",
+   "watts": 1300,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1600-p3",
+   "name": "EVGA SuperNOVA 1600 P3",
+   "brand": "EVGA",
+   "watts": 1600,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-1600-t2",
+   "name": "EVGA SuperNOVA 1600 T2",
+   "brand": "EVGA",
+   "watts": 1600,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-2000-g1plus",
+   "name": "EVGA SuperNOVA 2000 G1+",
+   "brand": "EVGA",
+   "watts": 2000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "evga-supernova-2200-p3",
+   "name": "EVGA SuperNOVA 2200 P3",
+   "brand": "EVGA",
+   "watts": 2200,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
    "id": "fractal-design-anode-bronze-450w",
    "name": "Fractal Design Anode Bronze 450W",
    "brand": "Fractal Design",
@@ -14957,6 +16576,14 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "fsp-aurum-pt-850w",
+   "name": "FSP Aurum PT 850W",
+   "brand": "FSP",
+   "watts": 850,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
    "id": "fsp-aurum-pt-1000w",
    "name": "FSP Aurum PT 1000W",
    "brand": "FSP",
@@ -14973,10 +16600,10 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "fsp-aurum-pt-850w",
-   "name": "FSP Aurum PT 850W",
+   "id": "fsp-cannon-pro-2500w",
+   "name": "FSP Cannon Pro 2500W",
    "brand": "FSP",
-   "watts": 850,
+   "watts": 2500,
    "efficiency": "80+ Platinum",
    "modular": "full"
   },
@@ -15037,14 +16664,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "fsp-hydro-g-pro-1000w",
-   "name": "FSP Hydro G Pro 1000W",
-   "brand": "FSP",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "fsp-hydro-g-pro-650w",
    "name": "FSP Hydro G Pro 650W",
    "brand": "FSP",
@@ -15069,8 +16688,8 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "fsp-hydro-gt-pro-1000w",
-   "name": "FSP Hydro GT Pro 1000W",
+   "id": "fsp-hydro-g-pro-1000w",
+   "name": "FSP Hydro G Pro 1000W",
    "brand": "FSP",
    "watts": 1000,
    "efficiency": "80+ Gold",
@@ -15085,19 +16704,11 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "fsp-hydro-ptm-pro-1000w",
-   "name": "FSP Hydro PTM Pro 1000W",
+   "id": "fsp-hydro-gt-pro-1000w",
+   "name": "FSP Hydro GT Pro 1000W",
    "brand": "FSP",
    "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "fsp-hydro-ptm-pro-1200w",
-   "name": "FSP Hydro PTM Pro 1200W",
-   "brand": "FSP",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -15121,6 +16732,22 @@ window.RATIO_CATALOG = {
    "name": "FSP Hydro PTM Pro 850W",
    "brand": "FSP",
    "watts": 850,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "fsp-hydro-ptm-pro-1000w",
+   "name": "FSP Hydro PTM Pro 1000W",
+   "brand": "FSP",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "fsp-hydro-ptm-pro-1200w",
+   "name": "FSP Hydro PTM Pro 1200W",
+   "brand": "FSP",
+   "watts": 1200,
    "efficiency": "80+ Platinum",
    "modular": "full"
   },
@@ -15157,22 +16784,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "gamemax-rgb-1050",
-   "name": "Gamemax RGB-1050",
-   "brand": "Gamemax",
-   "watts": 1050,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "gamemax-rgb-1300",
-   "name": "Gamemax RGB-1300",
-   "brand": "Gamemax",
-   "watts": 1300,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "gamemax-rgb-550",
    "name": "Gamemax RGB-550",
    "brand": "Gamemax",
@@ -15205,11 +16816,19 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "gigabyte-aorus-p1200w",
-   "name": "Gigabyte Aorus P1200W",
-   "brand": "Gigabyte",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
+   "id": "gamemax-rgb-1050",
+   "name": "Gamemax RGB-1050",
+   "brand": "Gamemax",
+   "watts": 1050,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "gamemax-rgb-1300",
+   "name": "Gamemax RGB-1300",
+   "brand": "Gamemax",
+   "watts": 1300,
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -15229,11 +16848,11 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "gigabyte-p1000gm",
-   "name": "Gigabyte P1000GM",
+   "id": "gigabyte-aorus-p1200w",
+   "name": "Gigabyte Aorus P1200W",
    "brand": "Gigabyte",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
+   "watts": 1200,
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -15293,26 +16912,10 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "gigabyte-ud1000gm",
-   "name": "Gigabyte UD1000GM",
+   "id": "gigabyte-p1000gm",
+   "name": "Gigabyte P1000GM",
    "brand": "Gigabyte",
    "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "gigabyte-ud1000gm-pg5",
-   "name": "Gigabyte UD1000GM PG5",
-   "brand": "Gigabyte",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "gigabyte-ud1300gm",
-   "name": "Gigabyte UD1300GM",
-   "brand": "Gigabyte",
-   "watts": 1300,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -15341,10 +16944,26 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "inwin-p1050w",
-   "name": "InWin P1050W",
-   "brand": "InWin",
-   "watts": 1050,
+   "id": "gigabyte-ud1000gm",
+   "name": "Gigabyte UD1000GM",
+   "brand": "Gigabyte",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "gigabyte-ud1000gm-pg5",
+   "name": "Gigabyte UD1000GM PG5",
+   "brand": "Gigabyte",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "gigabyte-ud1300gm",
+   "name": "Gigabyte UD1300GM",
+   "brand": "Gigabyte",
+   "watts": 1300,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -15373,6 +16992,22 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "inwin-p1050w",
+   "name": "InWin P1050W",
+   "brand": "InWin",
+   "watts": 1050,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "inwin-pb850w-platinum",
+   "name": "InWin PB850W Platinum",
+   "brand": "InWin",
+   "watts": 850,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
    "id": "inwin-pb1050w-platinum",
    "name": "InWin PB1050W Platinum",
    "brand": "InWin",
@@ -15381,9 +17016,9 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "inwin-pb850w-platinum",
-   "name": "InWin PB850W Platinum",
-   "brand": "InWin",
+   "id": "kolink-continuum-850w",
+   "name": "Kolink Continuum 850W",
+   "brand": "Kolink",
    "watts": 850,
    "efficiency": "80+ Platinum",
    "modular": "full"
@@ -15409,14 +17044,6 @@ window.RATIO_CATALOG = {
    "name": "Kolink Continuum 1500W",
    "brand": "Kolink",
    "watts": 1500,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "kolink-continuum-850w",
-   "name": "Kolink Continuum 850W",
-   "brand": "Kolink",
-   "watts": 850,
    "efficiency": "80+ Platinum",
    "modular": "full"
   },
@@ -15461,14 +17088,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "lian-li-edge-1000w",
-   "name": "Lian Li Edge 1000W",
-   "brand": "Lian Li",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "lian-li-edge-650w",
    "name": "Lian Li Edge 650W",
    "brand": "Lian Li",
@@ -15482,6 +17101,22 @@ window.RATIO_CATALOG = {
    "brand": "Lian Li",
    "watts": 750,
    "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "lian-li-edge-1000w",
+   "name": "Lian Li Edge 1000W",
+   "brand": "Lian Li",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "lian-li-edge-1300w",
+   "name": "Lian Li Edge 1300W",
+   "brand": "Lian Li",
+   "watts": 1300,
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -15565,11 +17200,11 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "msi-mpg-a1000g-pcie5",
-   "name": "MSI MPG A1000G PCIE5",
+   "id": "msi-meg-ai1600t-pcie5",
+   "name": "MSI MEG Ai1600T PCIE5",
    "brand": "MSI",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
+   "watts": 1600,
+   "efficiency": "80+ Titanium",
    "modular": "full"
   },
   {
@@ -15605,18 +17240,10 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "nzxt-c1000-gold",
-   "name": "NZXT C1000 Gold",
-   "brand": "NZXT",
+   "id": "msi-mpg-a1000g-pcie5",
+   "name": "MSI MPG A1000G PCIE5",
+   "brand": "MSI",
    "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "nzxt-c1200-gold",
-   "name": "NZXT C1200 Gold",
-   "brand": "NZXT",
-   "watts": 1200,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -15669,6 +17296,22 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "nzxt-c1000-gold",
+   "name": "NZXT C1000 Gold",
+   "brand": "NZXT",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "nzxt-c1200-gold",
+   "name": "NZXT C1200 Gold",
+   "brand": "NZXT",
+   "watts": 1200,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
    "id": "nzxt-e500",
    "name": "NZXT E500",
    "brand": "NZXT",
@@ -15689,14 +17332,6 @@ window.RATIO_CATALOG = {
    "name": "NZXT E850",
    "brand": "NZXT",
    "watts": 850,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "phanteks-amp-1000w",
-   "name": "Phanteks AMP 1000W",
-   "brand": "Phanteks",
-   "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -15733,10 +17368,10 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "phanteks-amp-gh-1200w",
-   "name": "Phanteks AMP GH 1200W",
+   "id": "phanteks-amp-1000w",
+   "name": "Phanteks AMP 1000W",
    "brand": "Phanteks",
-   "watts": 1200,
+   "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -15765,6 +17400,30 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "phanteks-amp-gh-1200w",
+   "name": "Phanteks AMP GH 1200W",
+   "brand": "Phanteks",
+   "watts": 1200,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "phanteks-revolt-1600w-titanium",
+   "name": "Phanteks Revolt 1600W Titanium",
+   "brand": "Phanteks",
+   "watts": 1600,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "phanteks-revolt-pro-850w",
+   "name": "Phanteks Revolt Pro 850W",
+   "brand": "Phanteks",
+   "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
    "id": "phanteks-revolt-pro-1000w",
    "name": "Phanteks Revolt Pro 1000W",
    "brand": "Phanteks",
@@ -15777,14 +17436,6 @@ window.RATIO_CATALOG = {
    "name": "Phanteks Revolt Pro 1200W",
    "brand": "Phanteks",
    "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "phanteks-revolt-pro-850w",
-   "name": "Phanteks Revolt Pro 850W",
-   "brand": "Phanteks",
-   "watts": 850,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -15813,14 +17464,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "raijintek-cratos-1200w",
-   "name": "Raijintek Cratos 1200W",
-   "brand": "Raijintek",
-   "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "raijintek-cratos-650w",
    "name": "Raijintek Cratos 650W",
    "brand": "Raijintek",
@@ -15845,12 +17488,12 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "rosewill-capstone-1000m",
-   "name": "Rosewill Capstone 1000M",
-   "brand": "Rosewill",
-   "watts": 1000,
+   "id": "raijintek-cratos-1200w",
+   "name": "Raijintek Cratos 1200W",
+   "brand": "Raijintek",
+   "watts": 1200,
    "efficiency": "80+ Gold",
-   "modular": "semi"
+   "modular": "full"
   },
   {
    "id": "rosewill-capstone-450m",
@@ -15885,19 +17528,11 @@ window.RATIO_CATALOG = {
    "modular": "semi"
   },
   {
-   "id": "rosewill-glacier-1000m",
-   "name": "Rosewill Glacier 1000M",
+   "id": "rosewill-capstone-1000m",
+   "name": "Rosewill Capstone 1000M",
    "brand": "Rosewill",
    "watts": 1000,
-   "efficiency": "80+ Bronze",
-   "modular": "semi"
-  },
-  {
-   "id": "rosewill-glacier-1200m",
-   "name": "Rosewill Glacier 1200M",
-   "brand": "Rosewill",
-   "watts": 1200,
-   "efficiency": "80+ Bronze",
+   "efficiency": "80+ Gold",
    "modular": "semi"
   },
   {
@@ -15925,10 +17560,18 @@ window.RATIO_CATALOG = {
    "modular": "semi"
   },
   {
-   "id": "rosewill-hive-1000s",
-   "name": "Rosewill Hive 1000S",
+   "id": "rosewill-glacier-1000m",
+   "name": "Rosewill Glacier 1000M",
    "brand": "Rosewill",
    "watts": 1000,
+   "efficiency": "80+ Bronze",
+   "modular": "semi"
+  },
+  {
+   "id": "rosewill-glacier-1200m",
+   "name": "Rosewill Glacier 1200M",
+   "brand": "Rosewill",
+   "watts": 1200,
    "efficiency": "80+ Bronze",
    "modular": "semi"
   },
@@ -15965,20 +17608,12 @@ window.RATIO_CATALOG = {
    "modular": "semi"
   },
   {
-   "id": "rosewill-photon-1000",
-   "name": "Rosewill Photon 1000",
+   "id": "rosewill-hive-1000s",
+   "name": "Rosewill Hive 1000S",
    "brand": "Rosewill",
    "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "rosewill-photon-1200",
-   "name": "Rosewill Photon 1200",
-   "brand": "Rosewill",
-   "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
+   "efficiency": "80+ Bronze",
+   "modular": "semi"
   },
   {
    "id": "rosewill-photon-550",
@@ -16009,6 +17644,22 @@ window.RATIO_CATALOG = {
    "name": "Rosewill Photon 850",
    "brand": "Rosewill",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "rosewill-photon-1000",
+   "name": "Rosewill Photon 1000",
+   "brand": "Rosewill",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "rosewill-photon-1200",
+   "name": "Rosewill Photon 1200",
+   "brand": "Rosewill",
+   "watts": 1200,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -16101,14 +17752,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "seasonic-focus-gx-1000",
-   "name": "Seasonic Focus GX-1000",
-   "brand": "Seasonic",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "seasonic-focus-gx-550",
    "name": "Seasonic Focus GX-550",
    "brand": "Seasonic",
@@ -16137,6 +17780,14 @@ window.RATIO_CATALOG = {
    "name": "Seasonic Focus GX-850",
    "brand": "Seasonic",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "seasonic-focus-gx-1000",
+   "name": "Seasonic Focus GX-1000",
+   "brand": "Seasonic",
+   "watts": 1000,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -16245,22 +17896,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "seasonic-prime-gx-1000",
-   "name": "Seasonic Prime GX-1000",
-   "brand": "Seasonic",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "seasonic-prime-gx-1300",
-   "name": "Seasonic Prime GX-1300",
-   "brand": "Seasonic",
-   "watts": 1300,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "seasonic-prime-gx-650",
    "name": "Seasonic Prime GX-650",
    "brand": "Seasonic",
@@ -16285,11 +17920,19 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "seasonic-prime-px-1300",
-   "name": "Seasonic Prime PX-1300",
+   "id": "seasonic-prime-gx-1000",
+   "name": "Seasonic Prime GX-1000",
+   "brand": "Seasonic",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "seasonic-prime-gx-1300",
+   "name": "Seasonic Prime GX-1300",
    "brand": "Seasonic",
    "watts": 1300,
-   "efficiency": "80+ Platinum",
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -16317,27 +17960,19 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "seasonic-prime-tx-1000",
-   "name": "Seasonic Prime TX-1000",
-   "brand": "Seasonic",
-   "watts": 1000,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
-   "id": "seasonic-prime-tx-1300",
-   "name": "Seasonic Prime TX-1300",
+   "id": "seasonic-prime-px-1300",
+   "name": "Seasonic Prime PX-1300",
    "brand": "Seasonic",
    "watts": 1300,
-   "efficiency": "80+ Titanium",
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
-   "id": "seasonic-prime-tx-1600",
-   "name": "Seasonic Prime TX-1600",
+   "id": "seasonic-prime-px-2200",
+   "name": "Seasonic Prime PX-2200",
    "brand": "Seasonic",
-   "watts": 1600,
-   "efficiency": "80+ Titanium",
+   "watts": 2200,
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -16361,6 +17996,30 @@ window.RATIO_CATALOG = {
    "name": "Seasonic Prime TX-850",
    "brand": "Seasonic",
    "watts": 850,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "seasonic-prime-tx-1000",
+   "name": "Seasonic Prime TX-1000",
+   "brand": "Seasonic",
+   "watts": 1000,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "seasonic-prime-tx-1300",
+   "name": "Seasonic Prime TX-1300",
+   "brand": "Seasonic",
+   "watts": 1300,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
+   "id": "seasonic-prime-tx-1600",
+   "name": "Seasonic Prime TX-1600",
+   "brand": "Seasonic",
+   "watts": 1600,
    "efficiency": "80+ Titanium",
    "modular": "full"
   },
@@ -16397,6 +18056,22 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
+   "id": "seasonic-vertex-gx-750",
+   "name": "Seasonic Vertex GX-750",
+   "brand": "Seasonic",
+   "watts": 750,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "seasonic-vertex-gx-850",
+   "name": "Seasonic Vertex GX-850",
+   "brand": "Seasonic",
+   "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
    "id": "seasonic-vertex-gx-1000",
    "name": "Seasonic Vertex GX-1000",
    "brand": "Seasonic",
@@ -16413,19 +18088,11 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "seasonic-vertex-gx-750",
-   "name": "Seasonic Vertex GX-750",
-   "brand": "Seasonic",
-   "watts": 750,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "seasonic-vertex-gx-850",
-   "name": "Seasonic Vertex GX-850",
+   "id": "seasonic-vertex-px-850",
+   "name": "Seasonic Vertex PX-850",
    "brand": "Seasonic",
    "watts": 850,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -16445,11 +18112,19 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "seasonic-vertex-px-850",
-   "name": "Seasonic Vertex PX-850",
-   "brand": "Seasonic",
+   "id": "sharkoon-rebel-p20-750w",
+   "name": "Sharkoon Rebel P20 750W",
+   "brand": "Sharkoon",
+   "watts": 750,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "sharkoon-rebel-p20-850w",
+   "name": "Sharkoon Rebel P20 850W",
+   "brand": "Sharkoon",
    "watts": 850,
-   "efficiency": "80+ Platinum",
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -16465,22 +18140,6 @@ window.RATIO_CATALOG = {
    "name": "Sharkoon Rebel P20 1200W",
    "brand": "Sharkoon",
    "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "sharkoon-rebel-p20-750w",
-   "name": "Sharkoon Rebel P20 750W",
-   "brand": "Sharkoon",
-   "watts": 750,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "sharkoon-rebel-p20-850w",
-   "name": "Sharkoon Rebel P20 850W",
-   "brand": "Sharkoon",
-   "watts": 850,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -16557,22 +18216,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "silverstone-decathlon-1000w",
-   "name": "SilverStone Decathlon 1000W",
-   "brand": "SilverStone",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "silverstone-decathlon-1200w",
-   "name": "SilverStone Decathlon 1200W",
-   "brand": "SilverStone",
-   "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "silverstone-decathlon-650w",
    "name": "SilverStone Decathlon 650W",
    "brand": "SilverStone",
@@ -16593,6 +18236,22 @@ window.RATIO_CATALOG = {
    "name": "SilverStone Decathlon 850W",
    "brand": "SilverStone",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "silverstone-decathlon-1000w",
+   "name": "SilverStone Decathlon 1000W",
+   "brand": "SilverStone",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "silverstone-decathlon-1200w",
+   "name": "SilverStone Decathlon 1200W",
+   "brand": "SilverStone",
+   "watts": 1200,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -16629,6 +18288,14 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
+   "id": "silverstone-hela-850r-platinum",
+   "name": "SilverStone HELA 850R Platinum",
+   "brand": "SilverStone",
+   "watts": 850,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
    "id": "silverstone-hela-1000r-platinum",
    "name": "SilverStone HELA 1000R Platinum",
    "brand": "SilverStone",
@@ -16642,46 +18309,6 @@ window.RATIO_CATALOG = {
    "brand": "SilverStone",
    "watts": 1200,
    "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "silverstone-hela-850r-platinum",
-   "name": "SilverStone HELA 850R Platinum",
-   "brand": "SilverStone",
-   "watts": 850,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "silverstone-strider-gold-s-1000w",
-   "name": "SilverStone Strider Gold S 1000W",
-   "brand": "SilverStone",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "silverstone-strider-gold-s-1100w",
-   "name": "SilverStone Strider Gold S 1100W",
-   "brand": "SilverStone",
-   "watts": 1100,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "silverstone-strider-gold-s-1200w",
-   "name": "SilverStone Strider Gold S 1200W",
-   "brand": "SilverStone",
-   "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "silverstone-strider-gold-s-1500w",
-   "name": "SilverStone Strider Gold S 1500W",
-   "brand": "SilverStone",
-   "watts": 1500,
-   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -16717,19 +18344,35 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "silverstone-strider-platinum-1000w",
-   "name": "SilverStone Strider Platinum 1000W",
+   "id": "silverstone-strider-gold-s-1000w",
+   "name": "SilverStone Strider Gold S 1000W",
    "brand": "SilverStone",
    "watts": 1000,
-   "efficiency": "80+ Platinum",
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
-   "id": "silverstone-strider-platinum-1200w",
-   "name": "SilverStone Strider Platinum 1200W",
+   "id": "silverstone-strider-gold-s-1100w",
+   "name": "SilverStone Strider Gold S 1100W",
+   "brand": "SilverStone",
+   "watts": 1100,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "silverstone-strider-gold-s-1200w",
+   "name": "SilverStone Strider Gold S 1200W",
    "brand": "SilverStone",
    "watts": 1200,
-   "efficiency": "80+ Platinum",
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "silverstone-strider-gold-s-1500w",
+   "name": "SilverStone Strider Gold S 1500W",
+   "brand": "SilverStone",
+   "watts": 1500,
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -16753,6 +18396,22 @@ window.RATIO_CATALOG = {
    "name": "SilverStone Strider Platinum 850W",
    "brand": "SilverStone",
    "watts": 850,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "silverstone-strider-platinum-1000w",
+   "name": "SilverStone Strider Platinum 1000W",
+   "brand": "SilverStone",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "silverstone-strider-platinum-1200w",
+   "name": "SilverStone Strider Platinum 1200W",
+   "brand": "SilverStone",
+   "watts": 1200,
    "efficiency": "80+ Platinum",
    "modular": "full"
   },
@@ -16853,14 +18512,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "super-flower-leadex-iii-gold-1000w",
-   "name": "Super Flower Leadex III Gold 1000W",
-   "brand": "Super Flower",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "super-flower-leadex-iii-gold-550w",
    "name": "Super Flower Leadex III Gold 550W",
    "brand": "Super Flower",
@@ -16893,6 +18544,30 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "super-flower-leadex-iii-gold-1000w",
+   "name": "Super Flower Leadex III Gold 1000W",
+   "brand": "Super Flower",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "super-flower-leadex-platinum-2000w",
+   "name": "Super Flower Leadex Platinum 2000W",
+   "brand": "Super Flower",
+   "watts": 2000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "super-flower-leadex-titanium-750w",
+   "name": "Super Flower Leadex Titanium 750W",
+   "brand": "Super Flower",
+   "watts": 750,
+   "efficiency": "80+ Titanium",
+   "modular": "full"
+  },
+  {
    "id": "super-flower-leadex-titanium-1000w",
    "name": "Super Flower Leadex Titanium 1000W",
    "brand": "Super Flower",
@@ -16917,14 +18592,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "super-flower-leadex-titanium-750w",
-   "name": "Super Flower Leadex Titanium 750W",
-   "brand": "Super Flower",
-   "watts": 750,
-   "efficiency": "80+ Titanium",
-   "modular": "full"
-  },
-  {
    "id": "super-flower-leadex-v-gold-750w",
    "name": "Super Flower Leadex V Gold 750W",
    "brand": "Super Flower",
@@ -16941,14 +18608,6 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "super-flower-leadex-v-platinum-1000w",
-   "name": "Super Flower Leadex V Platinum 1000W",
-   "brand": "Super Flower",
-   "watts": 1000,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
    "id": "super-flower-leadex-v-platinum-750w",
    "name": "Super Flower Leadex V Platinum 750W",
    "brand": "Super Flower",
@@ -16962,6 +18621,22 @@ window.RATIO_CATALOG = {
    "brand": "Super Flower",
    "watts": 850,
    "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "super-flower-leadex-v-platinum-1000w",
+   "name": "Super Flower Leadex V Platinum 1000W",
+   "brand": "Super Flower",
+   "watts": 1000,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "super-flower-leadex-vii-gold-850w",
+   "name": "Super Flower Leadex VII Gold 850W",
+   "brand": "Super Flower",
+   "watts": 850,
+   "efficiency": "80+ Gold",
    "modular": "full"
   },
   {
@@ -16989,11 +18664,11 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
-   "id": "super-flower-leadex-vii-gold-850w",
-   "name": "Super Flower Leadex VII Gold 850W",
+   "id": "super-flower-leadex-vii-platinum-850w",
+   "name": "Super Flower Leadex VII Platinum 850W",
    "brand": "Super Flower",
    "watts": 850,
-   "efficiency": "80+ Gold",
+   "efficiency": "80+ Platinum",
    "modular": "full"
   },
   {
@@ -17017,14 +18692,6 @@ window.RATIO_CATALOG = {
    "name": "Super Flower Leadex VII Platinum 1300W",
    "brand": "Super Flower",
    "watts": 1300,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "super-flower-leadex-vii-platinum-850w",
-   "name": "Super Flower Leadex VII Platinum 850W",
-   "brand": "Super Flower",
-   "watts": 850,
    "efficiency": "80+ Platinum",
    "modular": "full"
   },
@@ -17109,14 +18776,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "thermaltake-toughpower-gf-a3-1050w",
-   "name": "Thermaltake Toughpower GF A3 1050W",
-   "brand": "Thermaltake",
-   "watts": 1050,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "thermaltake-toughpower-gf-a3-750w",
    "name": "Thermaltake Toughpower GF A3 750W",
    "brand": "Thermaltake",
@@ -17129,6 +18788,14 @@ window.RATIO_CATALOG = {
    "name": "Thermaltake Toughpower GF A3 850W",
    "brand": "Thermaltake",
    "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "thermaltake-toughpower-gf-a3-1050w",
+   "name": "Thermaltake Toughpower GF A3 1050W",
+   "brand": "Thermaltake",
+   "watts": 1050,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -17181,6 +18848,22 @@ window.RATIO_CATALOG = {
    "modular": "full"
   },
   {
+   "id": "thermaltake-toughpower-gf3-750w",
+   "name": "Thermaltake Toughpower GF3 750W",
+   "brand": "Thermaltake",
+   "watts": 750,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "thermaltake-toughpower-gf3-850w",
+   "name": "Thermaltake Toughpower GF3 850W",
+   "brand": "Thermaltake",
+   "watts": 850,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
    "id": "thermaltake-toughpower-gf3-1000w",
    "name": "Thermaltake Toughpower GF3 1000W",
    "brand": "Thermaltake",
@@ -17209,22 +18892,6 @@ window.RATIO_CATALOG = {
    "name": "Thermaltake Toughpower GF3 1650W",
    "brand": "Thermaltake",
    "watts": 1650,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "thermaltake-toughpower-gf3-750w",
-   "name": "Thermaltake Toughpower GF3 750W",
-   "brand": "Thermaltake",
-   "watts": 750,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "thermaltake-toughpower-gf3-850w",
-   "name": "Thermaltake Toughpower GF3 850W",
-   "brand": "Thermaltake",
-   "watts": 850,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -17285,22 +18952,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "thermaltake-toughpower-pf1-1050w",
-   "name": "Thermaltake Toughpower PF1 1050W",
-   "brand": "Thermaltake",
-   "watts": 1050,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
-   "id": "thermaltake-toughpower-pf1-1200w",
-   "name": "Thermaltake Toughpower PF1 1200W",
-   "brand": "Thermaltake",
-   "watts": 1200,
-   "efficiency": "80+ Platinum",
-   "modular": "full"
-  },
-  {
    "id": "thermaltake-toughpower-pf1-650w",
    "name": "Thermaltake Toughpower PF1 650W",
    "brand": "Thermaltake",
@@ -17321,6 +18972,22 @@ window.RATIO_CATALOG = {
    "name": "Thermaltake Toughpower PF1 850W",
    "brand": "Thermaltake",
    "watts": 850,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "thermaltake-toughpower-pf1-1050w",
+   "name": "Thermaltake Toughpower PF1 1050W",
+   "brand": "Thermaltake",
+   "watts": 1050,
+   "efficiency": "80+ Platinum",
+   "modular": "full"
+  },
+  {
+   "id": "thermaltake-toughpower-pf1-1200w",
+   "name": "Thermaltake Toughpower PF1 1200W",
+   "brand": "Thermaltake",
+   "watts": 1200,
    "efficiency": "80+ Platinum",
    "modular": "full"
   },
@@ -17354,6 +19021,14 @@ window.RATIO_CATALOG = {
    "brand": "Thermaltake",
    "watts": 850,
    "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "thermaltake-toughpower-tf3-1650w",
+   "name": "Thermaltake Toughpower TF3 1650W",
+   "brand": "Thermaltake",
+   "watts": 1650,
+   "efficiency": "80+ Titanium",
    "modular": "full"
   },
   {
@@ -17437,22 +19112,6 @@ window.RATIO_CATALOG = {
    "modular": "no"
   },
   {
-   "id": "zalman-watttera-1000w",
-   "name": "Zalman Watttera 1000W",
-   "brand": "Zalman",
-   "watts": 1000,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
-   "id": "zalman-watttera-1200w",
-   "name": "Zalman Watttera 1200W",
-   "brand": "Zalman",
-   "watts": 1200,
-   "efficiency": "80+ Gold",
-   "modular": "full"
-  },
-  {
    "id": "zalman-watttera-700w",
    "name": "Zalman Watttera 700W",
    "brand": "Zalman",
@@ -17465,6 +19124,22 @@ window.RATIO_CATALOG = {
    "name": "Zalman Watttera 800W",
    "brand": "Zalman",
    "watts": 800,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "zalman-watttera-1000w",
+   "name": "Zalman Watttera 1000W",
+   "brand": "Zalman",
+   "watts": 1000,
+   "efficiency": "80+ Gold",
+   "modular": "full"
+  },
+  {
+   "id": "zalman-watttera-1200w",
+   "name": "Zalman Watttera 1200W",
+   "brand": "Zalman",
+   "watts": 1200,
    "efficiency": "80+ Gold",
    "modular": "full"
   },
@@ -18071,6 +19746,24 @@ window.RATIO_CATALOG = {
    "panelGap": 0
   },
   {
+   "id": "asus-rog-hyperion-gr701",
+   "name": "ASUS ROG Hyperion GR701",
+   "brand": "ASUS",
+   "form": "E-ATX",
+   "maxGpu": 460,
+   "maxCooler": 190,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 4,
+   "verticalGpu": true,
+   "panelGap": 55
+  },
+  {
    "id": "asus-rog-strix-helios",
    "name": "ASUS ROG Strix Helios",
    "brand": "ASUS",
@@ -18177,6 +19870,24 @@ window.RATIO_CATALOG = {
    "fansIncluded": 2,
    "verticalGpu": false,
    "panelGap": 0
+  },
+  {
+   "id": "be-quiet-dark-base-701",
+   "name": "be quiet! Dark Base 701",
+   "brand": "be quiet!",
+   "form": "E-ATX",
+   "maxGpu": 415,
+   "maxCooler": 185,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 3,
+   "verticalGpu": true,
+   "panelGap": 55
   },
   {
    "id": "be-quiet-dark-base-pro-901",
@@ -18827,6 +20538,24 @@ window.RATIO_CATALOG = {
    "panelGap": 55
   },
   {
+   "id": "corsair-9000d-rgb-airflow",
+   "name": "Corsair 9000D RGB Airflow",
+   "brand": "Corsair",
+   "form": "EEB",
+   "maxGpu": 580,
+   "maxCooler": 180,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": false,
+    "side": true
+   },
+   "fansIncluded": 0,
+   "verticalGpu": true,
+   "panelGap": 55
+  },
+  {
    "id": "corsair-carbide-275q",
    "name": "Corsair Carbide 275Q",
    "brand": "Corsair",
@@ -19441,6 +21170,24 @@ window.RATIO_CATALOG = {
    "panelGap": 0
   },
   {
+   "id": "fractal-design-meshify-3-xl",
+   "name": "Fractal Design Meshify 3 XL",
+   "brand": "Fractal Design",
+   "form": "E-ATX",
+   "maxGpu": 512,
+   "maxCooler": 182,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 3,
+   "verticalGpu": false,
+   "panelGap": 50
+  },
+  {
    "id": "fractal-design-meshify-c",
    "name": "Fractal Design Meshify C",
    "brand": "Fractal Design",
@@ -19945,6 +21692,24 @@ window.RATIO_CATALOG = {
    "panelGap": 0
   },
   {
+   "id": "inwin-928",
+   "name": "InWin 928",
+   "brand": "InWin",
+   "form": "E-ATX",
+   "maxGpu": 480,
+   "maxCooler": 185,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": false,
+    "side": false
+   },
+   "fansIncluded": 12,
+   "verticalGpu": true,
+   "panelGap": 55
+  },
+  {
    "id": "inwin-alice",
    "name": "InWin Alice",
    "brand": "InWin",
@@ -20377,6 +22142,24 @@ window.RATIO_CATALOG = {
    "panelGap": 55
   },
   {
+   "id": "lian-li-o11d-evo-xl",
+   "name": "Lian Li O11D EVO XL",
+   "brand": "Lian Li",
+   "form": "E-ATX",
+   "maxGpu": 460,
+   "maxCooler": 167,
+   "grilles": {
+    "front": false,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 0,
+   "verticalGpu": true,
+   "panelGap": 55
+  },
+  {
    "id": "lian-li-sup03",
    "name": "Lian Li SUP03",
    "brand": "Lian Li",
@@ -20431,24 +22214,6 @@ window.RATIO_CATALOG = {
    "panelGap": 0
   },
   {
-   "id": "montech-air-1000-premium",
-   "name": "Montech Air 1000 Premium",
-   "brand": "Montech",
-   "form": "ATX",
-   "maxGpu": 415,
-   "maxCooler": 173,
-   "grilles": {
-    "front": true,
-    "top": true,
-    "rear": true,
-    "bottom": true,
-    "side": false
-   },
-   "fansIncluded": 4,
-   "verticalGpu": false,
-   "panelGap": 0
-  },
-  {
    "id": "montech-air-903-max",
    "name": "Montech Air 903 Max",
    "brand": "Montech",
@@ -20473,6 +22238,24 @@ window.RATIO_CATALOG = {
    "form": "ATX",
    "maxGpu": 410,
    "maxCooler": 171,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 4,
+   "verticalGpu": false,
+   "panelGap": 0
+  },
+  {
+   "id": "montech-air-1000-premium",
+   "name": "Montech Air 1000 Premium",
+   "brand": "Montech",
+   "form": "ATX",
+   "maxGpu": 415,
+   "maxCooler": 173,
    "grilles": {
     "front": true,
     "top": true,
@@ -20809,24 +22592,6 @@ window.RATIO_CATALOG = {
    "panelGap": 0
   },
   {
-   "id": "nzxt-h210",
-   "name": "NZXT H210",
-   "brand": "NZXT",
-   "form": "ITX",
-   "maxGpu": 340,
-   "maxCooler": 94,
-   "grilles": {
-    "front": false,
-    "top": true,
-    "rear": true,
-    "bottom": true,
-    "side": true
-   },
-   "fansIncluded": 1,
-   "verticalGpu": false,
-   "panelGap": 0
-  },
-  {
    "id": "nzxt-h5-flow",
    "name": "NZXT H5 Flow",
    "brand": "NZXT",
@@ -20859,78 +22624,6 @@ window.RATIO_CATALOG = {
     "side": false
    },
    "fansIncluded": 3,
-   "verticalGpu": false,
-   "panelGap": 0
-  },
-  {
-   "id": "nzxt-h500",
-   "name": "NZXT H500",
-   "brand": "NZXT",
-   "form": "ATX",
-   "maxGpu": 405,
-   "maxCooler": 169,
-   "grilles": {
-    "front": false,
-    "top": true,
-    "rear": true,
-    "bottom": true,
-    "side": false
-   },
-   "fansIncluded": 2,
-   "verticalGpu": false,
-   "panelGap": 0
-  },
-  {
-   "id": "nzxt-h510",
-   "name": "NZXT H510",
-   "brand": "NZXT",
-   "form": "ATX",
-   "maxGpu": 381,
-   "maxCooler": 165,
-   "grilles": {
-    "front": false,
-    "top": true,
-    "rear": true,
-    "bottom": true,
-    "side": false
-   },
-   "fansIncluded": 2,
-   "verticalGpu": true,
-   "panelGap": 25
-  },
-  {
-   "id": "nzxt-h510-flow",
-   "name": "NZXT H510 Flow",
-   "brand": "NZXT",
-   "form": "ATX",
-   "maxGpu": 381,
-   "maxCooler": 165,
-   "grilles": {
-    "front": true,
-    "top": true,
-    "rear": true,
-    "bottom": true,
-    "side": false
-   },
-   "fansIncluded": 2,
-   "verticalGpu": true,
-   "panelGap": 25
-  },
-  {
-   "id": "nzxt-h510i",
-   "name": "NZXT H510i",
-   "brand": "NZXT",
-   "form": "ATX",
-   "maxGpu": 400,
-   "maxCooler": 167,
-   "grilles": {
-    "front": false,
-    "top": true,
-    "rear": true,
-    "bottom": true,
-    "side": false
-   },
-   "fansIncluded": 2,
    "verticalGpu": false,
    "panelGap": 0
   },
@@ -21025,6 +22718,114 @@ window.RATIO_CATALOG = {
    "panelGap": 0
   },
   {
+   "id": "nzxt-h9-flow",
+   "name": "NZXT H9 Flow",
+   "brand": "NZXT",
+   "form": "ATX",
+   "maxGpu": 435,
+   "maxCooler": 165,
+   "grilles": {
+    "front": false,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 4,
+   "verticalGpu": true,
+   "panelGap": 55
+  },
+  {
+   "id": "nzxt-h210",
+   "name": "NZXT H210",
+   "brand": "NZXT",
+   "form": "ITX",
+   "maxGpu": 340,
+   "maxCooler": 94,
+   "grilles": {
+    "front": false,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 1,
+   "verticalGpu": false,
+   "panelGap": 0
+  },
+  {
+   "id": "nzxt-h500",
+   "name": "NZXT H500",
+   "brand": "NZXT",
+   "form": "ATX",
+   "maxGpu": 405,
+   "maxCooler": 169,
+   "grilles": {
+    "front": false,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 2,
+   "verticalGpu": false,
+   "panelGap": 0
+  },
+  {
+   "id": "nzxt-h510",
+   "name": "NZXT H510",
+   "brand": "NZXT",
+   "form": "ATX",
+   "maxGpu": 381,
+   "maxCooler": 165,
+   "grilles": {
+    "front": false,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 2,
+   "verticalGpu": true,
+   "panelGap": 25
+  },
+  {
+   "id": "nzxt-h510-flow",
+   "name": "NZXT H510 Flow",
+   "brand": "NZXT",
+   "form": "ATX",
+   "maxGpu": 381,
+   "maxCooler": 165,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 2,
+   "verticalGpu": true,
+   "panelGap": 25
+  },
+  {
+   "id": "nzxt-h510i",
+   "name": "NZXT H510i",
+   "brand": "NZXT",
+   "form": "ATX",
+   "maxGpu": 400,
+   "maxCooler": 167,
+   "grilles": {
+    "front": false,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 2,
+   "verticalGpu": false,
+   "panelGap": 0
+  },
+  {
    "id": "nzxt-h700i",
    "name": "NZXT H700i",
    "brand": "NZXT",
@@ -21059,24 +22860,6 @@ window.RATIO_CATALOG = {
    "fansIncluded": 2,
    "verticalGpu": false,
    "panelGap": 0
-  },
-  {
-   "id": "nzxt-h9-flow",
-   "name": "NZXT H9 Flow",
-   "brand": "NZXT",
-   "form": "ATX",
-   "maxGpu": 435,
-   "maxCooler": 165,
-   "grilles": {
-    "front": false,
-    "top": true,
-    "rear": true,
-    "bottom": true,
-    "side": false
-   },
-   "fansIncluded": 4,
-   "verticalGpu": true,
-   "panelGap": 55
   },
   {
    "id": "nzxt-phantom-410",
@@ -21259,6 +23042,24 @@ window.RATIO_CATALOG = {
    "panelGap": 55
   },
   {
+   "id": "phanteks-enthoo-elite",
+   "name": "Phanteks Enthoo Elite",
+   "brand": "Phanteks",
+   "form": "EEB",
+   "maxGpu": 554,
+   "maxCooler": 210,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 5,
+   "verticalGpu": true,
+   "panelGap": 55
+  },
+  {
    "id": "phanteks-enthoo-pro-2",
    "name": "Phanteks Enthoo Pro 2",
    "brand": "Phanteks",
@@ -21329,6 +23130,24 @@ window.RATIO_CATALOG = {
    "fansIncluded": 0,
    "verticalGpu": true,
    "panelGap": 60
+  },
+  {
+   "id": "phanteks-nv9",
+   "name": "Phanteks NV9",
+   "brand": "Phanteks",
+   "form": "E-ATX",
+   "maxGpu": 490,
+   "maxCooler": 205,
+   "grilles": {
+    "front": false,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": false
+   },
+   "fansIncluded": 0,
+   "verticalGpu": true,
+   "panelGap": 55
   },
   {
    "id": "phanteks-xt-pro-ultra",
@@ -21799,6 +23618,24 @@ window.RATIO_CATALOG = {
    "panelGap": 0
   },
   {
+   "id": "silverstone-rm600",
+   "name": "SilverStone RM600",
+   "brand": "SilverStone",
+   "form": "EEB",
+   "maxGpu": 340,
+   "maxCooler": 150,
+   "grilles": {
+    "front": true,
+    "top": false,
+    "rear": true,
+    "bottom": false,
+    "side": true
+   },
+   "fansIncluded": 2,
+   "verticalGpu": false,
+   "panelGap": 0
+  },
+  {
    "id": "silverstone-sg13",
    "name": "SilverStone SG13",
    "brand": "SilverStone",
@@ -21941,6 +23778,24 @@ window.RATIO_CATALOG = {
    "fansIncluded": 3,
    "verticalGpu": true,
    "panelGap": 55
+  },
+  {
+   "id": "thermaltake-core-w200",
+   "name": "Thermaltake Core W200",
+   "brand": "Thermaltake",
+   "form": "EEB",
+   "maxGpu": 635,
+   "maxCooler": 200,
+   "grilles": {
+    "front": true,
+    "top": true,
+    "rear": true,
+    "bottom": true,
+    "side": true
+   },
+   "fansIncluded": 0,
+   "verticalGpu": false,
+   "panelGap": 0
   },
   {
    "id": "thermaltake-divider-170-tg",
@@ -22251,6 +24106,33 @@ window.RATIO_CATALOG = {
    "fans": 2
   },
   {
+   "id": "alphacool-eisbaer-pro-aurora-420",
+   "name": "Alphacool Eisbaer Pro Aurora 420",
+   "brand": "Alphacool",
+   "type": "aio",
+   "radiator": 420,
+   "tdpRating": 380,
+   "fans": 3
+  },
+  {
+   "id": "arctic-freezer-7-x",
+   "name": "Arctic Freezer 7 X",
+   "brand": "Arctic",
+   "type": "air",
+   "height": 132,
+   "tdpRating": 150,
+   "fans": 1
+  },
+  {
+   "id": "arctic-freezer-7-x-co",
+   "name": "Arctic Freezer 7 X CO",
+   "brand": "Arctic",
+   "type": "air",
+   "height": 132,
+   "tdpRating": 150,
+   "fans": 1
+  },
+  {
    "id": "arctic-freezer-34",
    "name": "Arctic Freezer 34",
    "brand": "Arctic",
@@ -22285,24 +24167,6 @@ window.RATIO_CATALOG = {
    "height": 166,
    "tdpRating": 250,
    "fans": 2
-  },
-  {
-   "id": "arctic-freezer-7-x",
-   "name": "Arctic Freezer 7 X",
-   "brand": "Arctic",
-   "type": "air",
-   "height": 132,
-   "tdpRating": 150,
-   "fans": 1
-  },
-  {
-   "id": "arctic-freezer-7-x-co",
-   "name": "Arctic Freezer 7 X CO",
-   "brand": "Arctic",
-   "type": "air",
-   "height": 132,
-   "tdpRating": 150,
-   "fans": 1
   },
   {
    "id": "arctic-liquid-freezer-ii-120",
@@ -22384,6 +24248,15 @@ window.RATIO_CATALOG = {
    "radiator": 360,
    "tdpRating": 340,
    "fans": 2
+  },
+  {
+   "id": "arctic-liquid-freezer-iii-pro-420",
+   "name": "Arctic Liquid Freezer III Pro 420",
+   "brand": "Arctic",
+   "type": "aio",
+   "radiator": 420,
+   "tdpRating": 380,
+   "fans": 3
   },
   {
    "id": "asus-rog-ryujin-ii-360",
@@ -22482,6 +24355,15 @@ window.RATIO_CATALOG = {
    "type": "air",
    "height": 168,
    "tdpRating": 270,
+   "fans": 2
+  },
+  {
+   "id": "be-quiet-dark-rock-pro-tr4",
+   "name": "be quiet! Dark Rock Pro TR4",
+   "brand": "be quiet!",
+   "type": "air",
+   "height": 163,
+   "tdpRating": 250,
    "fans": 2
   },
   {
@@ -22728,6 +24610,15 @@ window.RATIO_CATALOG = {
    "fans": 2
   },
   {
+   "id": "corsair-icue-h60x-rgb-elite-120",
+   "name": "Corsair iCUE H60x RGB Elite 120",
+   "brand": "Corsair",
+   "type": "aio",
+   "radiator": 120,
+   "tdpRating": 200,
+   "fans": 1
+  },
+  {
    "id": "corsair-icue-h100i-elite-capellix-xt",
    "name": "Corsair iCUE H100i Elite Capellix XT",
    "brand": "Corsair",
@@ -22764,15 +24655,6 @@ window.RATIO_CATALOG = {
    "fans": 3
   },
   {
-   "id": "corsair-icue-h60x-rgb-elite-120",
-   "name": "Corsair iCUE H60x RGB Elite 120",
-   "brand": "Corsair",
-   "type": "aio",
-   "radiator": 120,
-   "tdpRating": 200,
-   "fans": 1
-  },
-  {
    "id": "corsair-icue-link-h100i-rgb-240",
    "name": "Corsair iCUE Link H100i RGB 240",
    "brand": "Corsair",
@@ -22807,6 +24689,15 @@ window.RATIO_CATALOG = {
    "radiator": 360,
    "tdpRating": 340,
    "fans": 2
+  },
+  {
+   "id": "corsair-icue-link-titan-420-rx-rgb",
+   "name": "Corsair iCUE Link Titan 420 RX RGB",
+   "brand": "Corsair",
+   "type": "aio",
+   "radiator": 420,
+   "tdpRating": 380,
+   "fans": 3
   },
   {
    "id": "cryorig-h7",
@@ -23376,6 +25267,24 @@ window.RATIO_CATALOG = {
    "fans": 1
   },
   {
+   "id": "noctua-nh-d9-dx-4677-4u",
+   "name": "Noctua NH-D9 DX-4677 4U",
+   "brand": "Noctua",
+   "type": "air",
+   "height": 134,
+   "tdpRating": 300,
+   "fans": 2
+  },
+  {
+   "id": "noctua-nh-d9l",
+   "name": "Noctua NH-D9L",
+   "brand": "Noctua",
+   "type": "air",
+   "height": 110,
+   "tdpRating": 180,
+   "fans": 1
+  },
+  {
    "id": "noctua-nh-d12l",
    "name": "Noctua NH-D12L",
    "brand": "Noctua",
@@ -23403,24 +25312,6 @@ window.RATIO_CATALOG = {
    "fans": 2
   },
   {
-   "id": "noctua-nh-d9l",
-   "name": "Noctua NH-D9L",
-   "brand": "Noctua",
-   "type": "air",
-   "height": 110,
-   "tdpRating": 180,
-   "fans": 1
-  },
-  {
-   "id": "noctua-nh-l12-ghost-s1",
-   "name": "Noctua NH-L12 Ghost S1",
-   "brand": "Noctua",
-   "type": "air",
-   "height": 66,
-   "tdpRating": 130,
-   "fans": 1
-  },
-  {
    "id": "noctua-nh-l9a-am5",
    "name": "Noctua NH-L9a-AM5",
    "brand": "Noctua",
@@ -23439,6 +25330,15 @@ window.RATIO_CATALOG = {
    "fans": 1
   },
   {
+   "id": "noctua-nh-l12-ghost-s1",
+   "name": "Noctua NH-L12 Ghost S1",
+   "brand": "Noctua",
+   "type": "air",
+   "height": 66,
+   "tdpRating": 130,
+   "fans": 1
+  },
+  {
    "id": "noctua-nh-p1",
    "name": "Noctua NH-P1",
    "brand": "Noctua",
@@ -23446,6 +25346,15 @@ window.RATIO_CATALOG = {
    "height": 158,
    "tdpRating": 120,
    "fans": 0
+  },
+  {
+   "id": "noctua-nh-u9s",
+   "name": "Noctua NH-U9S",
+   "brand": "Noctua",
+   "type": "air",
+   "height": 125,
+   "tdpRating": 180,
+   "fans": 1
   },
   {
    "id": "noctua-nh-u12a",
@@ -23475,13 +25384,13 @@ window.RATIO_CATALOG = {
    "fans": 1
   },
   {
-   "id": "noctua-nh-u9s",
-   "name": "Noctua NH-U9S",
+   "id": "noctua-nh-u14s-tr5-sp6",
+   "name": "Noctua NH-U14S TR5-SP6",
    "brand": "Noctua",
    "type": "air",
-   "height": 125,
-   "tdpRating": 180,
-   "fans": 1
+   "height": 165,
+   "tdpRating": 350,
+   "fans": 2
   },
   {
    "id": "nzxt-kraken-240",
@@ -23527,6 +25436,15 @@ window.RATIO_CATALOG = {
    "radiator": 360,
    "tdpRating": 340,
    "fans": 2
+  },
+  {
+   "id": "nzxt-kraken-elite-420-rgb",
+   "name": "NZXT Kraken Elite 420 RGB",
+   "brand": "NZXT",
+   "type": "aio",
+   "radiator": 420,
+   "tdpRating": 380,
+   "fans": 3
   },
   {
    "id": "nzxt-kraken-plus-280",
@@ -23628,6 +25546,24 @@ window.RATIO_CATALOG = {
    "fans": 1
   },
   {
+   "id": "silverstone-xe04-4677",
+   "name": "SilverStone XE04-4677",
+   "brand": "SilverStone",
+   "type": "air",
+   "height": 126,
+   "tdpRating": 270,
+   "fans": 1
+  },
+  {
+   "id": "silverstone-xe360-tr5",
+   "name": "SilverStone XE360-TR5",
+   "brand": "SilverStone",
+   "type": "aio",
+   "radiator": 360,
+   "tdpRating": 380,
+   "fans": 3
+  },
+  {
    "id": "thermalright-aqua-elite-240-v3",
    "name": "Thermalright Aqua Elite 240 V3",
    "brand": "Thermalright",
@@ -23655,15 +25591,6 @@ window.RATIO_CATALOG = {
    "fans": 1
   },
   {
-   "id": "thermalright-axp120-x67",
-   "name": "Thermalright AXP120-X67",
-   "brand": "Thermalright",
-   "type": "air",
-   "height": 67,
-   "tdpRating": 160,
-   "fans": 1
-  },
-  {
    "id": "thermalright-axp90-x47",
    "name": "Thermalright AXP90-X47",
    "brand": "Thermalright",
@@ -23679,6 +25606,15 @@ window.RATIO_CATALOG = {
    "type": "air",
    "height": 53,
    "tdpRating": 130,
+   "fans": 1
+  },
+  {
+   "id": "thermalright-axp120-x67",
+   "name": "Thermalright AXP120-X67",
+   "brand": "Thermalright",
+   "type": "air",
+   "height": 67,
+   "tdpRating": 160,
    "fans": 1
   },
   {
@@ -23817,6 +25753,15 @@ window.RATIO_CATALOG = {
    "fans": 2
   },
   {
+   "id": "thermaltake-th420-v2-argb-sync",
+   "name": "Thermaltake TH420 V2 ARGB Sync",
+   "brand": "Thermaltake",
+   "type": "aio",
+   "radiator": 420,
+   "tdpRating": 360,
+   "fans": 3
+  },
+  {
    "id": "thermaltake-toughliquid-240-argb",
    "name": "Thermaltake TOUGHLIQUID 240 ARGB",
    "brand": "Thermaltake",
@@ -23837,20 +25782,20 @@ window.RATIO_CATALOG = {
  ],
  "storage": [
   {
-   "id": "adata-ultimate-su800-128gb",
-   "name": "ADATA Ultimate SU800 128GB",
-   "brand": "ADATA",
-   "type": "sata-ssd",
-   "capacity": 128,
-   "read": 560,
-   "write": 520
-  },
-  {
    "id": "adata-ultimate-su800-1tb",
    "name": "ADATA Ultimate SU800 1TB",
    "brand": "ADATA",
    "type": "sata-ssd",
    "capacity": 1024,
+   "read": 560,
+   "write": 520
+  },
+  {
+   "id": "adata-ultimate-su800-128gb",
+   "name": "ADATA Ultimate SU800 128GB",
+   "brand": "ADATA",
+   "type": "sata-ssd",
+   "capacity": 128,
    "read": 560,
    "write": 520
   },
@@ -23918,20 +25863,20 @@ window.RATIO_CATALOG = {
    "write": 6800
   },
   {
-   "id": "adata-xpg-sx8100-256gb",
-   "name": "ADATA XPG SX8100 256GB",
-   "brand": "ADATA",
-   "type": "nvme",
-   "capacity": 256,
-   "read": 3500,
-   "write": 3000
-  },
-  {
    "id": "adata-xpg-sx8100-2tb",
    "name": "ADATA XPG SX8100 2TB",
    "brand": "ADATA",
    "type": "nvme",
    "capacity": 2000,
+   "read": 3500,
+   "write": 3000
+  },
+  {
+   "id": "adata-xpg-sx8100-256gb",
+   "name": "ADATA XPG SX8100 256GB",
+   "brand": "ADATA",
+   "type": "nvme",
+   "capacity": 256,
    "read": 3500,
    "write": 3000
   },
@@ -23999,6 +25944,15 @@ window.RATIO_CATALOG = {
    "write": 11800
   },
   {
+   "id": "corsair-mp700-pro-xt-4tb",
+   "name": "Corsair MP700 Pro XT 4TB",
+   "brand": "Corsair",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 14900,
+   "write": 14400
+  },
+  {
    "id": "crucial-bx500-240gb",
    "name": "Crucial BX500 240GB",
    "brand": "Crucial",
@@ -24035,20 +25989,20 @@ window.RATIO_CATALOG = {
    "write": 510
   },
   {
-   "id": "crucial-p2-250gb",
-   "name": "Crucial P2 250GB",
-   "brand": "Crucial",
-   "type": "nvme",
-   "capacity": 250,
-   "read": 2400,
-   "write": 1800
-  },
-  {
    "id": "crucial-p2-2tb",
    "name": "Crucial P2 2TB",
    "brand": "Crucial",
    "type": "nvme",
    "capacity": 2000,
+   "read": 2400,
+   "write": 1800
+  },
+  {
+   "id": "crucial-p2-250gb",
+   "name": "Crucial P2 250GB",
+   "brand": "Crucial",
+   "type": "nvme",
+   "capacity": 250,
    "read": 2400,
    "write": 1800
   },
@@ -24134,6 +26088,24 @@ window.RATIO_CATALOG = {
    "write": 12700
   },
   {
+   "id": "crucial-t705-4tb",
+   "name": "Crucial T705 4TB",
+   "brand": "Crucial",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 14100,
+   "write": 12600
+  },
+  {
+   "id": "crucial-t710-4tb",
+   "name": "Crucial T710 4TB",
+   "brand": "Crucial",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 14500,
+   "write": 13800
+  },
+  {
    "id": "gigabyte-aorus-gen4-500gb",
    "name": "Gigabyte Aorus Gen4 500GB",
    "brand": "Gigabyte",
@@ -24197,6 +26169,15 @@ window.RATIO_CATALOG = {
    "write": 7000
   },
   {
+   "id": "kingston-kc600-512gb",
+   "name": "Kingston KC600 512GB",
+   "brand": "Kingston",
+   "type": "sata-ssd",
+   "capacity": 512,
+   "read": 550,
+   "write": 520
+  },
+  {
    "id": "kingston-kc3000-1tb",
    "name": "Kingston KC3000 1TB",
    "brand": "Kingston",
@@ -24215,13 +26196,13 @@ window.RATIO_CATALOG = {
    "write": 6000
   },
   {
-   "id": "kingston-kc600-512gb",
-   "name": "Kingston KC600 512GB",
+   "id": "kingston-nv1-2tb",
+   "name": "Kingston NV1 2TB",
    "brand": "Kingston",
-   "type": "sata-ssd",
-   "capacity": 512,
-   "read": 550,
-   "write": 520
+   "type": "nvme",
+   "capacity": 2000,
+   "read": 2100,
+   "write": 1700
   },
   {
    "id": "kingston-nv1-250gb",
@@ -24229,15 +26210,6 @@ window.RATIO_CATALOG = {
    "brand": "Kingston",
    "type": "nvme",
    "capacity": 250,
-   "read": 2100,
-   "write": 1700
-  },
-  {
-   "id": "kingston-nv1-2tb",
-   "name": "Kingston NV1 2TB",
-   "brand": "Kingston",
-   "type": "nvme",
-   "capacity": 2000,
    "read": 2100,
    "write": 1700
   },
@@ -24267,6 +26239,15 @@ window.RATIO_CATALOG = {
    "capacity": 1000,
    "read": 6000,
    "write": 5000
+  },
+  {
+   "id": "kioxia-exceria-plus-g4-2tb",
+   "name": "KIOXIA EXCERIA PLUS G4 2TB",
+   "brand": "KIOXIA",
+   "type": "nvme",
+   "capacity": 2000,
+   "read": 10000,
+   "write": 8200
   },
   {
    "id": "lexar-nm620-512gb",
@@ -24323,6 +26304,15 @@ window.RATIO_CATALOG = {
    "write": 6300
   },
   {
+   "id": "lexar-nm1090-pro-8tb",
+   "name": "Lexar NM1090 Pro 8TB",
+   "brand": "Lexar",
+   "type": "nvme",
+   "capacity": 8000,
+   "read": 14400,
+   "write": 13400
+  },
+  {
    "id": "lexar-nq790-2tb",
    "name": "Lexar NQ790 2TB",
    "brand": "Lexar",
@@ -24332,20 +26322,20 @@ window.RATIO_CATALOG = {
    "write": 6000
   },
   {
-   "id": "lexar-ns100-256gb",
-   "name": "Lexar NS100 256GB",
-   "brand": "Lexar",
-   "type": "sata-ssd",
-   "capacity": 256,
-   "read": 550,
-   "write": 500
-  },
-  {
    "id": "lexar-ns100-2tb",
    "name": "Lexar NS100 2TB",
    "brand": "Lexar",
    "type": "sata-ssd",
    "capacity": 2000,
+   "read": 550,
+   "write": 500
+  },
+  {
+   "id": "lexar-ns100-256gb",
+   "name": "Lexar NS100 256GB",
+   "brand": "Lexar",
+   "type": "sata-ssd",
+   "capacity": 256,
    "read": 550,
    "write": 500
   },
@@ -24404,6 +26394,15 @@ window.RATIO_CATALOG = {
    "write": 12700
   },
   {
+   "id": "msi-spatium-m580-frozr-4tb",
+   "name": "MSI Spatium M580 Frozr 4TB",
+   "brand": "MSI",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 14100,
+   "write": 12600
+  },
+  {
    "id": "patriot-burst-elite-1-92tb",
    "name": "Patriot Burst Elite 1.92TB",
    "brand": "Patriot",
@@ -24449,6 +26448,15 @@ window.RATIO_CATALOG = {
    "write": 6800
   },
   {
+   "id": "pny-cs900-480gb",
+   "name": "PNY CS900 480GB",
+   "brand": "PNY",
+   "type": "sata-ssd",
+   "capacity": 480,
+   "read": 535,
+   "write": 515
+  },
+  {
    "id": "pny-cs1031-256gb",
    "name": "PNY CS1031 256GB",
    "brand": "PNY",
@@ -24474,15 +26482,6 @@ window.RATIO_CATALOG = {
    "capacity": 1000,
    "read": 7500,
    "write": 6850
-  },
-  {
-   "id": "pny-cs900-480gb",
-   "name": "PNY CS900 480GB",
-   "brand": "PNY",
-   "type": "sata-ssd",
-   "capacity": 480,
-   "read": 535,
-   "write": 515
   },
   {
    "id": "pny-xlr8-cs3040-500gb",
@@ -24539,6 +26538,15 @@ window.RATIO_CATALOG = {
    "write": 12700
   },
   {
+   "id": "sabrent-rocket-5-4tb",
+   "name": "Sabrent Rocket 5 4TB",
+   "brand": "Sabrent",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 14000,
+   "write": 12000
+  },
+  {
    "id": "sabrent-rocket-q-1tb",
    "name": "Sabrent Rocket Q 1TB",
    "brand": "Sabrent",
@@ -24557,20 +26565,20 @@ window.RATIO_CATALOG = {
    "write": 3000
   },
   {
-   "id": "samsung-860-evo-250gb",
-   "name": "Samsung 860 EVO 250GB",
-   "brand": "Samsung",
-   "type": "sata-ssd",
-   "capacity": 250,
-   "read": 550,
-   "write": 520
-  },
-  {
    "id": "samsung-860-evo-2tb",
    "name": "Samsung 860 EVO 2TB",
    "brand": "Samsung",
    "type": "sata-ssd",
    "capacity": 2000,
+   "read": 550,
+   "write": 520
+  },
+  {
+   "id": "samsung-860-evo-250gb",
+   "name": "Samsung 860 EVO 250GB",
+   "brand": "Samsung",
+   "type": "sata-ssd",
+   "capacity": 250,
    "read": 550,
    "write": 520
   },
@@ -24618,15 +26626,6 @@ window.RATIO_CATALOG = {
    "capacity": 8000,
    "read": 560,
    "write": 530
-  },
-  {
-   "id": "samsung-9100-pro-4tb",
-   "name": "Samsung 9100 Pro 4TB",
-   "brand": "Samsung",
-   "type": "nvme",
-   "capacity": 4000,
-   "read": 14700,
-   "write": 13300
   },
   {
    "id": "samsung-970-evo-plus-1tb",
@@ -24728,6 +26727,24 @@ window.RATIO_CATALOG = {
    "write": 6900
   },
   {
+   "id": "samsung-9100-pro-4tb",
+   "name": "Samsung 9100 Pro 4TB",
+   "brand": "Samsung",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 14700,
+   "write": 13300
+  },
+  {
+   "id": "samsung-9100-pro-8tb",
+   "name": "Samsung 9100 Pro 8TB",
+   "brand": "Samsung",
+   "type": "nvme",
+   "capacity": 8000,
+   "read": 14800,
+   "write": 13400
+  },
+  {
    "id": "seagate-barracuda-1tb-hdd",
    "name": "Seagate BarraCuda 1TB HDD",
    "brand": "Seagate",
@@ -24746,15 +26763,6 @@ window.RATIO_CATALOG = {
    "write": 220
   },
   {
-   "id": "seagate-barracuda-500gb-hdd",
-   "name": "Seagate BarraCuda 500GB HDD",
-   "brand": "Seagate",
-   "type": "hdd",
-   "capacity": 500,
-   "read": 190,
-   "write": 190
-  },
-  {
    "id": "seagate-barracuda-6tb-hdd",
    "name": "Seagate BarraCuda 6TB HDD",
    "brand": "Seagate",
@@ -24764,13 +26772,13 @@ window.RATIO_CATALOG = {
    "write": 190
   },
   {
-   "id": "seagate-barracuda-pro-12tb-hdd",
-   "name": "Seagate BarraCuda Pro 12TB HDD",
+   "id": "seagate-barracuda-500gb-hdd",
+   "name": "Seagate BarraCuda 500GB HDD",
    "brand": "Seagate",
    "type": "hdd",
-   "capacity": 12000,
-   "read": 220,
-   "write": 220
+   "capacity": 500,
+   "read": 190,
+   "write": 190
   },
   {
    "id": "seagate-barracuda-pro-6tb-hdd",
@@ -24778,6 +26786,15 @@ window.RATIO_CATALOG = {
    "brand": "Seagate",
    "type": "hdd",
    "capacity": 6000,
+   "read": 220,
+   "write": 220
+  },
+  {
+   "id": "seagate-barracuda-pro-12tb-hdd",
+   "name": "Seagate BarraCuda Pro 12TB HDD",
+   "brand": "Seagate",
+   "type": "hdd",
+   "capacity": 12000,
    "read": 220,
    "write": 220
   },
@@ -24798,6 +26815,15 @@ window.RATIO_CATALOG = {
    "capacity": 18000,
    "read": 270,
    "write": 270
+  },
+  {
+   "id": "seagate-exos-x24-24tb-hdd",
+   "name": "Seagate Exos X24 24TB HDD",
+   "brand": "Seagate",
+   "type": "hdd",
+   "capacity": 24000,
+   "read": 285,
+   "write": 285
   },
   {
    "id": "seagate-firecuda-510-1tb",
@@ -24845,24 +26871,6 @@ window.RATIO_CATALOG = {
    "write": 6900
   },
   {
-   "id": "seagate-ironwolf-12tb-hdd",
-   "name": "Seagate IronWolf 12TB HDD",
-   "brand": "Seagate",
-   "type": "hdd",
-   "capacity": 12000,
-   "read": 210,
-   "write": 210
-  },
-  {
-   "id": "seagate-ironwolf-18tb-hdd",
-   "name": "Seagate IronWolf 18TB HDD",
-   "brand": "Seagate",
-   "type": "hdd",
-   "capacity": 18000,
-   "read": 210,
-   "write": 210
-  },
-  {
    "id": "seagate-ironwolf-2tb-hdd",
    "name": "Seagate IronWolf 2TB HDD",
    "brand": "Seagate",
@@ -24881,22 +26889,22 @@ window.RATIO_CATALOG = {
    "write": 210
   },
   {
-   "id": "seagate-ironwolf-pro-14tb-hdd",
-   "name": "Seagate IronWolf Pro 14TB HDD",
+   "id": "seagate-ironwolf-12tb-hdd",
+   "name": "Seagate IronWolf 12TB HDD",
    "brand": "Seagate",
    "type": "hdd",
-   "capacity": 14000,
-   "read": 250,
-   "write": 250
+   "capacity": 12000,
+   "read": 210,
+   "write": 210
   },
   {
-   "id": "seagate-ironwolf-pro-20tb-hdd",
-   "name": "Seagate IronWolf Pro 20TB HDD",
+   "id": "seagate-ironwolf-18tb-hdd",
+   "name": "Seagate IronWolf 18TB HDD",
    "brand": "Seagate",
    "type": "hdd",
-   "capacity": 20000,
-   "read": 250,
-   "write": 250
+   "capacity": 18000,
+   "read": 210,
+   "write": 210
   },
   {
    "id": "seagate-ironwolf-pro-2tb-hdd",
@@ -24913,6 +26921,24 @@ window.RATIO_CATALOG = {
    "brand": "Seagate",
    "type": "hdd",
    "capacity": 8000,
+   "read": 250,
+   "write": 250
+  },
+  {
+   "id": "seagate-ironwolf-pro-14tb-hdd",
+   "name": "Seagate IronWolf Pro 14TB HDD",
+   "brand": "Seagate",
+   "type": "hdd",
+   "capacity": 14000,
+   "read": 250,
+   "write": 250
+  },
+  {
+   "id": "seagate-ironwolf-pro-20tb-hdd",
+   "name": "Seagate IronWolf Pro 20TB HDD",
+   "brand": "Seagate",
+   "type": "hdd",
+   "capacity": 20000,
    "read": 250,
    "write": 250
   },
@@ -25025,20 +27051,20 @@ window.RATIO_CATALOG = {
    "write": 3000
   },
   {
-   "id": "teamgroup-mp33-256gb",
-   "name": "TeamGroup MP33 256GB",
-   "brand": "TeamGroup",
-   "type": "nvme",
-   "capacity": 256,
-   "read": 1800,
-   "write": 1500
-  },
-  {
    "id": "teamgroup-mp33-2tb",
    "name": "TeamGroup MP33 2TB",
    "brand": "TeamGroup",
    "type": "nvme",
    "capacity": 2000,
+   "read": 1800,
+   "write": 1500
+  },
+  {
+   "id": "teamgroup-mp33-256gb",
+   "name": "TeamGroup MP33 256GB",
+   "brand": "TeamGroup",
+   "type": "nvme",
+   "capacity": 256,
    "read": 1800,
    "write": 1500
   },
@@ -25050,6 +27076,15 @@ window.RATIO_CATALOG = {
    "capacity": 4000,
    "read": 12400,
    "write": 11800
+  },
+  {
+   "id": "toshiba-n300-6tb-hdd",
+   "name": "Toshiba N300 6TB HDD",
+   "brand": "Toshiba",
+   "type": "hdd",
+   "capacity": 6000,
+   "read": 248,
+   "write": 248
   },
   {
    "id": "toshiba-n300-12tb-hdd",
@@ -25066,15 +27101,6 @@ window.RATIO_CATALOG = {
    "brand": "Toshiba",
    "type": "hdd",
    "capacity": 18000,
-   "read": 248,
-   "write": 248
-  },
-  {
-   "id": "toshiba-n300-6tb-hdd",
-   "name": "Toshiba N300 6TB HDD",
-   "brand": "Toshiba",
-   "type": "hdd",
-   "capacity": 6000,
    "read": 248,
    "write": 248
   },
@@ -25097,6 +27123,15 @@ window.RATIO_CATALOG = {
    "write": 180
   },
   {
+   "id": "toshiba-x300-4tb-hdd",
+   "name": "Toshiba X300 4TB HDD",
+   "brand": "Toshiba",
+   "type": "hdd",
+   "capacity": 4000,
+   "read": 248,
+   "write": 248
+  },
+  {
    "id": "toshiba-x300-10tb-hdd",
    "name": "Toshiba X300 10TB HDD",
    "brand": "Toshiba",
@@ -25113,24 +27148,6 @@ window.RATIO_CATALOG = {
    "capacity": 16000,
    "read": 248,
    "write": 248
-  },
-  {
-   "id": "toshiba-x300-4tb-hdd",
-   "name": "Toshiba X300 4TB HDD",
-   "brand": "Toshiba",
-   "type": "hdd",
-   "capacity": 4000,
-   "read": 248,
-   "write": 248
-  },
-  {
-   "id": "wd-black-10tb-hdd",
-   "name": "WD Black 10TB HDD",
-   "brand": "Western Digital",
-   "type": "hdd",
-   "capacity": 10000,
-   "read": 227,
-   "write": 227
   },
   {
    "id": "wd-black-2tb-hdd",
@@ -25151,31 +27168,13 @@ window.RATIO_CATALOG = {
    "write": 227
   },
   {
-   "id": "wd-black-sn7100-4tb",
-   "name": "WD Black SN7100 4TB",
+   "id": "wd-black-10tb-hdd",
+   "name": "WD Black 10TB HDD",
    "brand": "Western Digital",
-   "type": "nvme",
-   "capacity": 4000,
-   "read": 7250,
-   "write": 6900
-  },
-  {
-   "id": "wd-black-sn7100-500gb",
-   "name": "WD Black SN7100 500GB",
-   "brand": "Western Digital",
-   "type": "nvme",
-   "capacity": 500,
-   "read": 7250,
-   "write": 6900
-  },
-  {
-   "id": "wd-black-sn750-250gb",
-   "name": "WD Black SN750 250GB",
-   "brand": "Western Digital",
-   "type": "nvme",
-   "capacity": 250,
-   "read": 3470,
-   "write": 3000
+   "type": "hdd",
+   "capacity": 10000,
+   "read": 227,
+   "write": 227
   },
   {
    "id": "wd-black-sn750-2tb",
@@ -25183,6 +27182,15 @@ window.RATIO_CATALOG = {
    "brand": "Western Digital",
    "type": "nvme",
    "capacity": 2000,
+   "read": 3470,
+   "write": 3000
+  },
+  {
+   "id": "wd-black-sn750-250gb",
+   "name": "WD Black SN750 250GB",
+   "brand": "Western Digital",
+   "type": "nvme",
+   "capacity": 250,
    "read": 3470,
    "write": 3000
   },
@@ -25232,6 +27240,24 @@ window.RATIO_CATALOG = {
    "write": 6600
   },
   {
+   "id": "wd-black-sn7100-4tb",
+   "name": "WD Black SN7100 4TB",
+   "brand": "Western Digital",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 7250,
+   "write": 6900
+  },
+  {
+   "id": "wd-black-sn7100-500gb",
+   "name": "WD Black SN7100 500GB",
+   "brand": "Western Digital",
+   "type": "nvme",
+   "capacity": 500,
+   "read": 7250,
+   "write": 6900
+  },
+  {
    "id": "wd-blue-1tb-hdd",
    "name": "WD Blue 1TB HDD",
    "brand": "Western Digital",
@@ -25277,15 +27303,6 @@ window.RATIO_CATALOG = {
    "write": 520
   },
   {
-   "id": "wd-blue-sn5000-1tb",
-   "name": "WD Blue SN5000 1TB",
-   "brand": "Western Digital",
-   "type": "nvme",
-   "capacity": 1000,
-   "read": 5500,
-   "write": 5000
-  },
-  {
    "id": "wd-blue-sn570-1tb",
    "name": "WD Blue SN570 1TB",
    "brand": "Western Digital",
@@ -25313,13 +27330,13 @@ window.RATIO_CATALOG = {
    "write": 4150
   },
   {
-   "id": "wd-green-sn350-250gb",
-   "name": "WD Green SN350 250GB",
+   "id": "wd-blue-sn5000-1tb",
+   "name": "WD Blue SN5000 1TB",
    "brand": "Western Digital",
    "type": "nvme",
-   "capacity": 250,
-   "read": 2400,
-   "write": 1650
+   "capacity": 1000,
+   "read": 5500,
+   "write": 5000
   },
   {
    "id": "wd-green-sn350-2tb",
@@ -25331,13 +27348,13 @@ window.RATIO_CATALOG = {
    "write": 1650
   },
   {
-   "id": "wd-purple-10tb-hdd",
-   "name": "WD Purple 10TB HDD",
+   "id": "wd-green-sn350-250gb",
+   "name": "WD Green SN350 250GB",
    "brand": "Western Digital",
-   "type": "hdd",
-   "capacity": 10000,
-   "read": 180,
-   "write": 180
+   "type": "nvme",
+   "capacity": 250,
+   "read": 2400,
+   "write": 1650
   },
   {
    "id": "wd-purple-4tb-hdd",
@@ -25349,13 +27366,13 @@ window.RATIO_CATALOG = {
    "write": 180
   },
   {
-   "id": "wd-red-plus-14tb-hdd",
-   "name": "WD Red Plus 14TB HDD",
+   "id": "wd-purple-10tb-hdd",
+   "name": "WD Purple 10TB HDD",
    "brand": "Western Digital",
    "type": "hdd",
-   "capacity": 14000,
-   "read": 210,
-   "write": 210
+   "capacity": 10000,
+   "read": 180,
+   "write": 180
   },
   {
    "id": "wd-red-plus-3tb-hdd",
@@ -25376,6 +27393,15 @@ window.RATIO_CATALOG = {
    "write": 210
   },
   {
+   "id": "wd-red-plus-14tb-hdd",
+   "name": "WD Red Plus 14TB HDD",
+   "brand": "Western Digital",
+   "type": "hdd",
+   "capacity": 14000,
+   "read": 210,
+   "write": 210
+  },
+  {
    "id": "wd-red-sa500-1tb",
    "name": "WD Red SA500 1TB",
    "brand": "Western Digital",
@@ -25392,6 +27418,33 @@ window.RATIO_CATALOG = {
    "capacity": 1000,
    "read": 3430,
    "write": 3000
+  },
+  {
+   "id": "wd-ultrastar-dc-hc590-26tb",
+   "name": "WD Ultrastar DC HC590 26TB",
+   "brand": "Western Digital",
+   "type": "hdd",
+   "capacity": 26000,
+   "read": 302,
+   "write": 302
+  },
+  {
+   "id": "wd-black-sn8100-4tb",
+   "name": "WD_BLACK SN8100 4TB",
+   "brand": "Western Digital",
+   "type": "nvme",
+   "capacity": 4000,
+   "read": 14900,
+   "write": 14000
+  },
+  {
+   "id": "wd-black-sn8100-8tb",
+   "name": "WD_BLACK SN8100 8TB",
+   "brand": "Western Digital",
+   "type": "nvme",
+   "capacity": 8000,
+   "read": 14900,
+   "write": 13200
   }
  ],
  "fans": [
@@ -25444,30 +27497,6 @@ window.RATIO_CATALOG = {
    "rpm": 2100
   },
   {
-   "id": "arctic-f12-pwm",
-   "name": "Arctic F12 PWM",
-   "brand": "Arctic",
-   "size": 120,
-   "cfm": 53,
-   "rpm": 1350
-  },
-  {
-   "id": "arctic-f12-silent",
-   "name": "Arctic F12 Silent",
-   "brand": "Arctic",
-   "size": 120,
-   "cfm": 37,
-   "rpm": 800
-  },
-  {
-   "id": "arctic-f14-silent",
-   "name": "Arctic F14 Silent",
-   "brand": "Arctic",
-   "size": 140,
-   "cfm": 50,
-   "rpm": 680
-  },
-  {
    "id": "arctic-f8-pwm",
    "name": "Arctic F8 PWM",
    "brand": "Arctic",
@@ -25500,6 +27529,38 @@ window.RATIO_CATALOG = {
    "rpm": 880
   },
   {
+   "id": "arctic-f12-pwm",
+   "name": "Arctic F12 PWM",
+   "brand": "Arctic",
+   "size": 120,
+   "cfm": 53,
+   "rpm": 1350
+  },
+  {
+   "id": "arctic-f12-silent",
+   "name": "Arctic F12 Silent",
+   "brand": "Arctic",
+   "size": 120,
+   "cfm": 37,
+   "rpm": 800
+  },
+  {
+   "id": "arctic-f14-silent",
+   "name": "Arctic F14 Silent",
+   "brand": "Arctic",
+   "size": 140,
+   "cfm": 50,
+   "rpm": 680
+  },
+  {
+   "id": "arctic-p9-pwm",
+   "name": "Arctic P9 PWM",
+   "brand": "Arctic",
+   "size": 92,
+   "cfm": 25,
+   "rpm": 1980
+  },
+  {
    "id": "arctic-p12-max",
    "name": "Arctic P12 Max",
    "brand": "Arctic",
@@ -25524,20 +27585,20 @@ window.RATIO_CATALOG = {
    "rpm": 2805
   },
   {
+   "id": "arctic-p14-pro",
+   "name": "Arctic P14 Pro",
+   "brand": "Arctic",
+   "size": 140,
+   "cfm": 110,
+   "rpm": 2500
+  },
+  {
    "id": "arctic-p14-pwm",
    "name": "Arctic P14 PWM",
    "brand": "Arctic",
    "size": 140,
    "cfm": 73,
    "rpm": 1700
-  },
-  {
-   "id": "arctic-p9-pwm",
-   "name": "Arctic P9 PWM",
-   "brand": "Arctic",
-   "size": 92,
-   "cfm": 25,
-   "rpm": 1980
   },
   {
    "id": "asus-rog-strix-xf120",
@@ -25580,6 +27641,14 @@ window.RATIO_CATALOG = {
    "rpm": 1785
   },
   {
+   "id": "be-quiet-pure-wings-2-92mm-pwm",
+   "name": "be quiet! Pure Wings 2 92mm PWM",
+   "brand": "be quiet!",
+   "size": 92,
+   "cfm": 23,
+   "rpm": 1650
+  },
+  {
    "id": "be-quiet-pure-wings-2-120mm-pwm",
    "name": "be quiet! Pure Wings 2 120mm PWM",
    "brand": "be quiet!",
@@ -25594,14 +27663,6 @@ window.RATIO_CATALOG = {
    "size": 140,
    "cfm": 69,
    "rpm": 1275
-  },
-  {
-   "id": "be-quiet-pure-wings-2-92mm-pwm",
-   "name": "be quiet! Pure Wings 2 92mm PWM",
-   "brand": "be quiet!",
-   "size": 92,
-   "cfm": 23,
-   "rpm": 1650
   },
   {
    "id": "be-quiet-pure-wings-3-120mm-pwm",
@@ -25660,6 +27721,14 @@ window.RATIO_CATALOG = {
    "rpm": 2125
   },
   {
+   "id": "be-quiet-silent-wings-pro-4-140mm-pwm",
+   "name": "be quiet! Silent Wings Pro 4 140mm PWM",
+   "brand": "be quiet!",
+   "size": 140,
+   "cfm": 97,
+   "rpm": 2400
+  },
+  {
    "id": "cooler-master-masterfan-mf120-halo",
    "name": "Cooler Master MasterFan MF120 Halo",
    "brand": "Cooler Master",
@@ -25698,6 +27767,14 @@ window.RATIO_CATALOG = {
    "size": 120,
    "cfm": 75,
    "rpm": 2400
+  },
+  {
+   "id": "cooler-master-mobius-140p-argb",
+   "name": "Cooler Master Mobius 140P ARGB",
+   "brand": "Cooler Master",
+   "size": 140,
+   "cfm": 77,
+   "rpm": 1900
   },
   {
    "id": "cooler-master-sickleflow-120-argb",
@@ -25842,6 +27919,14 @@ window.RATIO_CATALOG = {
    "size": 140,
    "cfm": 85,
    "rpm": 2040
+  },
+  {
+   "id": "corsair-rs140-max",
+   "name": "Corsair RS140 MAX",
+   "brand": "Corsair",
+   "size": 140,
+   "cfm": 104,
+   "rpm": 1600
   },
   {
    "id": "corsair-rx120-rgb",
@@ -26180,6 +28265,14 @@ window.RATIO_CATALOG = {
    "rpm": 2000
   },
   {
+   "id": "noctua-nf-a9-pwm",
+   "name": "Noctua NF-A9 PWM",
+   "brand": "Noctua",
+   "size": 92,
+   "cfm": 46,
+   "rpm": 2000
+  },
+  {
    "id": "noctua-nf-a12x15-pwm",
    "name": "Noctua NF-A12x15 PWM",
    "brand": "Noctua",
@@ -26212,12 +28305,20 @@ window.RATIO_CATALOG = {
    "rpm": 1573
   },
   {
-   "id": "noctua-nf-a9-pwm",
-   "name": "Noctua NF-A9 PWM",
+   "id": "noctua-nf-a14x25-g2-pwm",
+   "name": "Noctua NF-A14x25 G2 PWM",
    "brand": "Noctua",
-   "size": 92,
-   "cfm": 46,
-   "rpm": 2000
+   "size": 140,
+   "cfm": 92,
+   "rpm": 1500
+  },
+  {
+   "id": "noctua-nf-a20-pwm",
+   "name": "Noctua NF-A20 PWM",
+   "brand": "Noctua",
+   "size": 200,
+   "cfm": 86,
+   "rpm": 800
   },
   {
    "id": "noctua-nf-b9-redux-1600-pwm",
@@ -26364,6 +28465,14 @@ window.RATIO_CATALOG = {
    "rpm": 3000
   },
   {
+   "id": "phanteks-t30-140",
+   "name": "Phanteks T30-140",
+   "brand": "Phanteks",
+   "size": 140,
+   "cfm": 140,
+   "rpm": 2500
+  },
+  {
    "id": "scythe-grand-flex-120-pwm",
    "name": "Scythe Grand Flex 120 PWM",
    "brand": "Scythe",
@@ -26372,20 +28481,20 @@ window.RATIO_CATALOG = {
    "rpm": 2400
   },
   {
-   "id": "scythe-kaze-flex-140-pwm",
-   "name": "Scythe Kaze Flex 140 PWM",
-   "brand": "Scythe",
-   "size": 140,
-   "cfm": 69,
-   "rpm": 1020
-  },
-  {
    "id": "scythe-kaze-flex-92-pwm",
    "name": "Scythe Kaze Flex 92 PWM",
    "brand": "Scythe",
    "size": 92,
    "cfm": 23,
    "rpm": 1320
+  },
+  {
+   "id": "scythe-kaze-flex-140-pwm",
+   "name": "Scythe Kaze Flex 140 PWM",
+   "brand": "Scythe",
+   "size": 140,
+   "cfm": 69,
+   "rpm": 1020
   },
   {
    "id": "scythe-wonder-snail-120-pwm",
@@ -26514,6 +28623,14 @@ window.RATIO_CATALOG = {
    "size": 120,
    "cfm": 72,
    "rpm": 2000
+  },
+  {
+   "id": "thermaltake-toughfan-14-pro",
+   "name": "Thermaltake ToughFan 14 Pro",
+   "brand": "Thermaltake",
+   "size": 140,
+   "cfm": 120,
+   "rpm": 2000
   }
  ],
  "games": [
@@ -26572,6 +28689,14 @@ window.RATIO_CATALOG = {
    "cpuDemand": 65,
    "gpuDemand": 70,
    "vram": 6
+  },
+  {
+   "id": "arc-raiders",
+   "name": "ARC Raiders",
+   "brand": "Embark Studios",
+   "cpuDemand": 70,
+   "gpuDemand": 80,
+   "vram": 8
   },
   {
    "id": "ark-survival-ascended",
@@ -26678,14 +28803,6 @@ window.RATIO_CATALOG = {
    "vram": 4
   },
   {
-   "id": "battlefield-2042",
-   "name": "Battlefield 2042",
-   "brand": "Electronic Arts",
-   "cpuDemand": 85,
-   "gpuDemand": 85,
-   "vram": 10
-  },
-  {
    "id": "battlefield-4",
    "name": "Battlefield 4",
    "brand": "Electronic Arts",
@@ -26699,6 +28816,14 @@ window.RATIO_CATALOG = {
    "brand": "Electronic Arts",
    "cpuDemand": 90,
    "gpuDemand": 90,
+   "vram": 10
+  },
+  {
+   "id": "battlefield-2042",
+   "name": "Battlefield 2042",
+   "brand": "Electronic Arts",
+   "cpuDemand": 85,
+   "gpuDemand": 85,
    "vram": 10
   },
   {
@@ -26723,6 +28848,14 @@ window.RATIO_CATALOG = {
    "brand": "2K",
    "cpuDemand": 75,
    "gpuDemand": 90,
+   "vram": 8
+  },
+  {
+   "id": "call-of-duty-black-ops-7",
+   "name": "Call of Duty: Black Ops 7",
+   "brand": "Activision",
+   "cpuDemand": 70,
+   "gpuDemand": 80,
    "vram": 8
   },
   {
@@ -26820,6 +28953,14 @@ window.RATIO_CATALOG = {
    "cpuDemand": 70,
    "gpuDemand": 60,
    "vram": 6
+  },
+  {
+   "id": "cronos-the-new-dawn",
+   "name": "Cronos: The New Dawn",
+   "brand": "Bloober Team",
+   "cpuDemand": 70,
+   "gpuDemand": 90,
+   "vram": 10
   },
   {
    "id": "crusader-kings-iii",
@@ -26987,6 +29128,14 @@ window.RATIO_CATALOG = {
    "brand": "Techland",
    "cpuDemand": 65,
    "gpuDemand": 85,
+   "vram": 8
+  },
+  {
+   "id": "dying-light-the-beast",
+   "name": "Dying Light: The Beast",
+   "brand": "Techland",
+   "cpuDemand": 80,
+   "gpuDemand": 90,
    "vram": 8
   },
   {
@@ -27254,6 +29403,14 @@ window.RATIO_CATALOG = {
    "vram": 2
   },
   {
+   "id": "hades-ii",
+   "name": "Hades II",
+   "brand": "Supergiant Games",
+   "cpuDemand": 35,
+   "gpuDemand": 45,
+   "vram": 4
+  },
+  {
    "id": "halo-infinite",
    "name": "Halo Infinite",
    "brand": "Xbox Game Studios",
@@ -27299,6 +29456,14 @@ window.RATIO_CATALOG = {
    "brand": "Team Cherry",
    "cpuDemand": 25,
    "gpuDemand": 30,
+   "vram": 2
+  },
+  {
+   "id": "hollow-knight-silksong",
+   "name": "Hollow Knight: Silksong",
+   "brand": "Team Cherry",
+   "cpuDemand": 30,
+   "gpuDemand": 35,
    "vram": 2
   },
   {
@@ -27366,6 +29531,14 @@ window.RATIO_CATALOG = {
    "vram": 6
   },
   {
+   "id": "kingdom-come-deliverance-ii",
+   "name": "Kingdom Come: Deliverance II",
+   "brand": "Warhorse Studios",
+   "cpuDemand": 85,
+   "gpuDemand": 90,
+   "vram": 12
+  },
+  {
    "id": "league-of-legends",
    "name": "League of Legends",
    "brand": "Riot Games",
@@ -27382,6 +29555,14 @@ window.RATIO_CATALOG = {
    "vram": 4
   },
   {
+   "id": "like-a-dragon-pirate-yakuza-in-hawaii",
+   "name": "Like a Dragon: Pirate Yakuza in Hawaii",
+   "brand": "Sega",
+   "cpuDemand": 50,
+   "gpuDemand": 65,
+   "vram": 6
+  },
+  {
    "id": "loop-hero",
    "name": "Loop Hero",
    "brand": "Devolver Digital",
@@ -27396,6 +29577,14 @@ window.RATIO_CATALOG = {
    "cpuDemand": 60,
    "gpuDemand": 75,
    "vram": 6
+  },
+  {
+   "id": "mafia-the-old-country",
+   "name": "Mafia: The Old Country",
+   "brand": "2K",
+   "cpuDemand": 80,
+   "gpuDemand": 95,
+   "vram": 12
   },
   {
    "id": "marvel-rivals",
@@ -27491,6 +29680,14 @@ window.RATIO_CATALOG = {
    "brand": "Amazon Games",
    "cpuDemand": 65,
    "gpuDemand": 80,
+   "vram": 8
+  },
+  {
+   "id": "ninja-gaiden-4",
+   "name": "Ninja Gaiden 4",
+   "brand": "Xbox Game Studios",
+   "cpuDemand": 60,
+   "gpuDemand": 70,
    "vram": 8
   },
   {
@@ -27742,6 +29939,14 @@ window.RATIO_CATALOG = {
    "vram": 4
   },
   {
+   "id": "silent-hill-f",
+   "name": "Silent Hill f",
+   "brand": "Konami",
+   "cpuDemand": 70,
+   "gpuDemand": 85,
+   "vram": 8
+  },
+  {
    "id": "sonic-frontiers",
    "name": "Sonic Frontiers",
    "brand": "Sega",
@@ -27772,6 +29977,14 @@ window.RATIO_CATALOG = {
    "cpuDemand": 85,
    "gpuDemand": 90,
    "vram": 10
+  },
+  {
+   "id": "split-fiction",
+   "name": "Split Fiction",
+   "brand": "Electronic Arts",
+   "cpuDemand": 70,
+   "gpuDemand": 80,
+   "vram": 8
   },
   {
    "id": "stalker-2-heart-of-chornobyl",
