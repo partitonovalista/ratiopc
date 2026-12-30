@@ -4775,3 +4775,98 @@ main,section,.hero,body[data-mode="advanced"] .hero,footer,footer.site-footer{ba
 .hero-live{background:linear-gradient(180deg,rgba(10,17,28,.44),rgba(8,13,21,.36))!important}
 @media(max-width:700px){.wave-bg{opacity:1!important}}
 @media print{.wave-bg{display:none!important}}
+
+/* ===== v67: everything scrolls, no cut under the header =====
+   Andrea compared another site and asked for the whole page to scroll:
+   header and base/advanced pill are normal document flow again, not
+   sticky/fixed. The ambient constellation/wave canvas remains fixed
+   behind the page, but the header itself has no opaque slab, border or
+   shadow that could read as a horizontal cut while scrolling. */
+html{scroll-padding-top:0!important}
+#topbar,
+body #topbar.scrolled,
+body.modal-open #topbar{
+  position:relative!important;
+  top:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  left:auto!important;
+  z-index:1!important;
+  transform:none!important;
+  background:transparent!important;
+  background-image:none!important;
+  border-bottom:0!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  padding-top:calc(.85rem + env(safe-area-inset-top))!important;
+}
+#topbar::before,
+#topbar::after{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+}
+#topbar .mode-toggle{
+  position:relative!important;
+  top:auto!important;
+}
+main{position:relative!important;z-index:1!important}
+@media(max-width:700px){
+  #topbar,
+  body #topbar.scrolled,
+  body.modal-open #topbar{
+    padding-top:calc(.75rem + env(safe-area-inset-top))!important;
+  }
+}
+@media print{#topbar{position:static!important}}
+
+/* ===== v68: sticky translucent header over fixed background =====
+   Header returns to v66 sticky behavior. It is translucent with a
+   long bottom fade, so fixed background and scrolling text remain
+   subtly visible underneath without a sharp horizontal cut. */
+html{scroll-padding-top:150px!important}
+.wave-bg{
+  position:fixed!important;top:-2px!important;right:-2px!important;
+  bottom:-2px!important;left:-2px!important;width:auto!important;
+  height:auto!important;max-width:none!important;max-height:none!important;
+  z-index:0!important;pointer-events:none!important;overflow:hidden!important;
+  opacity:1!important;-webkit-mask-image:none!important;mask-image:none!important;
+}
+.wave-bg::after{content:none!important;display:none!important;background:none!important}
+#waveCanvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block!important;pointer-events:none!important}
+main,footer{position:relative!important;z-index:1!important}
+#topbar,body #topbar.scrolled{
+  position:sticky!important;top:0!important;right:auto!important;
+  bottom:auto!important;left:auto!important;z-index:300!important;
+  transform:none!important;padding-top:calc(.65rem + env(safe-area-inset-top))!important;padding-bottom:.65rem!important;
+  background:linear-gradient(180deg,rgba(5,9,15,.88) 0%,rgba(5,9,15,.82) 58%,rgba(5,9,15,.58) 84%,rgba(5,9,15,.22) 100%)!important;
+  background-image:linear-gradient(180deg,rgba(5,9,15,.88) 0%,rgba(5,9,15,.82) 58%,rgba(5,9,15,.58) 84%,rgba(5,9,15,.22) 100%)!important;
+  border-bottom:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.25)!important;
+          backdrop-filter:blur(14px) saturate(1.25)!important;
+}
+body.modal-open #topbar{
+  position:sticky!important;top:0!important;z-index:300!important;
+  transform:translate3d(0,calc(-100% - 4px),0)!important;
+  opacity:0!important;pointer-events:none!important;
+}
+#topbar::before{content:none!important;display:none!important;background:none!important}
+#topbar::after{
+  content:""!important;display:block!important;position:absolute!important;
+  left:0!important;right:0!important;top:100%!important;height:42px!important;
+  pointer-events:none!important;
+  background:linear-gradient(180deg,rgba(5,9,15,.20),rgba(5,9,15,.08) 45%,rgba(5,9,15,0))!important;
+}
+#topbar .mode-toggle{position:relative!important;top:auto!important}
+@media(max-width:760px){html{scroll-padding-top:168px!important}}
+@media(max-width:700px){
+  #topbar::after{height:34px!important}
+  #topbar,body #topbar.scrolled{
+    background:linear-gradient(180deg,rgba(5,9,15,.90) 0%,rgba(5,9,15,.84) 56%,rgba(5,9,15,.60) 84%,rgba(5,9,15,.24) 100%)!important;
+    background-image:linear-gradient(180deg,rgba(5,9,15,.90) 0%,rgba(5,9,15,.84) 56%,rgba(5,9,15,.60) 84%,rgba(5,9,15,.24) 100%)!important;
+    -webkit-backdrop-filter:blur(12px) saturate(1.2)!important;
+            backdrop-filter:blur(12px) saturate(1.2)!important;
+  }
+}
+@media print{#topbar{position:static!important}.wave-bg{display:none!important}}
