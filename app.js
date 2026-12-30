@@ -864,8 +864,11 @@ function waveSetAnalysis(a, real) {
 }
 function waveResize() {
   const c = wave.canvas; if (!c) return;
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  wave.w = Math.ceil(window.visualViewport ? window.visualViewport.width : window.innerWidth); wave.h = Math.ceil(window.visualViewport ? window.visualViewport.height : window.innerHeight);
+  const vv = window.visualViewport;
+  const cssW = Math.max(window.innerWidth || 0, vv ? vv.width : 0, document.documentElement.clientWidth || 0);
+  const cssH = Math.max(window.innerHeight || 0, vv ? vv.height : 0, document.documentElement.clientHeight || 0);
+  const dpr = Math.min(cssW < 700 ? 1.25 : 1.5, window.devicePixelRatio || 1);
+  wave.w = Math.ceil(cssW); wave.h = Math.ceil(cssH);
   c.width = Math.round(wave.w * dpr); c.height = Math.round(wave.h * dpr);
   if (wave.ctx) wave.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   wave.settledDrawn = false; // resize pulisce il canvas: ridisegna
@@ -880,7 +883,7 @@ function waveSeedStars() {
   let seed = 987654321;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const mobile = w < 700;
-  const count = Math.max(42, Math.min(mobile ? 58 : 118, Math.round(w * h / (mobile ? 9500 : 15000))));
+  const count = Math.max(36, Math.min(mobile ? 46 : 118, Math.round(w * h / (mobile ? 12500 : 15000))));
   wave.stars = Array.from({ length: count }, () => {
     const hx = rnd() * w;
     const hy = h * (0.06 + 0.9 * Math.sqrt(rnd())); // bias verso il basso: visibile sotto
@@ -1040,7 +1043,7 @@ function waveDraw(now) {
     const alpha = 0.78 * yFade * st.tw * twinkle;
     ctx.fillStyle = waveColor(alpha, false);
     ctx.shadowColor = waveColor(0.65, false);
-    ctx.shadowBlur = 7 * st.depth;
+    ctx.shadowBlur = (w < 700 ? 3.5 : 7) * st.depth;
     ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.shadowBlur = 0;
@@ -1071,7 +1074,7 @@ function waveDraw(now) {
     ctx.strokeStyle = waveColor(L.line, false);
     ctx.lineWidth = L === mainLayer ? 2.4 : 1.7;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.shadowColor = waveColor(0.5, false); ctx.shadowBlur = 9;
+    ctx.shadowColor = waveColor(0.5, false); ctx.shadowBlur = w < 700 ? 5 : 9;
     ctx.stroke(); ctx.shadowBlur = 0;
   }
 }
@@ -1081,7 +1084,7 @@ function initWave() {
   try { wave.ctx = wave.canvas.getContext('2d'); } catch (e) { wave.ctx = null; }
   wave.t0 = performance.now();
   waveResize();
-  wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); window.addEventListener('resize', waveResize, { passive: true }); window.addEventListener('orientationchange', waveResize, { passive: true }); if (window.visualViewport) window.visualViewport.addEventListener('resize', waveResize, { passive: true });
+  wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); let waveResizeTimer = 0; const waveResizeSoon = () => { clearTimeout(waveResizeTimer); waveResizeTimer = setTimeout(waveResize, 90); }; window.addEventListener('resize', waveResizeSoon, { passive: true }); window.addEventListener('orientationchange', waveResizeSoon, { passive: true }); if (window.visualViewport) window.visualViewport.addEventListener('resize', waveResizeSoon, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) waveResizeSoon(); });
   // ascolto sul window (passivo): il canvas non intercetta nulla
   const track = (e) => {
     wave.px = e.clientX; wave.py = e.clientY;
