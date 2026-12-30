@@ -864,9 +864,8 @@ function waveSetAnalysis(a, real) {
 }
 function waveResize() {
   const c = wave.canvas; if (!c) return;
-  const vv = window.visualViewport;
-  const cssW = Math.max(window.innerWidth || 0, vv ? vv.width : 0, document.documentElement.clientWidth || 0);
-  const cssH = Math.max(window.innerHeight || 0, vv ? vv.height : 0, document.documentElement.clientHeight || 0);
+  const cssW = window.innerWidth || document.documentElement.clientWidth || 0;
+  const cssH = window.innerHeight || document.documentElement.clientHeight || 0;
   const wasMobile = wave.mobile; wave.mobile = cssW < 700 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (wave.mobile) { wave.px = wave.py = wave.sx = wave.sy = wave.lastPx = wave.lastPy = -9999; wave.ripples = []; wave.kick = 0; }
   const dpr = Math.min(wave.mobile ? 1 : 1.5, window.devicePixelRatio || 1);
@@ -938,7 +937,7 @@ function waveDraw(now) {
   // schermi 120Hz e, a riposo totale (energia 0, niente ripple, colori
   // assestati, stelle ferme), niente ridisegno del canvas a ogni frame.
   if (now - (wave.lastDraw || 0) < (wave.mobile ? 42 : 15)) return; // mobile ~24fps
-  const settled = wave.reduced && !wave.kick && wave.energy < 0.001 && !wave.ripples.length
+  const settled = !wave.kick && wave.energy < 0.001 && !wave.ripples.length
     && Object.keys(wave.cur).every((k) => Math.abs(wave.cur[k] - wave.tgt[k]) < 0.002)
     && wave.stars.every((st) => Math.abs(st.vx) + Math.abs(st.vy) < 0.6);
   if (settled && wave.settledDrawn) { wave.lastNow = now; return; }
@@ -948,11 +947,11 @@ function waveDraw(now) {
   wave.lastNow = now;
   wave.kick *= Math.exp(-dt * 0.8);
   if (wave.kick < 0.0005) wave.kick = 0;
-  wave.energy += ((wave.mobile ? (wave.reduced ? 0 : .08) : (wave.reduced ? wave.kick : Math.max(.22, wave.kick))) - wave.energy) * (1 - Math.exp(-dt * 3.4));
-  if (wave.reduced && wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
+  wave.energy += ((wave.mobile ? 0 : wave.kick) - wave.energy) * (1 - Math.exp(-dt * 3.4));
+  if (wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
   // a riposo tutto fermo: fase e costellazione si muovono solo col puntatore
-  wave.phase += dt * wave.cur.speed * (wave.mobile ? (wave.reduced ? 0 : .10) : (wave.reduced ? wave.energy : Math.max(.22, wave.energy))) * 0.85;
-  wave.jitterPhase += dt * (wave.mobile ? (wave.reduced ? 0 : .08) : (wave.reduced ? wave.energy : Math.max(.22, wave.energy)));
+  wave.phase += dt * wave.cur.speed * (wave.mobile ? 0 : wave.energy) * 0.85;
+  wave.jitterPhase += dt * (wave.mobile ? 0 : wave.energy);
   const t = wave.phase;
   const pk = 1 - Math.exp(-dt * 2.2);
   for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * pk;
@@ -1088,7 +1087,7 @@ function initWave() {
   try { wave.ctx = wave.canvas.getContext('2d'); } catch (e) { wave.ctx = null; }
   wave.t0 = performance.now();
   waveResize();
-  wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); let waveResizeTimer = 0; const waveResizeSoon = () => { clearTimeout(waveResizeTimer); waveResizeTimer = setTimeout(waveResize, 90); }; window.addEventListener('resize', waveResizeSoon, { passive: true }); window.addEventListener('orientationchange', waveResizeSoon, { passive: true }); if (window.visualViewport) window.visualViewport.addEventListener('resize', waveResizeSoon, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) waveResizeSoon(); });
+  wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); let waveResizeTimer = 0; const waveResizeSoon = () => { clearTimeout(waveResizeTimer); waveResizeTimer = setTimeout(waveResize, 90); }; window.addEventListener('resize', waveResizeSoon, { passive: true }); window.addEventListener('orientationchange', waveResizeSoon, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) waveResizeSoon(); });
   // ascolto sul window (passivo): il canvas non intercetta nulla
   const track = (e) => { if (wave.mobile || (e.pointerType && e.pointerType !== 'mouse')) return;
     wave.px = e.clientX; wave.py = e.clientY;
