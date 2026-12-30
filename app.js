@@ -915,7 +915,7 @@ function waveSeedStars() {
   let seed = 987654321;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const mobile = wave.mobile;
-  const count = mobile ? 34 : Math.max(42, Math.min(118, Math.round(w * h / 15000)));
+  const count = mobile ? 54 : Math.max(42, Math.min(118, Math.round(w * h / 15000)));
   wave.stars = Array.from({ length: count }, () => {
     // Overscan past every edge and cover the whole viewport uniformly:
     // no empty band at the top and no constellation ending at an edge.
@@ -925,7 +925,7 @@ function waveSeedStars() {
       r: 0.8 + rnd() * 1.7, depth: 0.35 + rnd() * 0.65,
       phase: rnd() * Math.PI * 2, tw: 0.55 + rnd() * 0.45 };
   });
-  const maxD = mobile ? 86 : 138;
+  const maxD = mobile ? 104 : 138;
   wave.starLinks = [];
   for (let i = 0; i < wave.stars.length; i++) {
     for (let j = i + 1; j < wave.stars.length; j++) {
@@ -1001,11 +1001,11 @@ function waveDraw(now) {
   const { w, h } = wave, cur = wave.cur;
   ctx.clearRect(0, 0, w, h);
   const layers = [
-    { base: 0.84, ampK: 1, alpha: 0.045, line: 0.65, phase: 0 },
+    { base: 0.84, ampK: 1, alpha: 0.07, line: 0.72, phase: 0 },
     { base: 0.92, ampK: 0.72, alpha: 0.03, line: 0.4, phase: 2.1 },
-    { base: 0.75, ampK: 0.5, alpha: 0.02, line: 0.3, phase: 4.2 },
+    { base: 0.58, ampK: 0.42, alpha: 0.022, line: 0.3, phase: 4.2 },
   ];
-  if (wave.mobile) layers.splice(1,1);
+  // v66: keep the ambient mid wave on mobile too; still lightweight.
   const mainLayer = layers[0];
   // --- fisica costellazione: molla verso casa (ancorata all'onda) ---
   // passando col mouse/dito i punti vengono presi e spostati, poi
@@ -1051,14 +1051,14 @@ function waveDraw(now) {
   }
   // --- collegamenti costellazione ---
   // 1% low stabile: connessioni lunghe e luminose; instabile: si accorciano
-  const linkMax = (w < 700 ? 98 : 138) * (1.12 - cur.agit * 0.34);
+  const linkMax = (w < 700 ? 112 : 138) * (1.12 - cur.agit * 0.34);
   ctx.lineWidth = 1; ctx.lineCap = 'round';
   for (const [i, j] of wave.starLinks) {
     const a = wave.stars[i], b = wave.stars[j];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d > linkMax) continue;
-    const yFade = 0.62 + 0.38 * Math.max(0, Math.min(1, ((a.y + b.y) / 2) / h));
-    const alpha = (1 - d / linkMax) * 0.34 * yFade;
+    const yFade = 0.84 + 0.16 * Math.max(0, Math.min(1, ((a.y + b.y) / 2) / h));
+    const alpha = (1 - d / linkMax) * 0.42 * yFade;
     if (alpha < 0.012) continue;
     ctx.strokeStyle = waveColor(alpha, false);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
@@ -1075,7 +1075,7 @@ function waveDraw(now) {
   }
   // --- punti ---
   for (const st of wave.stars) {
-    const yFade = 0.62 + 0.38 * Math.max(0, Math.min(1, st.y / h));
+    const yFade = 0.84 + 0.16 * Math.max(0, Math.min(1, st.y / h));
     const twinkle = 0.82 + 0.18 * Math.sin(st.phase + wave.jitterPhase * 2.2) * Math.min(1, wave.energy + 0.25);
     const alpha = 0.78 * yFade * st.tw * twinkle;
     ctx.fillStyle = waveColor(alpha, false);

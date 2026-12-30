@@ -4749,3 +4749,29 @@ footer,footer.site-footer{
 .hero-glow,.hero-gridlines,.orb{display:none!important}
 @media(max-width:700px){.wave-bg{opacity:.84!important}}
 @media print{.wave-bg{display:none!important}}
+
+/* ===== v66: fixed background, content scrolls above it =====
+   The canvas was fixed, but only the lower wave was visible: sparse
+   stars and no ambient field made the rest read as plain black bands.
+   One fixed full-viewport field now stays behind every scroll position. */
+html,body{background:#05070b!important;background-image:none!important}
+.wave-bg{
+  position:fixed!important;top:-2px!important;right:-2px!important;
+  bottom:-2px!important;left:-2px!important;width:auto!important;
+  height:auto!important;max-width:none!important;max-height:none!important;
+  z-index:0!important;pointer-events:none!important;overflow:hidden!important;
+  opacity:1!important;-webkit-mask-image:none!important;mask-image:none!important;
+  background:
+    radial-gradient(85% 58% at 12% 0%,rgba(163,230,53,.13),transparent 68%),
+    radial-gradient(82% 58% at 92% 12%,rgba(34,211,238,.13),transparent 70%),
+    radial-gradient(95% 72% at 50% 108%,rgba(38,96,180,.16),transparent 72%),
+    linear-gradient(180deg,#07101a 0%,#05070b 48%,#07111c 100%)!important;
+}
+body[data-mode="advanced"] .wave-bg{opacity:1!important}
+.wave-bg::after{content:none!important;display:none!important;background:none!important}
+#waveCanvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;display:block!important;pointer-events:none!important}
+main,footer{position:relative!important;z-index:1!important}
+main,section,.hero,body[data-mode="advanced"] .hero,footer,footer.site-footer{background:transparent!important;background-image:none!important}
+.hero-live{background:linear-gradient(180deg,rgba(10,17,28,.44),rgba(8,13,21,.36))!important}
+@media(max-width:700px){.wave-bg{opacity:1!important}}
+@media print{.wave-bg{display:none!important}}
