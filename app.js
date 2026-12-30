@@ -833,18 +833,18 @@ const wave = {
   // parametri correnti (interpolati) e target dall'analisi
   cur: { amp: 14, freq: 1.3, speed: 0.45, jitter: 0.6, agit: 0.2, hueMix: 0 },
   tgt: { amp: 14, freq: 1.3, speed: 0.45, jitter: 0.6, agit: 0.2, hueMix: 0 },
-  fps: 0, low1: 0, ratio: 0, bound: 'balanced', mode: 'basic', real: false,
-  stars: [], starLinks: [], starSeedW: 0, starSeedH: 0,
+  fps: 0, low1: 0, low01: 0, ratio: 0, bound: 'balanced', mode: 'basic', real: false,
+  stars: [], starLinks: [], starSeedW: 0, starSeedH: 0, reduced: false,
 };
 function waveSetAnalysis(a, real) {
   if (!a || !isFinite(a.fps) || a.fps <= 0) return;
-  wave.fps = a.fps; wave.low1 = a.low1 || 0; wave.bound = a.bound || 'balanced';
+  wave.fps = a.fps; wave.low1 = a.low1 || 0; wave.low01 = a.low01 || wave.low1 * 0.82; wave.bound = a.bound || 'balanced';
   wave.real = !!real;
-  wave.ratio = wave.low1 / a.fps; // 1 = frame perfettamente stabili
+  wave.ratio = wave.low01 / a.fps; // onda = 0.1% low
   const stability = Math.max(0, Math.min(1, (wave.ratio - 0.55) / 0.4));
   let agit = 1 - stability;
-  if (wave.low1 < 45) agit = Math.min(1, agit + 0.25);       // low assoluto basso
-  else if (wave.low1 < 75) agit = Math.min(1, agit + 0.12);
+  if (wave.low01 < 35) agit = Math.min(1, agit + 0.25);       // low assoluto basso
+  else if (wave.low01 < 60) agit = Math.min(1, agit + 0.12);
   if (wave.bound === 'cpu') agit = Math.min(1, agit + 0.08); // CPU-bound = più stutter
   wave.tgt = {
     amp: 10 + agit * 20,                       // ampiezza contenuta, mai seghettata
@@ -857,7 +857,7 @@ function waveSetAnalysis(a, real) {
   const leg = document.getElementById('waveLegend');
   if (leg) {
     const pct = Math.round(wave.ratio * 100);
-    leg.innerHTML = `<span>${t('waveTitle')} · 1% low <b>${Math.round(wave.low1)} fps</b> (${pct}%) · ` +
+    leg.innerHTML = `<span>${t('waveTitle')} · 0.1% low <b>${Math.round(wave.low01)} fps</b> (${pct}%) · ` +
       `${agit > 0.45 ? t('waveRough') : t('waveSmooth')}${wave.real ? ' · log reale' : ''} · ${t('waveHint')}</span>`;
   }
   if (typeof window !== 'undefined') window.__ratioWave = wave; // verifica/test
@@ -865,7 +865,7 @@ function waveSetAnalysis(a, real) {
 function waveResize() {
   const c = wave.canvas; if (!c) return;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  wave.w = window.innerWidth; wave.h = window.innerHeight;
+  wave.w = Math.ceil(window.visualViewport ? window.visualViewport.width : window.innerWidth); wave.h = Math.ceil(window.visualViewport ? window.visualViewport.height : window.innerHeight);
   c.width = Math.round(wave.w * dpr); c.height = Math.round(wave.h * dpr);
   if (wave.ctx) wave.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   wave.settledDrawn = false; // resize pulisce il canvas: ridisegna
@@ -933,7 +933,7 @@ function waveDraw(now) {
   // schermi 120Hz e, a riposo totale (energia 0, niente ripple, colori
   // assestati, stelle ferme), niente ridisegno del canvas a ogni frame.
   if (now - (wave.lastDraw || 0) < 15) return;
-  const settled = !wave.kick && wave.energy < 0.001 && !wave.ripples.length
+  const settled = wave.reduced && !wave.kick && wave.energy < 0.001 && !wave.ripples.length
     && Object.keys(wave.cur).every((k) => Math.abs(wave.cur[k] - wave.tgt[k]) < 0.002)
     && wave.stars.every((st) => Math.abs(st.vx) + Math.abs(st.vy) < 0.6);
   if (settled && wave.settledDrawn) { wave.lastNow = now; return; }
@@ -943,11 +943,11 @@ function waveDraw(now) {
   wave.lastNow = now;
   wave.kick *= Math.exp(-dt * 0.8);
   if (wave.kick < 0.0005) wave.kick = 0;
-  wave.energy += (wave.kick - wave.energy) * (1 - Math.exp(-dt * 3.4));
-  if (wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
+  wave.energy += ((wave.reduced ? wave.kick : Math.max(.22, wave.kick)) - wave.energy) * (1 - Math.exp(-dt * 3.4));
+  if (wave.reduced && wave.energy < 0.0005 && !wave.kick) wave.energy = 0;
   // a riposo tutto fermo: fase e costellazione si muovono solo col puntatore
-  wave.phase += dt * wave.cur.speed * wave.energy * 0.85;
-  wave.jitterPhase += dt * wave.energy;
+  wave.phase += dt * wave.cur.speed * (wave.reduced ? wave.energy : Math.max(.22, wave.energy)) * 0.85;
+  wave.jitterPhase += dt * (wave.reduced ? wave.energy : Math.max(.22, wave.energy));
   const t = wave.phase;
   const pk = 1 - Math.exp(-dt * 2.2);
   for (const k of Object.keys(wave.cur)) wave.cur[k] += (wave.tgt[k] - wave.cur[k]) * pk;
@@ -972,7 +972,7 @@ function waveDraw(now) {
   // --- fisica costellazione: molla verso casa (ancorata all'onda) ---
   // passando col mouse/dito i punti vengono presi e spostati, poi
   // tornano dolcemente e si riconnettono tra loro e all'onda.
-  const grabR = w < 700 ? 120 : 165;
+  const grabR = w < 700 ? 145 : 190;
   for (const st of wave.stars) {
     const waveOff = (waveYAt(st.hx, mainLayer, t, now) - h * mainLayer.base);
     const anchorK = Math.max(0, Math.min(1, (st.hy / h - 0.45) / 0.5)) * st.depth;
@@ -988,8 +988,8 @@ function waveDraw(now) {
       if (d < grabR && d > 0.01) {
         const fall = Math.pow(1 - d / grabR, 1.6) * Math.min(1.2, wave.energy);
         // presa: il punto segue il movimento del puntatore + lieve attrazione
-        st.vx += (pvx * 0.38 - dx * 0.95) * fall * dt * 4.6;
-        st.vy += (pvy * 0.38 - dy * 0.95) * fall * dt * 4.6;
+        st.vx += (pvx * 0.62 - dx * 1.25) * fall * dt * 5.4;
+        st.vy += (pvy * 0.62 - dy * 1.25) * fall * dt * 5.4;
       }
     }
     const damp = Math.exp(-dt * 3.6);
@@ -1044,6 +1044,19 @@ function waveDraw(now) {
     ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.shadowBlur = 0;
+  // punto sul mouse/dito + fili verso i punti presi
+  if (wave.sx > -9000 && wave.energy > 0.02) {
+    for (const st of wave.stars) {
+      const d = Math.hypot(st.x - wave.sx, st.y - wave.sy);
+      if (d > grabR) continue;
+      ctx.strokeStyle = waveColor((1 - d / grabR) * 0.42, false);
+      ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(wave.sx, wave.sy); ctx.lineTo(st.x, st.y); ctx.stroke();
+    }
+    ctx.fillStyle = waveColor(0.95, false);
+    ctx.shadowColor = waveColor(0.8, false); ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(wave.sx, wave.sy, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
   // --- linee onda sopra la costellazione ---
   for (const L of layers) {
     ctx.beginPath();
@@ -1068,7 +1081,7 @@ function initWave() {
   try { wave.ctx = wave.canvas.getContext('2d'); } catch (e) { wave.ctx = null; }
   wave.t0 = performance.now();
   waveResize();
-  window.addEventListener('resize', waveResize, { passive: true });
+  wave.reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); window.addEventListener('resize', waveResize, { passive: true }); window.addEventListener('orientationchange', waveResize, { passive: true }); if (window.visualViewport) window.visualViewport.addEventListener('resize', waveResize, { passive: true });
   // ascolto sul window (passivo): il canvas non intercetta nulla
   const track = (e) => {
     wave.px = e.clientX; wave.py = e.clientY;
@@ -1476,6 +1489,11 @@ function enhanceCombo(select, opts) {
   function open(query) {
     render(query || '');
     list.hidden = false;
+    requestAnimationFrame(() => {
+      const r = list.getBoundingClientRect();
+      const shift = r.left < 8 ? 8 - r.left : (r.right > innerWidth - 8 ? innerWidth - 8 - r.right : 0);
+      list.style.transform = `translateX(calc(-50% + ${shift}px))`;
+    });
     input.setAttribute('aria-expanded', 'true');
     paintActive(!query);
   }
@@ -3766,7 +3784,7 @@ function init() {
       ['p50', r.p50.toFixed(1) + ' fps'], [t('low1'), r.low1.toFixed(1) + ' fps'], [t('low01'), r.low01.toFixed(1) + ' fps'],
     ].map(([k, v]) => `<div class="diag"><span>${k}</span><b>${v}</b></div>`).join('')
       : `<div class="diag"><span>CSV non riconosciuto: serve una colonna frametime/fps con almeno 10 frame</span></div>`;
-    if (r) waveSetAnalysis({ fps: r.avgFps, low1: r.low1, bound: 'balanced' }, true);
+    if (r) waveSetAnalysis({ fps: r.avgFps, low1: r.low1, low01: r.low01, bound: 'balanced' }, true);
     toast(r ? `log ${name}: ${r.frames} frame · media ${r.avgFps.toFixed(1)} fps · 1% low ${r.low1.toFixed(1)}`
             : 'CSV non riconosciuto: controlla la colonna frametime/fps', r ? '' : 'warn');
   };
@@ -3913,7 +3931,7 @@ function init() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && fsWrap && fsWrap.classList.contains('fs-overlay')) setFsOverlay(false);
   });
-  document.addEventListener('fullscreenchange', () => {
+  document.addEventListener('webkitfullscreenchange', () => { if (!document.webkitFullscreenElement) setFsOverlay(false); }); document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && fsWrap && fsWrap.classList.contains('fs-overlay') && !/iPhone|iPad/.test(navigator.userAgent)) {
       // uscita nativa (Esc desktop): chiudi anche overlay
       fsWrap.classList.remove('fs-overlay'); document.body.classList.remove('fs-open');

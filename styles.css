@@ -4369,3 +4369,50 @@ body[data-mode="basic"] .picker-row{grid-template-columns:78px minmax(0,1fr)}
   .custom-field.zones input[type="checkbox"]:checked:active::after{transform:translateX(19px) scale(1.08)}
   .custom-field.zones .zone-name{font-size:.74rem}
 }
+
+/* ===== v53 audit layout + sfondo vivo + score ===== */
+html,body{overflow-x:clip}
+.wave-bg{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:hidden!important;opacity:.96!important;-webkit-mask-image:none!important;mask-image:none!important;border:0!important;outline:0!important}
+#waveCanvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border:0!important;outline:0!important}
+body::before,body::after{width:100%!important;max-width:none!important}
+.hero{width:100%!important;max-width:100%!important;margin-inline:0!important}
+.score-panel,.score-factors,.score-factors li{min-width:0;max-width:100%;overflow:hidden}
+.score-row{display:grid!important;grid-template-columns:minmax(0,11.5rem) minmax(0,1fr) 2.4rem;align-items:center;gap:.7rem;min-width:0;max-width:100%}
+.score-row span{min-width:0;overflow-wrap:anywhere}
+.score-row .score-bar{min-width:0;width:100%}
+.score-row b{min-width:0;text-align:right}
+@media(max-width:560px){.score-row{grid-template-columns:minmax(0,7.6rem) minmax(0,1fr) 2.2rem;gap:.5rem}.score-row span{font-size:.86rem}}
+.picker .extra .comp-preview{width:100%!important;max-width:100%!important;flex:none!important}
+.fan-group .comp-preview.fan-prev{max-width:220px!important}
+.pill:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)!important}
+.skip-link{z-index:400!important}
+.custom-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important}
+.custom-field select{padding-inline:.9rem 2rem!important;text-align:left;text-align-last:left}
+input[type="checkbox"],input[type="color"],input[type="range"]{min-height:0}
+.mode-cursor{background:#b6ff2e}
+.modal-card{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem)}
+.combo-list{max-height:min(420px,52vh);max-height:min(420px,52dvh)}
+.hero-live-cell b,.hero-live-cell small{overflow-wrap:anywhere;min-width:0}
+@media(max-width:400px){#topbar{flex-wrap:wrap}.head-actions{min-width:0;flex-wrap:nowrap;gap:.35rem}.logo{font-size:1.45rem}#langSelect{width:4.8rem!important;min-width:0}.icon-btn{padding-inline:.55rem!important}.pro-pill{padding-inline:.7rem!important}}
+@media(max-width:480px){.ms-row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 64px!important}.diag-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))!important}.picker .extra .combo-input{padding-inline:.65rem 2.7rem!important}}
+@media(max-width:560px){.viewer-tools{max-height:46%;overflow:auto;overscroll-behavior:contain}}
+
+/* v53 platform safeguards */
+@supports not (height:100dvh){.wave-bg{height:100vh!important}.modal-card{max-height:calc(100vh - 2rem)}}
+input[type="range"]{touch-action:pan-y}
+.combo-list,.viewer-tools{-webkit-overflow-scrolling:touch}
+button,input,select{touch-action:manipulation}
+@media(hover:none){.pill:hover,.custom-swatches button:hover{transform:none}}
+
+/* v53 audit fixes P0/P1 */
+body.fs-open #pc3d{will-change:auto!important;transform:none!important;filter:none!important}
+#viewerWrap.fs-overlay{width:100%!important;height:100vh!important;height:100dvh!important}
+.modal-card{max-width:min(680px,calc(100vw - 2rem))!important}
+details:not([open])>*:not(summary){display:none!important}
+.custom-grid{grid-template-columns:repeat(auto-fit,minmax(min(124px,100%),1fr))!important;align-items:start!important}
+.custom-field select{padding-inline:.7rem 1.6rem!important;font-size:16px!important}
+.custom-field .range-head{padding-inline:.6rem!important}
+@media(max-width:400px){.custom-field:has(>input[type="checkbox"]){flex-direction:column!important;align-items:center!important}.head-actions .icon-btn{min-width:44px!important}}
+.plans{max-width:880px;margin-inline:auto}
+.actions .pill{flex:1 1 40%}
+@media(max-width:560px){#workshopResetBtn:disabled{display:none}.viewer-tools{max-height:42%}}
