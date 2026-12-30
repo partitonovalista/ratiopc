@@ -4567,3 +4567,22 @@ body::after{inset:0!important;width:100%!important;max-width:none!important;opac
     background:linear-gradient(90deg,transparent 0,rgba(12,22,38,.38) 7%,rgba(12,22,38,.46) 50%,rgba(12,22,38,.38) 93%,transparent 100%)!important}
   #topbar::after{height:22px}
 }
+
+/* ===== v61: etichette montaggio GPU mai spezzate =====
+   La regola globale anti-overflow (.seg button{white-space:normal;
+   overflow-wrap:anywhere}) spezzava "horizon/tal" e "vertic/al"
+   nel campo stretto del control-deck avanzato. Solo #mountSeg:
+   campo piu largo, pulsanti proporzionali al testo, una riga.
+   Vale per tutte le lingue (la piu' lunga: ru "горизонтальная"). */
+.field:has(>#mountSeg){flex:1 1 300px;min-width:min(300px,100%)}
+#mountSeg{display:flex;width:100%;max-width:100%}
+#mountSeg button{
+  flex:1 1 auto;min-width:0;padding-inline:.35rem;
+  font-size:clamp(.8rem,.55rem + .38vw,.86rem);
+  white-space:nowrap!important;overflow-wrap:normal!important;
+  word-break:keep-all!important;hyphens:none!important;
+  text-overflow:clip}
+@media(max-width:700px){
+  .field:has(>#mountSeg){flex:1 1 100%;min-width:0}
+  #mountSeg button{font-size:.92rem;padding-inline:.5rem}
+}
