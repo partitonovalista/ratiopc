@@ -27,7 +27,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=47">
+<link rel="stylesheet" href="styles.css?v=48">
 <style id="ratio-v47-critical">
 /* v47 critico inline: vale anche se styles.css arriva in ritardo dalla cache */
 .inline-notice{display:none!important}
@@ -51,14 +51,14 @@
 input[type="range"]::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#2a3f57,#0a1626 68%)!important}
 input[type="range"]::-moz-range-thumb{background:radial-gradient(circle at 35% 30%,#2a3f57,#0a1626 68%)!important}
 
-/* v47 splash ratio. */
-#ratioSplash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#05070b;color:#f2f5f7;transition:opacity .45s ease,visibility .45s}
+/* v48 splash ratio. */
+#ratioSplash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#05070b;color:#f2f5f7;transition:opacity .55s ease,visibility .55s}
 #ratioSplash.done{opacity:0;visibility:hidden;pointer-events:none}
 .ratio-splash-inner{display:grid;justify-items:center;gap:18px;padding:24px}
 .ratio-splash-logo{font:700 clamp(42px,9vw,72px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.04em}
 .ratio-splash-logo i{color:#b6ff2e;font-style:normal}
 .ratio-splash-bar{width:min(280px,70vw);height:4px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
-.ratio-splash-bar b{display:block;height:100%;width:40%;border-radius:inherit;background:linear-gradient(90deg,#b6ff2e,#22d3ee);animation:ratioSplashLoad 1.1s ease-in-out infinite}
+.ratio-splash-bar b{display:block;height:100%;width:40%;border-radius:inherit;background:linear-gradient(90deg,#b6ff2e,#22d3ee);animation:ratioSplashLoad 1.6s ease-in-out infinite}
 @keyframes ratioSplashLoad{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 @media(prefers-reduced-motion:reduce){.ratio-splash-bar b{animation:none;width:100%}#ratioSplash{transition:none}}
 </style>
@@ -83,7 +83,7 @@ window.__ratioRevealFailsafe = setTimeout(function () {
 <meta name="google-site-verification" content="OmkSbOdZuWnbhY9_K_UGlUa_Z82hsgioi8Jdh1qBMdY" /></head>
 <body data-mode="basic">
 <div id="ratioSplash" role="status" aria-label="ratio. caricamento"><div class="ratio-splash-inner"><div class="ratio-splash-logo">ratio<i>.</i></div><div class="ratio-splash-bar" aria-hidden="true"><b></b></div></div></div>
-<script>(function(){var d=document.getElementById('ratioSplash');if(!d)return;var done=false;function hide(){if(done)return;done=true;d.classList.add('done');setTimeout(function(){d.remove()},600)}window.addEventListener('load',function(){setTimeout(hide,250)});setTimeout(hide,2500)})();</script>
+<script>(function(){var d=document.getElementById('ratioSplash');if(!d)return;var start=Date.now(),done=false,loaded=false;function hide(){if(done)return;done=true;d.classList.add('done');setTimeout(function(){d.remove()},700)}function maybe(){if(!loaded)return;var wait=Math.max(0,2400-(Date.now()-start));setTimeout(hide,wait)}window.addEventListener('load',function(){loaded=true;maybe()});setTimeout(function(){loaded=true;maybe()},3200)})();</script>
 <div class="wave-bg" aria-hidden="true"><canvas id="waveCanvas"></canvas></div>
 
 <a class="skip-link" href="#componenti">vai ai componenti</a>
@@ -618,10 +618,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=47"></script>
-<script src="i18n.js?v=47"></script>
-<script src="legal.js?v=47"></script>
-<script src="pc3d.js?v=47"></script>
-<script src="app.js?v=47"></script>
+<script src="catalog.js?v=48"></script>
+<script src="i18n.js?v=48"></script>
+<script src="legal.js?v=48"></script>
+<script src="pc3d.js?v=48"></script>
+<script src="app.js?v=48"></script>
 </body>
 </html>
