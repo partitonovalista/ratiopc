@@ -156,6 +156,16 @@ const state = {
 if (!I18N[state.lang]) state.lang = 'it';
 const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.it[k] || k;
 const byId = (cat, id) => (CAT[cat] || []).find((x) => x.id === id);
+const finiteNum = (v, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
+const clampNum = (v, min, max, fallback = min) => Math.max(min, Math.min(max, finiteNum(v, fallback)));
+function sanitizeNumbers(value, seen = new WeakSet()) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (!value || typeof value !== 'object' || seen.has(value)) return value;
+  seen.add(value);
+  if (Array.isArray(value)) { for (let i=0;i<value.length;i++) value[i]=sanitizeNumbers(value[i],seen); }
+  else { for (const k of Object.keys(value)) { try { value[k]=sanitizeNumbers(value[k],seen); } catch(e) {} } }
+  return value;
+}
 const deviceId = (() => {
   let d = store.get('ratio_device');
   if (!d) { d = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('ratio_device', d); }
@@ -780,6 +790,16 @@ function defaults() {
     { fanId: fan.id, qty: 1, position: 'top', direction: 'exhaust' },
   ];
 }
+function validateSelections() {
+  for (const [cat] of CATS) {
+    if (!byId(cat, state.sel[cat])) state.sel[cat] = (CAT[cat] || [])[0]?.id;
+    state.extras[cat] = (Array.isArray(state.extras[cat]) ? state.extras[cat] : []).filter(id => byId(cat,id));
+  }
+  state.fanGroups = (Array.isArray(state.fanGroups)?state.fanGroups:[]).filter(g=>g&&byId('fans',g.fanId)).map(g=>({...g,qty:clampNum(g.qty,0,24,1),position:['front','rear','top','bottom','side'].includes(g.position)?g.position:'front',direction:g.direction==='exhaust'?'exhaust':'intake'}));
+  state.wear = Object.fromEntries(Object.entries(state.wear||{}).map(([k,v])=>[k,clampNum(v,0,100,0)]));
+  state.ramConfig = (Array.isArray(state.ramConfig)?state.ramConfig:[]).map(c=>({speed:Number(c?.speed)>0?clampNum(c.speed,400,12000,2666):null,xmp:c?.xmp!==false}));
+  if (!['horizontal','vertical'].includes(state.mount)) state.mount='horizontal';
+}
 function allSelected(cat) {
   return [state.sel[cat], ...(state.extras[cat] || [])].filter(Boolean).map((id) => byId(cat, id)).filter(Boolean);
 }
@@ -1273,6 +1293,20 @@ function initPhraseObserver() {
   });
   phraseObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
+function initLanguageMenu() {
+  const sel = $('#langSelect'); if (!sel || sel.dataset.menuReady) return; sel.dataset.menuReady='1';
+  const names={it:'italiano',en:'english',de:'deutsch',fr:'français',es:'español',ar:'العربية',ru:'русский',nl:'nederlands'};
+  const wrap=document.createElement('div'); wrap.className='lang-menu-wrap';
+  sel.parentNode.insertBefore(wrap,sel); wrap.appendChild(sel); sel.classList.add('lang-native'); sel.tabIndex=-1; sel.setAttribute('aria-hidden','true');
+  const btn=document.createElement('button'); btn.type='button'; btn.className='lang-btn'; btn.setAttribute('aria-haspopup','listbox'); btn.setAttribute('aria-expanded','false');
+  const menu=document.createElement('div'); menu.className='lang-menu'; menu.setAttribute('role','listbox'); menu.hidden=true;
+  const sync=()=>{btn.textContent=(sel.value||'it').toUpperCase(); btn.setAttribute('aria-label','language: '+(names[sel.value]||sel.value)); [...menu.children].forEach(x=>x.setAttribute('aria-selected',String(x.dataset.lang===sel.value)));};
+  Object.entries(names).forEach(([code,name])=>{const b=document.createElement('button');b.type='button';b.className='lang-opt';b.dataset.lang=code;b.setAttribute('role','option');b.innerHTML='<b>'+code.toUpperCase()+'</b><span>'+name+'</span>';b.addEventListener('click',()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false');if(sel.value!==code){sel.value=code;sel.dispatchEvent(new Event('change',{bubbles:true}));}sync();btn.focus();});menu.appendChild(b);});
+  btn.addEventListener('click',(e)=>{e.stopPropagation();menu.hidden=!menu.hidden;btn.setAttribute('aria-expanded',String(!menu.hidden));sync();});
+  document.addEventListener('pointerdown',(e)=>{if(!wrap.contains(e.target)){menu.hidden=true;btn.setAttribute('aria-expanded','false');}},true);
+  document.addEventListener('keydown',(e)=>{if(e.key==='Escape'){menu.hidden=true;btn.setAttribute('aria-expanded','false');}});
+  sel.addEventListener('change',sync); wrap.append(btn,menu); sync();
+}
 function applyLang() {
   document.documentElement.lang = state.lang;
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
@@ -1281,7 +1315,7 @@ function applyLang() {
     el.textContent = t(el.dataset.i18n);
   });
   renderHeroCopy();
-  $('#langSelect').value = state.lang;
+  $('#langSelect').value = state.lang; const _lb=document.querySelector('.lang-btn'); if(_lb)_lb.textContent=state.lang.toUpperCase();
   store.set('ratio_lang', state.lang);
   buildPickers(); buildFanConfig(); update();
   translateDom(document.body);
@@ -2041,6 +2075,15 @@ function combineFps(cpuFps, gpuFps) {
   return Math.pow(Math.pow(cpuFps, -p) + Math.pow(gpuFps, -p), -1 / p);
 }
 function estimateFps(o) {
+  o = o || {};
+  o.resFactor = clampNum(o.resFactor, .1, 16, 1);
+  o.cpuThrottle = clampNum(o.cpuThrottle ?? 1, .1, 1, 1);
+  o.gpuThrottle = clampNum(o.gpuThrottle ?? 1, .1, 1, 1);
+  o.psuFactor = clampNum(o.psuFactor ?? 1, .1, 1, 1);
+  o.wearMax = clampNum(o.wearMax, 0, 100, 0);
+  o.ramChannels = clampNum(o.ramChannels || 2, 1, 8, 2);
+  o.game = o.game || { name:'—', cpuDemand:60, gpuDemand:60, vram:6 };
+  o.rams = (o.rams || []).filter(Boolean).map(r=>({...r,capacity:clampNum(r.capacity,0,1024,0),sticks:clampNum(r.sticks,0,16,0),speed:clampNum(r.speed,400,12000,2666),ratedSpeed:clampNum(r.ratedSpeed||r.speed,400,12000,2666),cl:clampNum(r.cl,8,80,16)}));
   if (o && o.missingEssential) {
     // cpu/gpu/mobo/psu/ram rimossi in officina: il PC non si avvia.
     // frame time 0 dichiarato (mai Infinity/NaN in UI), bound sul pezzo mancante.
@@ -2103,21 +2146,24 @@ function estimateFps(o) {
   if (ramOc > 1.08) lowRatio -= Math.min(.07, (ramOc - 1.08) * .18);
   const low1 = fps * Math.max(.55, lowRatio);
   const low01 = fps * Math.max(.42, lowRatio - .15);
-  return { fps, cpuFps, gpuFps, cpuFt: 1000 / cpuFps, gpuFt: 1000 / gpuFps,
+  cpuFps = clampNum(cpuFps, 1, 2000, 60); gpuFps = clampNum(gpuFps, 1, 2000, 60); fps = clampNum(fps, 0, 2000, Math.min(cpuFps,gpuFps));
+  return sanitizeNumbers({ fps, cpuFps, gpuFps, cpuFt: 1000 / cpuFps, gpuFt: 1000 / gpuFps,
     bound, low1, low01, cap: prof.cap, vramRatio,
-    uncertainty: bound === 'balanced' ? .1 : .08 };
+    uncertainty: bound === 'balanced' ? .1 : .08 });
 }
 if (typeof window !== 'undefined') window.__ratioEstimate = estimateFps;
 
 // ---------- motore di analisi ----------
 function analyze() {
+  validateSelections();
   const cpu = main('cpus'), gpu = main('gpus'), mobo = main('motherboards'),
     psu = main('psus'), kase = main('cases'), cooler = main('coolers');
   const rams = allSelectedRam(), storages = allSelected('storage'), gpus = allSelected('gpus');
   const game = byId('games', $('#gameSelect').value) || (CAT.games || [])[0] || { cpuDemand: 50, gpuDemand: 50, vram: 6, name: '—' };
-  const [rw, rh] = $('#resSelect').value.split('x').map(Number);
-  const resFactor = (rw * rh) / (1920 * 1080);
-  const refresh = Number($('#refreshSelect').value);
+  const [rw0, rh0] = String($('#resSelect').value || '1920x1080').split('x').map(Number);
+  const rw = clampNum(rw0, 320, 15360, 1920), rh = clampNum(rh0, 240, 8640, 1080);
+  const resFactor = clampNum((rw * rh) / (1920 * 1080), .1, 16, 1);
+  const refresh = clampNum($('#refreshSelect').value, 30, 1000, 144);
 
   // ---- officina 3D: i pezzi sul tavolo contano davvero nell'analisi ----
   const removedParts = Array.isArray(state.removedParts) ? state.removedParts : [];
@@ -2137,7 +2183,7 @@ function analyze() {
   // position+direction (dal primo gruppo che matcha; fallback stessa
   // direction, poi qualsiasi gruppo) prima di TUTTI i calcoli ventole:
   // CFM, conteggio, pressione e rumore escludono la ventola sul tavolo.
-  const effFanGroups = state.fanGroups.map((g) => ({ ...g }));
+  const effFanGroups = (Array.isArray(state.fanGroups)?state.fanGroups:[]).map((g) => ({ ...g, qty: clampNum(g && g.qty, 0, 24, 0) }));
   {
     const byKey = {};
     for (const d of removedParts) {
@@ -2169,14 +2215,14 @@ function analyze() {
   for (const g of effFanGroups) {
     const f = byId('fans', g.fanId); if (!f) continue;
     const grille = kase && kase.grilles ? kase.grilles[g.position] : false;
-    const eff = f.cfm * g.qty * (grille ? 0.85 : 0.55); // mesh/pannello chiuso strozzano
+    const eff = finiteNum(f.cfm) * g.qty * (grille ? 0.85 : 0.55); // mesh/pannello chiuso strozzano
     if (g.direction === 'intake') intakeCfm += eff; else exhaustCfm += eff;
     caseFanCount += g.qty;
   }
   const coolerRemoved = removedKinds.has('cooler');
   const coolerFans = coolerRemoved ? 0 : (cooler ? cooler.fans : 0);
   const gpuRemoved = removedKinds.has('gpu') || removedKinds.has('gpu2');
-  const gpuFans = gpuRemoved ? 0 : gpus.reduce((s, g) => s + g.fans, 0);
+  const gpuFans = gpuRemoved ? 0 : gpus.reduce((s, g) => s + finiteNum(g.fans), 0);
   const balance = intakeCfm + exhaustCfm > 0 ? 1 - Math.abs(intakeCfm - exhaustCfm) / (intakeCfm + exhaustCfm) : 0;
   const meshFrac = kase && kase.grilles
     ? Object.values(kase.grilles).filter(Boolean).length / Math.max(1, Object.keys(kase.grilles).length) : .4;
@@ -2216,10 +2262,10 @@ function analyze() {
   const missingEssential = cpuRemoved ? 'cpu' : gpuRemoved ? 'gpu'
     : moboRemoved ? 'mobo' : psuRemoved ? 'psu'
     : (removedRam.length && ramSticks <= 0) ? 'ram' : null;
-  const installedWatts = (cpu ? cpu.tdp : 0) + gpus.reduce((s, g) => s + g.tdp, 0) + 90;
-  const totalWatts = (cpu && !cpuRemoved ? cpu.tdp : 0)
-    + (gpuRemoved ? 0 : gpus.reduce((s, g) => s + g.tdp, 0)) + 90;
-  const psuWatts = psuRemoved ? 0 : allSelected('psus').reduce((s, p) => s + p.watts, 0);
+  const installedWatts = (cpu ? finiteNum(cpu.tdp) : 0) + gpus.reduce((s, g) => s + finiteNum(g.tdp), 0) + 90;
+  const totalWatts = Math.max(1,(cpu && !cpuRemoved ? finiteNum(cpu.tdp) : 0)
+    + (gpuRemoved ? 0 : gpus.reduce((s, g) => s + finiteNum(g.tdp), 0)) + 90);
+  const psuWatts = psuRemoved ? 0 : allSelected('psus').reduce((s, p) => s + finiteNum(p.watts), 0);
   const headroom = psuWatts ? Math.round((psuWatts / totalWatts - 1) * 100) : 0;
   // PSU: efficienza -> calore sprecato (in parte nel case) + rumore ventola
   // a carico + instabilita' se sotto fabbisogno (transienti GPU inclusi)
@@ -2415,7 +2461,7 @@ function analyze() {
       note: warns.length ? warns.length + ' avvisi da leggere sopra' : 'nessun avviso' },
   ];
 
-  return {
+  return sanitizeNumbers({
     cpu, gpu, mobo, psu, kase, cooler, rams, storages, game, refresh,
     buildScore, scoreFactors, requiredCfm, throughput: Math.round(throughput),
     fanPressure: +fanPressure.toFixed(2), noiseDb, noiseParts, psuEff, psuLoad: +psuLoad.toFixed(2), psuWasteW, pressureType, fanDetail,
@@ -2426,7 +2472,7 @@ function analyze() {
     totalWatts, psuWatts, headroom, gpuTemp, cpuTemp, vramUse, bandwidth, wearMax,
     errors, warns, cpuThrottle, gpuThrottle, est,
     workshop: { on: !!state.workshopOn, glassOff, removed: removedParts, missingEssential },
-  };
+  });
 }
 
 function update(skip3d) { if (!skip3d) sync3dSoon();
@@ -3332,7 +3378,8 @@ function applyBuild(d) {
   if (window.__ratioSyncCustomUI) window.__ratioSyncCustomUI();
   $$('#mountSeg button').forEach((b) => b.classList.toggle('active', b.dataset.mount === state.mount));
   buildPickers(); buildFanConfig();
-  if (d.game) $('#gameSelect').value = d.game;
+  validateSelections(); buildPickers(); buildFanConfig();
+  if (d.game && byId('games',d.game)) $('#gameSelect').value = d.game;
   // officina salvata: ripristina solo il flag UI (se Pro). Le rimozioni NON
   // vengono forzate: i pezzi salvati vanno tolti di nuovo a mano in officina
   // (il 3D potrebbe non essere montato / la build potrebbe essere cambiata).
@@ -3721,6 +3768,7 @@ function init() {
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   });
 
+  initLanguageMenu();
   $('#langSelect').addEventListener('change', (e) => {
     state.lang = e.target.value; applyLang(); refreshProUi(); renderAccount();
   });
