@@ -1877,6 +1877,10 @@ function buildPickers() {
     if (cat === 'ram') {
       const freq = ramFreqRow(main(cat), 0);
       div.insertBefore(freq, extrasBox);
+      const total = document.createElement('div');
+      total.className = 'ram-total spec';
+      total.setAttribute('aria-live', 'polite');
+      div.appendChild(total);
     }
     if (cat === 'storage') div.appendChild(wearRow(state.sel.storage));
     wrap.appendChild(div);
@@ -2608,6 +2612,8 @@ function analyze() {
 
 function update(skip3d) { if (!skip3d) sync3dSoon();
   const a = analyze();
+  const ramTotalEl = document.querySelector('.picker[data-cat="ram"] .ram-total');
+  if (ramTotalEl) ramTotalEl.textContent = `RAM · ${a.ramGB}GB · ${a.ramSticks} banchi · ${a.ramSpeed} MT/s`;
   const fpsEl = $('#fpsValue');
   const prevFps = parseFloat(fpsEl.dataset.fxValue || '0') || 0;
   const ring = document.querySelector('.gauge-ring');

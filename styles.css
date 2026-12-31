@@ -5028,3 +5028,13 @@ body.modal-open #topbar{
   }
   #topbar #accountBtn>.head-label,#topbar #cartBtn>.head-label{display:none!important}
 }
+
+/* v78: RAM in basic exactly like advanced (kits/add/remove/manual/XMP) */
+body[data-mode="basic"] .picker[data-cat="ram"] .extras{display:flex!important;flex-direction:column;gap:.5rem}
+body[data-mode="basic"] .picker[data-cat="ram"] .add-extra,
+body[data-mode="basic"] .picker[data-cat="ram"] .manual-add{display:block!important;width:100%}
+body[data-mode="basic"] .picker[data-cat="ram"] .spec,
+body[data-mode="basic"] .picker[data-cat="ram"] .all-btn{display:flex!important}
+body[data-mode="basic"] .picker[data-cat="ram"] .picker-row{grid-template-columns:78px minmax(0,1fr) auto!important}
+@media(max-width:480px){body[data-mode="basic"] .picker[data-cat="ram"] .picker-row{grid-template-columns:66px minmax(0,1fr) auto!important}}
+.picker[data-cat="ram"] .ram-total{justify-content:center;text-align:center;font-weight:700}
