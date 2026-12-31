@@ -5200,3 +5200,18 @@ main>section[id],#pro,#faq{scroll-margin-top:176px}
 
 /* v86: barretta sotto titolo hero centrata su desktop */
 @media(min-width:701px){.hero-copy h1::after{margin-inline:auto}}
+
+/* v87: tendina lingue mobile dentro viewport sotto pulsante IT, codici interi */
+@media(max-width:700px){
+  #topbar .lang-menu{
+    left:0!important;right:auto!important;inset-inline-end:auto!important;
+    width:min(210px,calc(100vw - 1.5rem))!important;
+    min-width:min(200px,calc(100vw - 1.5rem))!important;
+    max-width:calc(100vw - 1.5rem)!important;
+    direction:ltr!important;box-sizing:border-box!important;
+  }
+  #topbar .lang-opt{box-sizing:border-box!important;white-space:nowrap!important;text-align:left!important}
+  #topbar .lang-opt b{flex:0 0 2rem!important;min-width:2rem!important}
+  #topbar .lang-opt span{white-space:nowrap!important}
+}
+
