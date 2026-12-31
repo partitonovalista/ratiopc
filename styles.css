@@ -5091,3 +5091,12 @@ footer.site-footer{width:auto!important;max-width:100%!important;margin-inline:0
 @media(max-width:700px){footer.site-footer{padding-inline:1rem!important}.footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 #pc3d,#viewerWrap,#viewer3d,#viewer3d canvas{background:#05070a!important}
 #viewer3d canvas{color-scheme:dark}
+
+/* v82: footer integrato allo sfondo, fade morbido tutti i bordi, niente blocco nero */
+footer.site-footer{background:transparent!important;background-image:none!important;border:0!important;overflow:visible!important;isolation:isolate}
+footer.site-footer::before{content:""!important;display:block!important;position:absolute!important;z-index:-1;left:50%;top:-96px;bottom:-48px;width:100vw;transform:translateX(-50%);pointer-events:none;background:radial-gradient(115% 88% at 50% 48%,rgba(3,8,14,.86) 0%,rgba(3,8,14,.72) 46%,rgba(3,8,14,.38) 70%,rgba(3,8,14,0) 100%),linear-gradient(180deg,rgba(3,8,14,0) 0%,rgba(3,8,14,.32) 18%,rgba(3,8,14,.32) 82%,rgba(3,8,14,0) 100%)!important}
+footer.site-footer::after{content:none!important;display:none!important}
+footer.site-footer .footer-grid,footer.site-footer .footer-bottom{text-shadow:0 1px 10px rgba(0,0,0,.8)}
+footer.site-footer .footer-bottom{border-top:0!important;position:relative}
+footer.site-footer .footer-bottom::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28) 22%,rgba(255,255,255,.28) 78%,transparent)}
+@media(max-width:700px){footer.site-footer::before{top:-72px;bottom:-36px;background:radial-gradient(125% 90% at 50% 48%,rgba(3,8,14,.90) 0%,rgba(3,8,14,.78) 48%,rgba(3,8,14,.42) 72%,rgba(3,8,14,0) 100%),linear-gradient(180deg,rgba(3,8,14,0) 0%,rgba(3,8,14,.36) 16%,rgba(3,8,14,.36) 84%,rgba(3,8,14,0) 100%)!important}}
