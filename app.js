@@ -1117,8 +1117,8 @@ function waveDraw(now) {
   }
 }
 
-// v72 mobile only: fixed blue field continues under the Safari bar and
-// fades smoothly to a readable dark-lime tint with whole-page scroll
+// v73 mobile only: fixed blue field continues under the Safari bar and
+// fades smoothly to a clearer readable lime tint with whole-page scroll
 // progress (basic and advanced). Scrolling back up reverses it naturally.
 const mobileScrollBg = {
   bound: false, raf: 0, current: 0, target: 0, initialized: false, theme: '',
@@ -1131,7 +1131,7 @@ function initMobileScrollBackground() {
   const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
   const blue = [[10,26,51],[6,16,31],[4,16,31]];
-  const lime = [[27,53,18],[18,38,13],[11,29,8]];
+  const lime = [[56,98,30],[40,78,23],[25,56,16]];
   const mix = (a,b,k) => Math.round(a + (b-a)*k);
   const hex = (rgb) => '#' + rgb.map((n) => n.toString(16).padStart(2,'0')).join('');
   const apply = (progress) => {
@@ -1141,11 +1141,11 @@ function initMobileScrollBackground() {
     root.style.setProperty('--ratio-mobile-bg-bottom', hex(stops[2]));
     root.style.setProperty('--ratio-mobile-bg', hex(stops[1]));
     root.style.setProperty('--ratio-mobile-bg-rgb', stops[1].join(','));
-    root.style.setProperty('--ratio-mobile-lime-glow', (progress*0.16).toFixed(3));
-    const theme = hex(stops[1]);
-    if (meta && theme !== mobileScrollBg.theme) {
-      mobileScrollBg.theme = theme;
-      meta.setAttribute('content', theme);
+    root.style.setProperty('--ratio-mobile-lime-glow', (progress*0.30).toFixed(3));
+    // v73: browser/header chrome stays solid black; only page background fades.
+    if (meta && mobileScrollBg.theme !== '#000000') {
+      mobileScrollBg.theme = '#000000';
+      meta.setAttribute('content', '#000000');
     }
   };
   const clearDesktop = () => {
