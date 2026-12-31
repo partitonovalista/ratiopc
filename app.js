@@ -785,13 +785,36 @@ function revealPc3d() {
   });
   return section;
 }
+let goToToken = 0;
 function goToSection(id) {
   const target = id === 'pc3d' ? revealPc3d() : document.getElementById(id);
   if (!target) return null;
   target.classList.add('in-view');
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   pulseTarget(target);
   try { history.replaceState(null, '', '#' + id); } catch (err) { /* anteprima */ }
+  // v85: atterraggio esatto. Il cambio basic->advanced e il mount 3D
+  // spostano il layout durante lo scroll smooth (overshoot su FAQ/footer):
+  // si aspetta l'assestamento, si calcola la Y vera sotto l'header e si
+  // corregge una volta se il layout si e' mosso ancora. Un gesto
+  // dell'utente annulla la correzione.
+  const token = ++goToToken;
+  const exactY = () => {
+    const bar = document.getElementById('topbar');
+    const head = bar ? bar.getBoundingClientRect().height : 0;
+    return Math.max(0, target.getBoundingClientRect().top + window.scrollY - head - 14);
+  };
+  const cancel = () => { if (token === goToToken) goToToken++; };
+  window.addEventListener('wheel', cancel, { once: true, passive: true });
+  window.addEventListener('touchstart', cancel, { once: true, passive: true });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (token !== goToToken) return;
+    window.scrollTo({ top: exactY(), behavior: FX_REDUCED ? 'auto' : 'smooth' });
+    setTimeout(() => {
+      if (token !== goToToken) return;
+      const y = exactY();
+      if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'auto' });
+    }, 750);
+  }));
   return target;
 }
 let modalReturnFocus = null;

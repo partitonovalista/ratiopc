@@ -5164,3 +5164,36 @@ select,input,textarea,button,a{max-width:100%}
   main>section.panel,#pro{padding-inline:.85rem!important}
 }
 @media print{main>section.panel,#pro{background:#fff!important;box-shadow:none!important}}
+
+/* v85: hero desktop centrata, fade header leggero, toolbar/demo fuori dal canvas */
+html{scroll-padding-top:176px!important}
+main>section[id],#pro,#faq{scroll-margin-top:176px}
+@media(max-width:820px){html{scroll-padding-top:198px!important}main>section[id],#pro,#faq{scroll-margin-top:198px}}
+/* fade sotto header: corto, tenue, SENZA blur (titoli mai sfocati/coperti) */
+#topbar::after{height:16px!important;background:linear-gradient(180deg,rgba(5,9,15,.14),rgba(5,9,15,0))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (max-width:820px),(pointer:coarse) and (max-width:1024px){
+  #topbar::after{height:12px!important;background:linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,0))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+/* hero desktop: tutto centrato, niente metà destra vuota */
+@media(min-width:701px){
+  .hero{text-align:center!important}
+  body[data-mode="basic"] .hero-grid,body[data-mode="advanced"] .hero-grid{margin-inline:auto!important;text-align:center!important;justify-items:center}
+  .hero-copy{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%}
+  .hero h1{margin-inline:auto;text-align:center}
+  .hero-sub{margin-inline:auto;text-align:center}
+  .hero-cta{justify-content:center!important;width:100%}
+  .hero-live{margin-inline:auto!important;text-align:center}
+  .hero-live-cell{text-align:center}
+  .hero-wave-hint{margin-inline:auto;text-align:center}
+}
+/* PC3D: toolbar sopra e barra demo sotto il canvas, mai sopra il case (fullscreen escluso) */
+#viewerWrap:not(.fs-overlay):not(:fullscreen){display:flex;flex-direction:column}
+#viewerWrap:not(.fs-overlay):not(:fullscreen) .viewer-tools{position:static!important;order:0;width:auto!important;max-width:none!important;margin:.65rem .65rem 0;justify-content:center;flex-wrap:wrap;max-height:none!important;overflow:visible}
+#viewerWrap:not(.fs-overlay):not(:fullscreen) .airflow-legend{position:static!important;order:1;margin:.55rem auto 0}
+#viewerWrap:not(.fs-overlay):not(:fullscreen) #viewer3d{order:2}
+#viewerWrap:not(.fs-overlay):not(:fullscreen) .viewer-lock.demo-active{position:static!important;order:3;margin:0 .65rem .65rem}
+#viewerWrap.demo-expired:not(.fs-overlay) .viewer-lock{position:absolute!important;inset:0!important;margin:0}
+@media(max-width:700px){
+  #viewerWrap:not(.fs-overlay):not(:fullscreen) .viewer-tools{margin:.5rem .5rem 0}
+  #viewerWrap:not(.fs-overlay):not(:fullscreen) .viewer-lock.demo-active{margin:0 .5rem .5rem}
+}
