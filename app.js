@@ -1116,7 +1116,86 @@ function waveDraw(now) {
     ctx.stroke(); ctx.shadowBlur = 0;
   }
 }
+
+// v72 mobile only: fixed blue field continues under the Safari bar and
+// fades smoothly to a readable dark-lime tint with whole-page scroll
+// progress (basic and advanced). Scrolling back up reverses it naturally.
+const mobileScrollBg = {
+  bound: false, raf: 0, current: 0, target: 0, initialized: false, theme: '',
+};
+function initMobileScrollBackground() {
+  if (mobileScrollBg.bound || typeof window === 'undefined') return;
+  mobileScrollBg.bound = true;
+  const mq = window.matchMedia ? window.matchMedia('(max-width:820px), (pointer:coarse) and (max-width:1024px)') : null;
+  const reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const root = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const blue = [[10,26,51],[6,16,31],[4,16,31]];
+  const lime = [[27,53,18],[18,38,13],[11,29,8]];
+  const mix = (a,b,k) => Math.round(a + (b-a)*k);
+  const hex = (rgb) => '#' + rgb.map((n) => n.toString(16).padStart(2,'0')).join('');
+  const apply = (progress) => {
+    const stops = blue.map((rgb,i) => rgb.map((n,j) => mix(n,lime[i][j],progress)));
+    root.style.setProperty('--ratio-mobile-bg-top', hex(stops[0]));
+    root.style.setProperty('--ratio-mobile-bg-mid', hex(stops[1]));
+    root.style.setProperty('--ratio-mobile-bg-bottom', hex(stops[2]));
+    root.style.setProperty('--ratio-mobile-bg', hex(stops[1]));
+    root.style.setProperty('--ratio-mobile-bg-rgb', stops[1].join(','));
+    root.style.setProperty('--ratio-mobile-lime-glow', (progress*0.16).toFixed(3));
+    const theme = hex(stops[1]);
+    if (meta && theme !== mobileScrollBg.theme) {
+      mobileScrollBg.theme = theme;
+      meta.setAttribute('content', theme);
+    }
+  };
+  const clearDesktop = () => {
+    if (mobileScrollBg.raf) cancelAnimationFrame(mobileScrollBg.raf);
+    mobileScrollBg.raf = 0; mobileScrollBg.initialized = false; mobileScrollBg.theme = '';
+    ['--ratio-mobile-bg-top','--ratio-mobile-bg-mid','--ratio-mobile-bg-bottom','--ratio-mobile-bg','--ratio-mobile-bg-rgb','--ratio-mobile-lime-glow']
+      .forEach((name) => root.style.removeProperty(name));
+    if (meta) meta.setAttribute('content', '#06101f');
+  };
+  const step = () => {
+    mobileScrollBg.raf = 0;
+    if (!mq || !mq.matches) { clearDesktop(); return; }
+    const diff = mobileScrollBg.target - mobileScrollBg.current;
+    if ((reduced && reduced.matches) || Math.abs(diff) < 0.0007) {
+      mobileScrollBg.current = mobileScrollBg.target;
+    } else {
+      mobileScrollBg.current += diff * 0.16;
+      mobileScrollBg.raf = requestAnimationFrame(step);
+    }
+    apply(mobileScrollBg.current);
+  };
+  const update = () => {
+    if (!mq || !mq.matches) { clearDesktop(); return; }
+    const doc = document.documentElement;
+    const height = Math.max(doc.scrollHeight || 0, document.body ? document.body.scrollHeight || 0 : 0);
+    const viewport = window.innerHeight || doc.clientHeight || 0;
+    const maxScroll = Math.max(1, height - viewport);
+    const y = window.scrollY || doc.scrollTop || 0;
+    mobileScrollBg.target = Math.max(0, Math.min(1, y / maxScroll));
+    if (!mobileScrollBg.initialized) {
+      mobileScrollBg.initialized = true;
+      mobileScrollBg.current = mobileScrollBg.target;
+    }
+    if (!mobileScrollBg.raf) mobileScrollBg.raf = requestAnimationFrame(step);
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update, { passive: true });
+  window.addEventListener('orientationchange', update, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', update, { passive: true });
+  if (mq && mq.addEventListener) mq.addEventListener('change', update);
+  if (typeof ResizeObserver !== 'undefined' && document.body) {
+    // Basic/advanced have different page heights; recalculate progress
+    // after a mode switch even if the user has not scrolled yet.
+    new ResizeObserver(update).observe(document.body);
+  }
+  update();
+}
+
 function initWave() {
+  initMobileScrollBackground();
   wave.canvas = document.getElementById('waveCanvas');
   if (!wave.canvas) return;
   // v71: iPhone/Android simple blue background; do not run constellation/wave.
