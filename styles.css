@@ -4997,3 +4997,34 @@ body.modal-open #topbar{
   box-shadow:none!important;
   opacity:.72;
 }
+
+/* v76: language dropdown always all 8, above mode toggle/header layers */
+#topbar .head-actions{position:relative!important;z-index:500!important;overflow:visible!important}
+#topbar .lang-menu-wrap{position:relative!important;z-index:501!important;overflow:visible!important}
+#topbar .lang-menu{position:absolute!important;top:calc(100% + 8px)!important;inset-inline-end:0!important;z-index:502!important;display:block;min-width:200px;max-height:min(72dvh,430px);overflow-y:auto;overscroll-behavior:contain}
+#topbar .lang-menu[hidden]{display:none!important}
+#topbar .lang-opt.is-selected,#topbar .lang-opt[aria-selected="true"]{background:rgba(163,230,53,.18)!important;color:#fff!important}
+#topbar .mode-toggle{z-index:1!important}
+
+/* v77: account/cart icons exactly centered in their circles/pills */
+#topbar #accountBtn,#topbar #cartBtn{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  text-align:center!important;line-height:1!important;
+}
+#topbar #accountBtn>svg,#topbar #cartBtn>svg{
+  display:block!important;flex:0 0 auto!important;margin:0!important;padding:0!important;
+  width:20px!important;height:20px!important;overflow:visible;
+}
+#topbar #accountBtn>svg{transform:translateY(-.2px)}
+#topbar #cartBtn>svg{transform:translateY(-.7px)}
+#topbar #accountBtn>.head-label,#topbar #cartBtn>.head-label{
+  display:inline-flex;align-items:center;margin:0!important;padding:0!important;line-height:1!important;
+}
+@media(max-width:760px){
+  #topbar #accountBtn,#topbar #cartBtn{
+    width:44px!important;min-width:44px!important;max-width:44px!important;
+    height:44px!important;min-height:44px!important;max-height:44px!important;
+    aspect-ratio:1/1!important;padding:0!important;gap:0!important;border-radius:50%!important;
+  }
+  #topbar #accountBtn>.head-label,#topbar #cartBtn>.head-label{display:none!important}
+}

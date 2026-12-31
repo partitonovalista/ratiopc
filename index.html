@@ -23,18 +23,18 @@
 <meta property="og:url" content="https://ratiopc.it/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06101f">
-<link rel="icon" href="/favicon.ico?v=75" sizes="any">
-<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=75">
-<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=75">
-<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=75">
-<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=75">
-<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=75">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=75">
-<link rel="manifest" href="/site.webmanifest?v=75">
+<link rel="icon" href="/favicon.ico?v=77" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=77">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=77">
+<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=77">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=77">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=77">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=77">
+<link rel="manifest" href="/site.webmanifest?v=77">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=75">
+<link rel="stylesheet" href="styles.css?v=77">
 <style id="ratio-v47-critical">
 /* v47 critico inline: vale anche se styles.css arriva in ritardo dalla cache */
 .inline-notice{display:none!important}
@@ -215,6 +215,37 @@ body{background:#05070b!important}body::before{display:none!important}.hero,body
   background:#5b6672!important;
   box-shadow:none!important;
   opacity:.72;
+}
+
+/* v76: language dropdown always all 8, above mode toggle/header layers */
+#topbar .head-actions{position:relative!important;z-index:500!important;overflow:visible!important}
+#topbar .lang-menu-wrap{position:relative!important;z-index:501!important;overflow:visible!important}
+#topbar .lang-menu{position:absolute!important;top:calc(100% + 8px)!important;inset-inline-end:0!important;z-index:502!important;display:block;min-width:200px;max-height:min(72dvh,430px);overflow-y:auto;overscroll-behavior:contain}
+#topbar .lang-menu[hidden]{display:none!important}
+#topbar .lang-opt.is-selected,#topbar .lang-opt[aria-selected="true"]{background:rgba(163,230,53,.18)!important;color:#fff!important}
+#topbar .mode-toggle{z-index:1!important}
+
+/* v77: account/cart icons exactly centered in their circles/pills */
+#topbar #accountBtn,#topbar #cartBtn{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  text-align:center!important;line-height:1!important;
+}
+#topbar #accountBtn>svg,#topbar #cartBtn>svg{
+  display:block!important;flex:0 0 auto!important;margin:0!important;padding:0!important;
+  width:20px!important;height:20px!important;overflow:visible;
+}
+#topbar #accountBtn>svg{transform:translateY(-.2px)}
+#topbar #cartBtn>svg{transform:translateY(-.7px)}
+#topbar #accountBtn>.head-label,#topbar #cartBtn>.head-label{
+  display:inline-flex;align-items:center;margin:0!important;padding:0!important;line-height:1!important;
+}
+@media(max-width:760px){
+  #topbar #accountBtn,#topbar #cartBtn{
+    width:44px!important;min-width:44px!important;max-width:44px!important;
+    height:44px!important;min-height:44px!important;max-height:44px!important;
+    aspect-ratio:1/1!important;padding:0!important;gap:0!important;border-radius:50%!important;
+  }
+  #topbar #accountBtn>.head-label,#topbar #cartBtn>.head-label{display:none!important}
 }
 </style>
 <script>
@@ -773,10 +804,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=75"></script>
-<script src="i18n.js?v=75"></script>
-<script src="legal.js?v=75"></script>
-<script src="pc3d.js?v=75"></script>
-<script src="app.js?v=75"></script>
+<script src="catalog.js?v=77"></script>
+<script src="i18n.js?v=77"></script>
+<script src="legal.js?v=77"></script>
+<script src="pc3d.js?v=77"></script>
+<script src="app.js?v=77"></script>
 </body>
 </html>
