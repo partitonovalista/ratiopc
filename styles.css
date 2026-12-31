@@ -5079,3 +5079,15 @@ body.build-incompatible #bottleneckLine{background:rgba(45,6,10,.88)!important;c
 .pill.pro-locked::after{content:" · Pro";font-weight:800;color:#b6ff2e}
 @media(max-width:560px){#viewerWrap .viewer-lock{inset-inline:.55rem;bottom:.55rem;padding:.55rem}.viewer-tools{max-height:30%!important}}
 
+
+/* v81: footer desktop mai fuori schermo, niente flash bianco #pc3d */
+footer.site-footer{width:auto!important;max-width:100%!important;margin-inline:0!important;transform:none!important;overflow:hidden!important;padding-inline:clamp(1rem,2.5vw,2rem)!important;padding-bottom:calc(2rem + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+.footer-grid{width:100%!important;max-width:100%!important;min-width:0!important;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))!important;gap:clamp(1.2rem,3vw,2.2rem)!important}
+.footer-brand,.footer-col{min-width:0!important;max-width:100%!important}
+.footer-brand p,.footer-col a,.footer-about .footer-mail{max-width:100%!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+.footer-bottom{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;flex-wrap:wrap!important}
+.footer-bottom>*{min-width:0!important;overflow-wrap:anywhere!important}
+@media(max-width:900px) and (min-width:701px){.footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:700px){footer.site-footer{padding-inline:1rem!important}.footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+#pc3d,#viewerWrap,#viewer3d,#viewer3d canvas{background:#05070a!important}
+#viewer3d canvas{color-scheme:dark}

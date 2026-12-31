@@ -3994,7 +3994,8 @@
     var THREE = T.THREE;
     var renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+      renderer.setClearColor(0x05070a, 1);
     } catch (e) {
       loading.textContent = 'pc 3d non disponibile: WebGL non supportato da questo browser/dispositivo.';
       throw e;
@@ -4006,7 +4007,7 @@
     renderer.toneMappingExposure = 1.14;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 820 ? 1.6 : 2));
-    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab';
+    renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;cursor:grab;background:#05070a;color-scheme:dark';
     container.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
@@ -4066,6 +4067,10 @@
     rebuild(build);
     floor.position.y = -S.dims.H / 2 - 19;
     resize();
+    // v81: primo frame scuro gia' disegnato prima di scoprire il canvas,
+    // cosi' entrando in #pc3d non si vede il flash bianco del buffer vuoto.
+    renderer.setClearColor(0x05070a, 1);
+    renderer.render(scene, S.camera);
     loading.remove();
     if (S.airflowBtn) S.airflowBtn.style.borderColor = S.airflowOn ? 'rgba(34,211,238,.9)' : 'rgba(255,255,255,.22)';
 

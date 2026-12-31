@@ -719,15 +719,22 @@ function initReveal() {
 const numAnims = new Map();
 function animateText(el, target, format) {
   if (!el || !isFinite(target)) return;
-  const from = parseFloat(el.dataset.fxValue || '0') || 0;
+  target = Math.max(0, target);
+  const firstRender = el.dataset.fxValue === undefined;
+  const from = Math.max(0, parseFloat(el.dataset.fxValue || '0') || 0);
   el.dataset.fxValue = target;
-  if (FX_REDUCED || from === target) { el.textContent = format(target); return; }
+  // v81 reload: sotto splash i valori devono gia' essere finali, niente
+  // conteggio da 0 che al reveal mostra low transitoriamente troppo bassi.
+  if (firstRender || FX_REDUCED || from === target) {
+    cancelAnimationFrame(numAnims.get(el)); numAnims.delete(el);
+    el.textContent = format(target); return;
+  }
   cancelAnimationFrame(numAnims.get(el));
   const start = performance.now(), dur = 560;
   const step = (now) => {
     const p = Math.min(1, (now - start) / dur);
     const eased = 1 - Math.pow(1 - p, 3);
-    const v = from + (target - from) * eased;
+    const v = Math.max(0, from + (target - from) * eased);
     el.dataset.fxValue = v;
     el.textContent = format(v);
     if (p < 1) numAnims.set(el, requestAnimationFrame(step));
