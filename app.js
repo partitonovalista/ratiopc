@@ -113,6 +113,15 @@ const FALLBACK_IT = {
   rotateHint: 'trascina per ruotare · rotella o pinch per zoom',
   proTitle: 'ratio. pro', proInactive: 'passa a Pro', proActive: 'Pro attivo',
   proFeatures: 'pc 3d con airflow · build salvate · export 3d e sfondi · diagnostica completa',
+  demo3d: "demo 3d gratis: ruota e zoom per 5 ore totali su questo dispositivo/browser · officina, airflow, vista esplosa, schermo intero, export e personalizzazione completa con Pro",
+  demoRemaining: "tempo demo rimasto",
+  demoExpired: "demo 3d gratuita terminata su questo dispositivo/browser: officina e modello 3d completo sono ratio. Pro",
+  heroDemo: "prova la demo 3D gratis",
+  heroPro3d: "vedi il PC in 3D (Pro)",
+  liveNote: "risultato aggiornato in tempo reale mentre modifichi i dati · premi calcola per andare al verdetto",
+  incompatibleVerdict: "build incompatibile: nessun FPS finché non correggi gli errori",
+  cartEmpty: "carrello vuoto: ratio. Pro si acquista su Gumroad, poi incolli qui la chiave licenza.",
+  cartPro: "ratio. Pro è già attivo su questo dispositivo.",
   proLifetime: 'lifetime', proMonthly: 'mensile', oneTime: 'una tantum', perMonth: '/mese',
   buyGumroad: 'acquista su Gumroad', haveKey: 'hai già una chiave licenza?', activate: 'attiva Pro',
   invalidKey: 'chiave o credenziali non valide', exportProOnly: 'funzione riservata a ratio. Pro',
@@ -156,6 +165,144 @@ const state = {
 if (!I18N[state.lang]) state.lang = 'it';
 const t = (k) => (I18N[state.lang] && I18N[state.lang][k]) || I18N.it[k] || k;
 const byId = (cat, id) => (CAT[cat] || []).find((x) => x.id === id);
+// ---------- demo 3D gratis: 5 ore totali per dispositivo/browser ----------
+// Persistenza locale multi-segnale, senza fingerprinting: localStorage +
+// cookie first-party + IndexedDB + Cache Storage. Si tiene il massimo letto
+// e si riscrive ovunque, così cancellare un solo archivio non azzera il timer.
+// Limite onesto: senza backend, cancellare tutti i dati del sito o usare
+// incognito/altro browser può far ripartire la demo; nessuna antifrode assoluta.
+const DEMO3D_LIMIT_MS = 5 * 60 * 60 * 1000;
+const DEMO3D_KEY = 'ratio_demo3d_used_ms_v80';
+function demoCookieRead() {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + DEMO3D_KEY + '=([0-9]+)'));
+    return m ? Number(m[1]) || 0 : 0;
+  } catch (e) { return 0; }
+}
+function demoCookieWrite(ms) {
+  try {
+    document.cookie = DEMO3D_KEY + '=' + Math.round(ms) + '; Max-Age=' + (365 * 24 * 3600) +
+      '; Path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  } catch (e) { /* cookie bloccati: restano gli altri archivi */ }
+}
+let demoUsedMs = Math.min(DEMO3D_LIMIT_MS,
+  Math.max(Number(store.get(DEMO3D_KEY)) || 0, demoCookieRead()));
+let demoLoaded = false, demoLoadPromise = null, demoLastTick = null;
+let demoViewerVisible = false, demoPersistAt = 0;
+const demoExpired = () => demoUsedMs >= DEMO3D_LIMIT_MS;
+const demoRemainingMs = () => Math.max(0, DEMO3D_LIMIT_MS - demoUsedMs);
+function formatDemoRemaining() {
+  const sec = Math.ceil(demoRemainingMs() / 1000);
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+  return h + ':' + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+}
+function demoIdb(op, value) {
+  return new Promise((resolve) => {
+    try {
+      if (!window.indexedDB) return resolve(0);
+      const req = indexedDB.open('ratio-demo3d', 1);
+      req.onupgradeneeded = () => { try { req.result.createObjectStore('kv'); } catch (e) {} };
+      req.onerror = () => resolve(0);
+      req.onsuccess = () => {
+        try {
+          const db = req.result;
+          const tx = db.transaction('kv', op === 'get' ? 'readonly' : 'readwrite');
+          const st = tx.objectStore('kv');
+          const r = op === 'get' ? st.get(DEMO3D_KEY) : st.put(Math.round(value), DEMO3D_KEY);
+          r.onsuccess = () => { const v = Number(r.result) || 0; db.close(); resolve(v); };
+          r.onerror = () => { db.close(); resolve(0); };
+        } catch (e) { resolve(0); }
+      };
+    } catch (e) { resolve(0); }
+  });
+}
+async function demoCache(op, value) {
+  try {
+    if (!window.caches) return 0;
+    const cache = await caches.open('ratio-demo3d-v80');
+    const url = new URL('/__ratio_demo3d_used_ms', location.origin).href;
+    if (op === 'get') {
+      const hit = await cache.match(url);
+      return hit ? Number(await hit.text()) || 0 : 0;
+    }
+    await cache.put(url, new Response(String(Math.round(value)), { headers: { 'Content-Type': 'text/plain' } }));
+    return value;
+  } catch (e) { return 0; }
+}
+function persistDemoUsage(force) {
+  demoUsedMs = Math.min(DEMO3D_LIMIT_MS, Math.max(0, demoUsedMs));
+  store.set(DEMO3D_KEY, String(Math.round(demoUsedMs)));
+  demoCookieWrite(demoUsedMs);
+  const now = Date.now();
+  if (force || now - demoPersistAt > 10000) {
+    demoPersistAt = now;
+    demoIdb('set', demoUsedMs); demoCache('set', demoUsedMs);
+  }
+}
+function loadDemoUsage() {
+  if (demoLoaded) return Promise.resolve(demoUsedMs);
+  if (!demoLoadPromise) {
+    demoLoadPromise = Promise.all([demoIdb('get'), demoCache('get')]).then(([idbMs, cacheMs]) => {
+      demoUsedMs = Math.min(DEMO3D_LIMIT_MS,
+        Math.max(demoUsedMs, Number(store.get(DEMO3D_KEY)) || 0, demoCookieRead(), idbMs || 0, cacheMs || 0));
+      demoLoaded = true;
+      persistDemoUsage(true);
+      syncDemoUi();
+      return demoUsedMs;
+    }).catch(() => { demoLoaded = true; return demoUsedMs; });
+  }
+  return demoLoadPromise;
+}
+function syncDemoUi() {
+  const lock = document.getElementById('viewerLock');
+  const note = document.getElementById('demo3dNote');
+  const count = document.getElementById('demo3dCountdown');
+  const wrap = document.getElementById('viewerWrap');
+  const hero = document.getElementById('hero3dBtn');
+  const expired = !state.pro && demoExpired();
+  if (lock) {
+    lock.hidden = !!state.pro;
+    lock.classList.toggle('demo-expired', expired);
+    lock.classList.toggle('demo-active', !state.pro && !expired);
+  }
+  if (note) note.textContent = expired ? t('demoExpired') : t('demo3d');
+  if (count) count.textContent = state.pro ? '' :
+    (expired ? '' : t('demoRemaining') + ' · ' + formatDemoRemaining() + ' / 5:00:00');
+  if (wrap) wrap.classList.toggle('demo-expired', expired);
+  if (hero) hero.textContent = state.pro || expired ? t('heroPro3d') : t('heroDemo');
+}
+function tickDemo3d() {
+  const now = Date.now();
+  const active = !state.pro && state.mode === 'advanced' && demoViewerVisible &&
+    !document.hidden && !demoExpired();
+  if (active && demoLastTick) {
+    demoUsedMs = Math.min(DEMO3D_LIMIT_MS, demoUsedMs + Math.min(2000, Math.max(0, now - demoLastTick)));
+    persistDemoUsage(demoExpired());
+    if (demoExpired()) {
+      state.airflow = false; state.exploded = 0;
+      if (typeof stopViewerLoop === 'function') stopViewerLoop();
+      syncPaywallUi();
+    }
+  }
+  demoLastTick = active ? now : null;
+  if (!state.pro && state.mode === 'advanced') syncDemoUi();
+}
+function initDemo3d() {
+  loadDemoUsage();
+  const wrap = document.getElementById('viewerWrap');
+  if (wrap && window.IntersectionObserver) {
+    new IntersectionObserver((entries) => {
+      demoViewerVisible = entries.some((e) => e.isIntersecting && e.intersectionRatio > 0.12);
+      if (!demoViewerVisible) { tickDemo3d(); demoLastTick = null; }
+    }, { threshold: [0, 0.12, 0.35] }).observe(wrap);
+  } else demoViewerVisible = true;
+  setInterval(tickDemo3d, 1000);
+  document.addEventListener('visibilitychange', () => { tickDemo3d(); persistDemoUsage(true); });
+  window.addEventListener('beforeunload', () => persistDemoUsage(true));
+  window.addEventListener('pagehide', () => persistDemoUsage(true));
+  syncDemoUi();
+}
+
 const finiteNum = (v, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
 const clampNum = (v, min, max, fallback = min) => Math.max(min, Math.min(max, finiteNum(v, fallback)));
 function sanitizeNumbers(value, seen = new WeakSet()) {
@@ -623,13 +770,11 @@ function revealPc3d() {
   document.body.classList.add('pc3d-open');
   const section = document.getElementById('pc3d');
   if (section) section.classList.add('in-view');
-  const lock = $('#viewerLock');
-  if (lock) lock.hidden = state.pro;
+  syncDemoUi(); syncPaywallUi();
   // canvas montato mentre la sezione era nascosta: ridisegna a misura vera
   requestAnimationFrame(() => {
     window.dispatchEvent(new Event('resize'));
-    if (state.pro) { pc3dFailedAt = 0; sync3dSoon(); }
-    else drawViewer(analyze());
+    pc3dFailedAt = 0; sync3dSoon();
   });
   return section;
 }
@@ -1430,7 +1575,7 @@ function applyLang() {
   $('#langSelect').value = state.lang; const _lb=document.querySelector('.lang-btn'); if(_lb){_lb.textContent=state.lang.toUpperCase();_lb.setAttribute('aria-label','language: '+({it:'italiano',en:'english',de:'deutsch',fr:'français',es:'español',ar:'العربية',ru:'русский',nl:'nederlands'}[state.lang]||state.lang));} document.querySelectorAll('.lang-opt').forEach(x=>{const on=x.dataset.lang===state.lang;x.setAttribute('aria-selected',String(on));x.classList.toggle('is-selected',on);});
   store.set('ratio_lang', state.lang);
   buildPickers(); buildFanConfig(); update();
-  translateDom(document.body);
+  translateDom(document.body); syncDemoUi(); syncPaywallUi();
 }
 let modeSwitchTimer = null;
 function setMode(mode) {
@@ -1468,6 +1613,7 @@ function setMode(mode) {
     mt.classList.remove('mode-preview-basic', 'mode-preview-advanced');
   }
   wave.mode = mode; wave.tgt.hueMix = 0; // lime sempre, come originale
+  if (mode === 'advanced') { syncDemoUi(); syncPaywallUi(); sync3dSoon(); }
 }
 
 // slider modalità trascinabile stile Apple: tieni premuto e trascina il
@@ -2614,48 +2760,67 @@ function update(skip3d) { if (!skip3d) sync3dSoon();
   const a = analyze();
   const ramTotalEl = document.querySelector('.picker[data-cat="ram"] .ram-total');
   if (ramTotalEl) ramTotalEl.textContent = `RAM · ${a.ramGB}GB · ${a.ramSticks} banchi · ${a.ramSpeed} MT/s`;
+  const incompatible = a.errors.length > 0;
+  document.body.classList.toggle('build-incompatible', incompatible);
+  const calcNote = document.querySelector('.calc-note');
+  if (calcNote) calcNote.textContent = t('liveNote');
   const fpsEl = $('#fpsValue');
   const prevFps = parseFloat(fpsEl.dataset.fxValue || '0') || 0;
   const ring = document.querySelector('.gauge-ring');
-  animateText(fpsEl, a.fps, (v) => {
+  if (incompatible) {
+    fpsEl.dataset.fxValue = '0'; fpsEl.textContent = '—';
+    if (ring) ring.style.background = 'conic-gradient(rgba(255,90,90,.85) 0 100%,rgba(255,255,255,.07) 100%)';
+  } else animateText(fpsEl, a.fps, (v) => {
     if (ring) {
       const pct = Math.max(2, Math.min(100, v / Math.max(1, a.refresh) * 100));
       ring.style.background = `conic-gradient(var(--accent,#b6f09c) 0 ${pct}%,rgba(255,255,255,.07) ${pct}% 100%)`;
     }
     return String(Math.round(v));
   });
-  if (!FX_REDUCED && Math.abs(prevFps - a.fps) >= 1) {
+  if (!incompatible && !FX_REDUCED && Math.abs(prevFps - a.fps) >= 1) {
     fpsEl.classList.remove('fx-tick'); void fpsEl.offsetWidth; fpsEl.classList.add('fx-tick');
   }
-  $('#fpsInterval').textContent =
+  $('#fpsInterval').textContent = incompatible ? t('incompatibleVerdict') :
     `${t('interval')} ${Math.round(a.fps * (1 - a.uncertainty))}–${Math.round(a.fps * (1 + a.uncertainty))} fps · ${a.game.name}`;
-  $('#fpsConfidence').textContent = `${t('confidence')} ${a.bound === 'balanced' ? '±9%' : '±7%'}`;
-  animateText($('#cpuMs'), a.cpuFt, (v) => v.toFixed(2) + ' ms');
-  animateText($('#gpuMs'), a.gpuFt, (v) => v.toFixed(2) + ' ms');
+  $('#fpsConfidence').textContent = incompatible ? a.errors[0] :
+    `${t('confidence')} ${a.bound === 'balanced' ? '±9%' : '±7%'}`;
+  if (incompatible) {
+    $('#cpuMs').textContent = '—'; $('#gpuMs').textContent = '—';
+    $('#cpuMs').dataset.fxValue = '0'; $('#gpuMs').dataset.fxValue = '0';
+  } else {
+    animateText($('#cpuMs'), a.cpuFt, (v) => v.toFixed(2) + ' ms');
+    animateText($('#gpuMs'), a.gpuFt, (v) => v.toFixed(2) + ' ms');
+  }
   const maxMs = Math.max(a.cpuFt, a.gpuFt, 1);
-  // barre ms fluide: larghezza via rAF + transition CSS, riga bottleneck evidenziata
   requestAnimationFrame(() => {
-    $('#cpuBar').style.width = (a.cpuFt / maxMs * 100) + '%';
-    $('#gpuBar').style.width = (a.gpuFt / maxMs * 100) + '%';
+    $('#cpuBar').style.width = incompatible ? '0%' : (a.cpuFt / maxMs * 100) + '%';
+    $('#gpuBar').style.width = incompatible ? '0%' : (a.gpuFt / maxMs * 100) + '%';
   });
   const cpuRow = $('#cpuBar').closest('.ms-row'), gpuRow = $('#gpuBar').closest('.ms-row');
-  if (cpuRow) cpuRow.classList.toggle('is-bound', a.bound === 'cpu');
-  if (gpuRow) gpuRow.classList.toggle('is-bound', a.bound === 'gpu');
+  if (cpuRow) cpuRow.classList.toggle('is-bound', !incompatible && a.bound === 'cpu');
+  if (gpuRow) gpuRow.classList.toggle('is-bound', !incompatible && a.bound === 'gpu');
   const pct = Math.round(Math.abs(a.cpuFt - a.gpuFt) / maxMs * 100);
-  $('#bottleneckLine').textContent =
+  $('#bottleneckLine').textContent = incompatible ? t('incompatible') :
     `${t('bottleneck')}: ${a.bound === 'cpu' ? t('cpuBound') : a.bound === 'gpu' ? t('gpuBound') : t('balanced')}${a.bound !== 'balanced' ? ' (' + pct + '%)' : ''}`;
-  $('#verdictText').textContent = a.bound === 'cpu' ? t('verdictCpu') : a.bound === 'gpu' ? t('verdictGpu') : t('verdictGood');
-  animateText($('#low1'), a.low1, (v) => Math.round(v) + ' fps');
-  animateText($('#low01'), a.low01, (v) => Math.round(v) + ' fps');
+  $('#verdictText').textContent = incompatible ? t('incompatibleVerdict') + ' · ' + a.errors.join(' · ') :
+    a.bound === 'cpu' ? t('verdictCpu') : a.bound === 'gpu' ? t('verdictGpu') : t('verdictGood');
+  if (incompatible) {
+    $('#low1').textContent = '—'; $('#low01').textContent = '—';
+    $('#low1').dataset.fxValue = '0'; $('#low01').dataset.fxValue = '0';
+  } else {
+    animateText($('#low1'), a.low1, (v) => Math.round(v) + ' fps');
+    animateText($('#low01'), a.low01, (v) => Math.round(v) + ' fps');
+  }
   waveSetAnalysis(a);
   const hlB = $('#heroLiveBound');
   if (hlB) {
-    hlB.textContent = a.bound === 'balanced' ? t('balanced') : t('bottleneck') + ' ' + a.bound.toUpperCase();
-    $('#heroLiveGame').textContent = a.game.name + ' · mentre compili';
-    $('#heroLiveCpu').textContent = '~' + a.cpuFt.toFixed(1) + ' ms';
-    $('#heroLiveGpu').textContent = '~' + a.gpuFt.toFixed(1) + ' ms';
+    hlB.textContent = incompatible ? t('incompatible') :
+      a.bound === 'balanced' ? t('balanced') : t('bottleneck') + ' ' + a.bound.toUpperCase();
+    $('#heroLiveGame').textContent = incompatible ? a.errors[0] : a.game.name + ' · mentre compili';
+    $('#heroLiveCpu').textContent = incompatible ? '—' : '~' + a.cpuFt.toFixed(1) + ' ms';
+    $('#heroLiveGpu').textContent = incompatible ? '—' : '~' + a.gpuFt.toFixed(1) + ' ms';
     const fluid = Math.max(0, Math.min(100, Math.round(100 * (a.low1 / Math.max(1, a.fps)) * Math.min(1, a.fps / 144))));
-    $('#heroLiveFluid').textContent = fluid + '/100';
+    $('#heroLiveFluid').textContent = incompatible ? '—' : fluid + '/100';
   }
 
   const gauge = document.querySelector('.gauge-card');
@@ -2713,8 +2878,9 @@ function update(skip3d) { if (!skip3d) sync3dSoon();
     ` · intake ${a.intakeCfm} CFM · exhaust ${a.exhaustCfm} CFM · ${t('airflowScore')} ${a.airflowScore}/100`;
   // 3D montato: MAI canvas fallback sopra; sync solo se non skip3d
   // (officina: il 3D ha gia lo stato giusto, risincronizzare lo resetterebbe)
-  if (!pc3dMounted) drawViewer(a);
-  else if (!skip3d) sync3dSoon();
+  if (!pc3dMounted) {
+    if (state.mode === 'advanced' && (state.pro || !demoExpired())) drawViewer(a);
+  } else if (!skip3d) sync3dSoon();
   syncWorkshopUi();
   return a;
 }
@@ -2726,9 +2892,11 @@ function profileText(a) {
     ...CATS.map(([cat, k]) => `${t(k)}: ${allSelected(cat).map((x) => x.name).join(' + ') || '—'}`),
     `${t('game')}: ${a.game.name}`,
     `${t('gpuMount')}: ${t(state.mount === 'vertical' ? 'mountVertical' : 'mountHorizontal')}`,
-    '', `${t('estimatedFps')}: ${Math.round(a.fps)} (${Math.round(a.fps * (1 - a.uncertainty))}–${Math.round(a.fps * (1 + a.uncertainty))})`,
-    `${t('frameTimeCpu')}: ${a.cpuFt.toFixed(2)} ms · ${t('frameTimeGpu')}: ${a.gpuFt.toFixed(2)} ms`,
-    `${t('bottleneck')}: ${a.bound}`,
+    '', a.errors.length ? `${t('estimatedFps')}: — (${t('incompatibleVerdict')})`
+      : `${t('estimatedFps')}: ${Math.round(a.fps)} (${Math.round(a.fps * (1 - a.uncertainty))}–${Math.round(a.fps * (1 + a.uncertainty))})`,
+    a.errors.length ? `${t('frameTimeCpu')}: — · ${t('frameTimeGpu')}: —`
+      : `${t('frameTimeCpu')}: ${a.cpuFt.toFixed(2)} ms · ${t('frameTimeGpu')}: ${a.gpuFt.toFixed(2)} ms`,
+    `${t('bottleneck')}: ${a.errors.length ? t('incompatible') : a.bound}`,
     `${t('compatibility')}: ${a.errors.length ? t('incompatible') : t('compatible')}`,
     ...a.errors.map((e) => '  ✗ ' + translatePhrase(e)), ...a.warns.map((w) => '  ! ' + translatePhrase(w)),
     '', 'ratiopc.it',
@@ -2816,9 +2984,9 @@ function cardPng(a) {
   x.fillText(`${a.cpu ? a.cpu.name : ''}`, 60, 210);
   x.fillText(`${a.gpu ? a.gpu.name : ''}`, 60, 270);
   x.fillStyle = '#22d3ee'; x.font = 'bold 150px sans-serif';
-  x.fillText(Math.round(a.fps) + ' fps', 60, 460);
+  x.fillText(a.errors && a.errors.length ? '— fps' : Math.round(a.fps) + ' fps', 60, 460);
   x.fillStyle = '#9aa7b4'; x.font = '34px sans-serif';
-  x.fillText(`${a.game.name} · ${t('bottleneck')}: ${a.bound} · ratiopc.it`, 60, 550);
+  x.fillText(`${a.game.name} · ${t('bottleneck')}: ${a.errors && a.errors.length ? t('incompatible') : a.bound} · ratiopc.it`, 60, 550);
   return new Promise((res) => {
     try {
       c.toBlob((b) => {
@@ -2857,6 +3025,40 @@ function applyWorkshopState(ws) {
   syncWorkshopUi();
   return workshopSig() !== before;
 }
+
+function syncPaywallUi() {
+  const free = !state.pro;
+  if (free) { state.airflow = false; state.exploded = 0; }
+  const airflow = document.getElementById('airflowBtn');
+  if (airflow) {
+    airflow.disabled = free;
+    airflow.classList.toggle('pro-locked', free);
+    airflow.classList.toggle('active', !free && !!state.airflow);
+    airflow.setAttribute('aria-pressed', String(!free && !!state.airflow));
+    airflow.title = free ? t('exportProOnly') : '';
+  }
+  const legend = document.getElementById('airflowLegend');
+  if (legend) legend.hidden = free || !state.airflow;
+  const exploded = document.getElementById('explodedRange');
+  if (exploded) {
+    exploded.disabled = free;
+    if (free) { exploded.value = '0'; const v = document.getElementById('explodedVal'); if (v) v.textContent = '0%'; }
+    exploded.title = free ? t('exportProOnly') : '';
+    const lab = exploded.closest('.exploded');
+    if (lab) lab.classList.toggle('pro-locked', free);
+  }
+  ['fullscreenBtn', 'workshopBtn', 'glassBtn'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) { el.disabled = free; el.classList.toggle('pro-locked', free); el.title = free ? t('exportProOnly') : ''; }
+  });
+  const reset = document.getElementById('workshopResetBtn');
+  if (reset) { reset.disabled = free || !state.workshopOn; reset.classList.toggle('pro-locked', free); }
+  ['glbBtn', 'usdzBtn', 'wallBtn', 'wallVBtn', 'gifBtn'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.toggle('pro-locked', free); el.title = free ? t('exportProOnly') : ''; }
+  });
+  syncDemoUi();
+}
 function syncWorkshopUi() {
   const on = !!state.workshopOn;
   const btn = document.getElementById('workshopBtn');
@@ -2866,13 +3068,13 @@ function syncWorkshopUi() {
   const removedEl = document.getElementById('workshopRemoved');
   if (btn) { btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', String(on)); }
   if (glass) {
-    glass.disabled = false; // togli/rimetti vetro anche fuori officina
+    glass.disabled = !state.pro; // vetro: Pro (demo = solo ruota/zoom)
     glass.classList.toggle('active', !!state.glassOff);
     glass.setAttribute('aria-pressed', String(!!state.glassOff));
     const lbl = glass.querySelector('[data-i18n]') || glass;
     lbl.textContent = t(state.glassOff ? 'putGlass' : 'removeGlass');
   }
-  if (reset) reset.disabled = !on;
+  if (reset) reset.disabled = !state.pro || !on;
   if (hint) hint.hidden = !on;
   if (removedEl) {
     const parts = (state.removedParts || []).filter((d) => d && d.kind !== 'glass');
@@ -2929,12 +3131,16 @@ function announceFallback3d() {
   toast('3D avanzato (three.js) non caricato in questa anteprima: attivo il modello canvas animato', 'warn');
 }
 function sync3dSoon() {
-  if (!state.pro) return;
+  if (state.mode !== 'advanced') return;
+  if (!state.pro && demoExpired()) { syncDemoUi(); return; }
   if (pc3dFailedAt && Date.now() - pc3dFailedAt < 20000) return; // niente retry a raffica
   clearTimeout(pc3dTimer); pc3dTimer = setTimeout(sync3d, 250);
 }
 async function sync3d() {
-  if (!state.pro) return false;
+  if (state.mode !== 'advanced') return false;
+  await loadDemoUsage();
+  if (!state.pro && demoExpired()) { syncDemoUi(); syncPaywallUi(); stopViewerLoop(); return false; }
+  if (!state.pro) { state.airflow = false; state.exploded = 0; }
   const el = document.getElementById('viewer3d'); if (!el) return false;
   if (!pc3dAvailable()) { announceFallback3d(); drawViewer(analyze()); return false; }
   if (pc3dFailedAt && Date.now() - pc3dFailedAt < 20000) { drawViewer(analyze()); return false; }
@@ -3439,10 +3645,11 @@ function refreshProUi() {
     syncWorkshopUi();
   }
   if (window.__ratioSyncCustomUI) window.__ratioSyncCustomUI();
-  const lock = $('#viewerLock'); if (lock) lock.hidden = state.pro;
   const btn = $('#proBtnLabel'); if (btn) btn.textContent = state.pro ? t('proActive') : 'Pro';
   store.set('ratio_pro', state.pro ? '1' : '0');
-  if (state.pro) sync3dSoon(); else drawViewer(analyze());
+  syncPaywallUi(); syncDemoUi();
+  if (state.mode === 'advanced' && (state.pro || !demoExpired())) sync3dSoon();
+  else if (!state.pro && demoExpired()) stopViewerLoop();
 }
 async function refreshMe() {
   // prima il demo locale (esito immediato), poi il server se risponde
@@ -3887,6 +4094,7 @@ function init() {
   initDone = true;
   initWave();
   initPhraseObserver();
+  initDemo3d();
   defaults();
   ensureViewerCanvas();
   ensureDemoBanner();
@@ -4024,6 +4232,7 @@ function init() {
   // viewer: canvas fallback già collegato da ensureViewerCanvas()
   let airflowProToastAt = 0;
   $('#airflowBtn').addEventListener('click', () => {
+    if (!state.pro) { goPro(t('exportProOnly')); return; }
     state.airflow = !state.airflow;
     $('#airflowBtn').setAttribute('aria-pressed', String(state.airflow));
     $('#airflowBtn').classList.toggle('active', state.airflow);
@@ -4039,6 +4248,7 @@ function init() {
     }
   });
   $('#explodedRange').addEventListener('input', (e) => {
+    if (!state.pro) { e.target.value = '0'; state.exploded = 0; return; }
     state.exploded = Number(e.target.value);
     $('#explodedVal').textContent = state.exploded + '%';
     if (pc3dMounted && pc3dAvailable()) RatioPC3D.setExploded(state.exploded);
@@ -4124,7 +4334,7 @@ function init() {
     setTimeout(resizeViewerCanvas, 320);
   };
   window.__ratioFs = { set: setFsOverlay, isOpen: () => !!(fsWrap && fsWrap.classList.contains('fs-overlay')) };
-  $('#fullscreenBtn').addEventListener('click', () => setFsOverlay(!(fsWrap && fsWrap.classList.contains('fs-overlay'))));
+  $('#fullscreenBtn').addEventListener('click', () => { if (!state.pro) { goPro(t('exportProOnly')); return; } setFsOverlay(!(fsWrap && fsWrap.classList.contains('fs-overlay'))); });
   if (fsClose) fsClose.addEventListener('click', () => setFsOverlay(false));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && fsWrap && fsWrap.classList.contains('fs-overlay')) setFsOverlay(false);
@@ -4223,7 +4433,22 @@ function init() {
   });
 
   const cartBtn = $('#cartBtn');
-  if (cartBtn) cartBtn.addEventListener('click', () => goPro());
+  if (cartBtn) cartBtn.addEventListener('click', () => {
+    if (state.pro) {
+      openModal({ title: t('cart'), bodyHtml: `<p>${esc(t('cartPro'))}</p>`,
+        actions: [{ label: 'ok', accent: true }] });
+      return;
+    }
+    openModal({
+      title: t('cart'),
+      bodyHtml: `<p>${esc(t('cartEmpty'))}</p><p><b>lifetime €29.99</b> · <b>mensile €5.99/mese</b></p>`,
+      actions: [
+        { label: 'chiudi' },
+        { label: 'lifetime €29.99', href: 'https://angelini4.gumroad.com/l/ratio-pro-lifetime', target: '_blank' },
+        { label: 'mensile €5.99', accent: true, href: 'https://angelini4.gumroad.com/l/ratio-pro-mensile', target: '_blank' },
+      ],
+    });
+  });
   const exportRun = async (kind, btn, fn) => {
     if (!state.pro) {
       notice($('#exportNotice'), t('exportProOnly'), 'warn');
