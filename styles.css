@@ -5100,3 +5100,8 @@ footer.site-footer .footer-grid,footer.site-footer .footer-bottom{text-shadow:0 
 footer.site-footer .footer-bottom{border-top:0!important;position:relative}
 footer.site-footer .footer-bottom::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28) 22%,rgba(255,255,255,.28) 78%,transparent)}
 @media(max-width:700px){footer.site-footer::before{top:-72px;bottom:-36px;background:radial-gradient(125% 90% at 50% 48%,rgba(3,8,14,.90) 0%,rgba(3,8,14,.78) 48%,rgba(3,8,14,.42) 72%,rgba(3,8,14,0) 100%),linear-gradient(180deg,rgba(3,8,14,0) 0%,rgba(3,8,14,.36) 16%,rgba(3,8,14,.36) 84%,rgba(3,8,14,0) 100%)!important}}
+
+/* v83: footer top bombato convesso, fade sotto card Pro, niente taglio dritto sopra contenuti */
+footer.site-footer{margin-top:clamp(3.5rem,8vw,6rem)!important;overflow:visible!important}
+footer.site-footer::before{top:0!important;bottom:-44px!important;width:118vw!important;border-radius:50% 50% 0 0/150px 150px 0 0;background:radial-gradient(88% 74% at 50% 42%,rgba(3,8,14,.88) 0%,rgba(3,8,14,.76) 48%,rgba(3,8,14,.36) 72%,rgba(3,8,14,0) 90%)!important;-webkit-mask-image:radial-gradient(106% 94% at 50% 60%,#000 50%,rgba(0,0,0,.72) 68%,transparent 84%);mask-image:radial-gradient(106% 94% at 50% 60%,#000 50%,rgba(0,0,0,.72) 68%,transparent 84%)}
+@media(max-width:700px){footer.site-footer{margin-top:3.25rem!important}footer.site-footer::before{top:0!important;bottom:-36px!important;width:132vw!important;border-radius:50% 50% 0 0/112px 112px 0 0;background:radial-gradient(90% 76% at 50% 42%,rgba(3,8,14,.90) 0%,rgba(3,8,14,.80) 50%,rgba(3,8,14,.40) 74%,rgba(3,8,14,0) 92%)!important}}

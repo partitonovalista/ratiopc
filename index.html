@@ -23,18 +23,18 @@
 <meta property="og:url" content="https://ratiopc.it/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06101f">
-<link rel="icon" href="/favicon.ico?v=82" sizes="any">
-<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=82">
-<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=82">
-<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=82">
-<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=82">
-<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=82">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=82">
-<link rel="manifest" href="/site.webmanifest?v=82">
+<link rel="icon" href="/favicon.ico?v=83" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=83">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=83">
+<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=83">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=83">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=83">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=83">
+<link rel="manifest" href="/site.webmanifest?v=83">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=82">
+<link rel="stylesheet" href="styles.css?v=83">
 <style id="ratio-v47-critical">
 /* v47 critico inline: vale anche se styles.css arriva in ritardo dalla cache */
 .inline-notice{display:none!important}
@@ -306,6 +306,11 @@ footer.site-footer .footer-grid,footer.site-footer .footer-bottom{text-shadow:0 
 footer.site-footer .footer-bottom{border-top:0!important;position:relative}
 footer.site-footer .footer-bottom::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28) 22%,rgba(255,255,255,.28) 78%,transparent)}
 @media(max-width:700px){footer.site-footer::before{top:-72px;bottom:-36px;background:radial-gradient(125% 90% at 50% 48%,rgba(3,8,14,.90) 0%,rgba(3,8,14,.78) 48%,rgba(3,8,14,.42) 72%,rgba(3,8,14,0) 100%),linear-gradient(180deg,rgba(3,8,14,0) 0%,rgba(3,8,14,.36) 16%,rgba(3,8,14,.36) 84%,rgba(3,8,14,0) 100%)!important}}
+
+/* v83: footer top bombato convesso, fade sotto card Pro, niente taglio dritto sopra contenuti */
+footer.site-footer{margin-top:clamp(3.5rem,8vw,6rem)!important;overflow:visible!important}
+footer.site-footer::before{top:0!important;bottom:-44px!important;width:118vw!important;border-radius:50% 50% 0 0/150px 150px 0 0;background:radial-gradient(88% 74% at 50% 42%,rgba(3,8,14,.88) 0%,rgba(3,8,14,.76) 48%,rgba(3,8,14,.36) 72%,rgba(3,8,14,0) 90%)!important;-webkit-mask-image:radial-gradient(106% 94% at 50% 60%,#000 50%,rgba(0,0,0,.72) 68%,transparent 84%);mask-image:radial-gradient(106% 94% at 50% 60%,#000 50%,rgba(0,0,0,.72) 68%,transparent 84%)}
+@media(max-width:700px){footer.site-footer{margin-top:3.25rem!important}footer.site-footer::before{top:0!important;bottom:-36px!important;width:132vw!important;border-radius:50% 50% 0 0/112px 112px 0 0;background:radial-gradient(90% 76% at 50% 42%,rgba(3,8,14,.90) 0%,rgba(3,8,14,.80) 50%,rgba(3,8,14,.40) 74%,rgba(3,8,14,0) 92%)!important}}
 </style>
 <script>
 // Failsafe anti-anteprima-vuota: il contenuto è visibile di default;
@@ -867,10 +872,10 @@ footer.site-footer{width:auto!important;max-width:100%!important;margin-inline:0
   </div>
 </div>
 
-<script src="catalog.js?v=82"></script>
-<script src="i18n.js?v=82"></script>
-<script src="legal.js?v=82"></script>
-<script src="pc3d.js?v=82"></script>
-<script src="app.js?v=82"></script>
+<script src="catalog.js?v=83"></script>
+<script src="i18n.js?v=83"></script>
+<script src="legal.js?v=83"></script>
+<script src="pc3d.js?v=83"></script>
+<script src="app.js?v=83"></script>
 </body>
 </html>
