@@ -1117,7 +1117,7 @@ function waveDraw(now) {
   }
 }
 
-// v73 mobile only: fixed blue field continues under the Safari bar and
+// v74 mobile only: fixed blue field continues under the Safari bar and
 // fades smoothly to a clearer readable lime tint with whole-page scroll
 // progress (basic and advanced). Scrolling back up reverses it naturally.
 const mobileScrollBg = {
@@ -1142,7 +1142,7 @@ function initMobileScrollBackground() {
     root.style.setProperty('--ratio-mobile-bg', hex(stops[1]));
     root.style.setProperty('--ratio-mobile-bg-rgb', stops[1].join(','));
     root.style.setProperty('--ratio-mobile-lime-glow', (progress*0.30).toFixed(3));
-    // v73: browser/header chrome stays solid black; only page background fades.
+    // v74: browser chrome stays black; header is black glass, page background fades.
     if (meta && mobileScrollBg.theme !== '#000000') {
       mobileScrollBg.theme = '#000000';
       meta.setAttribute('content', '#000000');

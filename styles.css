@@ -4950,3 +4950,31 @@ body.modal-open #topbar{
   }
   #topbar::after{content:none!important;display:none!important;background:none!important}
 }
+
+/* v74 mobile only: black translucent iPhone glass header */
+@media (max-width:820px), (pointer:coarse) and (max-width:1024px){
+  #topbar,body #topbar.scrolled{
+    position:sticky!important;top:0!important;z-index:300!important;
+    background:linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.62) 62%,rgba(0,0,0,.48) 100%)!important;
+    background-color:rgba(0,0,0,.62)!important;
+    background-image:linear-gradient(180deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.62) 62%,rgba(0,0,0,.48) 100%)!important;
+    border-bottom:1px solid rgba(255,255,255,.13)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(255,255,255,.05),0 14px 34px rgba(0,0,0,.20)!important;
+    -webkit-backdrop-filter:blur(22px) saturate(180%) brightness(.94)!important;
+            backdrop-filter:blur(22px) saturate(180%) brightness(.94)!important;
+  }
+  #topbar>*{position:relative!important;z-index:1!important}
+  #topbar::before{
+    content:""!important;display:block!important;position:absolute!important;z-index:0!important;
+    inset:0!important;pointer-events:none!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 38%,transparent 72%)!important;
+  }
+  #topbar::after{
+    content:""!important;display:block!important;position:absolute!important;
+    left:0!important;right:0!important;top:100%!important;height:36px!important;
+    pointer-events:none!important;
+    background:linear-gradient(180deg,rgba(0,0,0,.20),rgba(0,0,0,.07) 48%,rgba(0,0,0,0))!important;
+    -webkit-backdrop-filter:blur(10px) saturate(150%)!important;
+            backdrop-filter:blur(10px) saturate(150%)!important;
+  }
+}
