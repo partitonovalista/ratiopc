@@ -5197,3 +5197,6 @@ main>section[id],#pro,#faq{scroll-margin-top:176px}
   #viewerWrap:not(.fs-overlay):not(:fullscreen) .viewer-tools{margin:.5rem .5rem 0}
   #viewerWrap:not(.fs-overlay):not(:fullscreen) .viewer-lock.demo-active{margin:0 .5rem .5rem}
 }
+
+/* v86: barretta sotto titolo hero centrata su desktop */
+@media(min-width:701px){.hero-copy h1::after{margin-inline:auto}}
