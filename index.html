@@ -23,18 +23,18 @@
 <meta property="og:url" content="https://ratiopc.it/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#06101f">
-<link rel="icon" href="/favicon.ico?v=74" sizes="any">
-<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=74">
-<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=74">
-<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=74">
-<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=74">
-<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=74">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=74">
-<link rel="manifest" href="/site.webmanifest?v=74">
+<link rel="icon" href="/favicon.ico?v=75" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=75">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=75">
+<link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png?v=75">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png?v=75">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png?v=75">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=75">
+<link rel="manifest" href="/site.webmanifest?v=75">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"ratio.","url":"https://ratiopc.it/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":[{"@type":"Offer","name":"ratio. Pro Lifetime","price":"29.99","priceCurrency":"EUR"},{"@type":"Offer","name":"ratio. Pro Mensile","price":"5.99","priceCurrency":"EUR"}]}
 </script>
-<link rel="stylesheet" href="styles.css?v=74">
+<link rel="stylesheet" href="styles.css?v=75">
 <style id="ratio-v47-critical">
 /* v47 critico inline: vale anche se styles.css arriva in ritardo dalla cache */
 .inline-notice{display:none!important}
@@ -196,6 +196,25 @@ body{background:#05070b!important}body::before{display:none!important}.hero,body
     -webkit-backdrop-filter:blur(10px) saturate(150%)!important;
             backdrop-filter:blur(10px) saturate(150%)!important;
   }
+}
+
+/* v75: pallino XMP/EXPO acceso solo con toggle attivo, spento grigio */
+.picker .ram-xmp::before{
+  background:#5b6672!important;
+  box-shadow:none!important;
+  opacity:.72;
+}
+.picker .ram-xmp.is-on::before,
+.picker .ram-xmp:has(input[type="checkbox"]:checked)::before{
+  background:#b6ff2e!important;
+  box-shadow:0 0 12px rgba(182,255,46,.85),0 0 24px rgba(182,255,46,.45)!important;
+  opacity:1;
+}
+.picker .ram-xmp.is-off::before,
+.picker .ram-xmp:has(input[type="checkbox"]:not(:checked))::before{
+  background:#5b6672!important;
+  box-shadow:none!important;
+  opacity:.72;
 }
 </style>
 <script>
@@ -754,10 +773,10 @@ window.__ratioRevealFailsafe = setTimeout(function () {
   </div>
 </div>
 
-<script src="catalog.js?v=74"></script>
-<script src="i18n.js?v=74"></script>
-<script src="legal.js?v=74"></script>
-<script src="pc3d.js?v=74"></script>
-<script src="app.js?v=74"></script>
+<script src="catalog.js?v=75"></script>
+<script src="i18n.js?v=75"></script>
+<script src="legal.js?v=75"></script>
+<script src="pc3d.js?v=75"></script>
+<script src="app.js?v=75"></script>
 </body>
 </html>

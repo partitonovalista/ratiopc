@@ -1913,23 +1913,42 @@ function ramFreqRow(item, index) {
   const xmpBox = row.querySelector('input[type="checkbox"]');
   const meta = row.querySelector('.ram-freq-meta');
   const paint = () => {
+    // v75: rileggi sempre la config corrente. validateSelections() puo'
+    // sostituire gli oggetti ramConfig durante update(): una cfg catturata
+    // alla creazione diventava stale e toggle/meta/analisi si disallineavano.
+    const current = ramConfigAt(index);
     const eff = effectiveRam(item, index);
     const oc = eff.ocRatio > 1.001 ? ` · OC +${Math.round((eff.ocRatio-1)*100)}% oltre ${profile}` : '';
+    xmpBox.checked = eff.xmp;
+    xmpBox.setAttribute('aria-checked', String(eff.xmp));
+    row.dataset.xmp = eff.xmp ? 'on' : 'off';
+    row.classList.toggle('ram-xmp-on', eff.xmp);
+    row.classList.toggle('ram-xmp-off', !eff.xmp);
+    const xmpLabel = row.querySelector('.ram-xmp');
+    if (xmpLabel) {
+      xmpLabel.classList.toggle('is-on', eff.xmp);
+      xmpLabel.classList.toggle('is-off', !eff.xmp);
+      xmpLabel.dataset.state = eff.xmp ? 'on' : 'off';
+    }
+    if (Number(current.speed) > 0) select.value = String(current.speed);
     meta.textContent = eff.xmp
       ? `effettiva ${eff.speed} MT/s · nominale ${rated}${oc}`
       : `${profile} disattivato: effettiva ${eff.speed} MT/s (JEDEC ${jedecSpeed(item.gen)})`;
     row.classList.toggle('ram-freq-over', eff.ocRatio > 1.001);
+    return eff;
   };
   paint();
   select.addEventListener('change', () => {
-    cfg.speed = Number(select.value); paint();
-    const a = update();
-    toast(`RAM kit ${index + 1}: impostata ${cfg.speed} · tutti a ${a.ramSpeed} MT/s (kit più lento)`);
+    const current = ramConfigAt(index);
+    current.speed = Number(select.value); paint();
+    const a = update(); paint();
+    toast(`RAM kit ${index + 1}: impostata ${current.speed} · tutti a ${a.ramSpeed} MT/s (kit più lento)`);
   });
   xmpBox.addEventListener('change', () => {
-    cfg.xmp = xmpBox.checked; paint();
-    const a = update();
-    toast(`${profile} ${cfg.xmp ? 'attivo' : 'spento'} · RAM ${a.ramSpeed} MT/s · ${Math.round(a.fps)} fps stimati`);
+    const current = ramConfigAt(index);
+    current.xmp = xmpBox.checked; paint();
+    const a = update(); paint();
+    toast(`${profile} ${current.xmp ? 'attivo' : 'spento'} · RAM ${a.ramSpeed} MT/s · ${Math.round(a.fps)} fps stimati`);
   });
   return row;
 }

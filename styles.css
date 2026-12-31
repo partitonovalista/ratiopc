@@ -4978,3 +4978,22 @@ body.modal-open #topbar{
             backdrop-filter:blur(10px) saturate(150%)!important;
   }
 }
+
+/* v75: pallino XMP/EXPO acceso solo con toggle attivo, spento grigio */
+.picker .ram-xmp::before{
+  background:#5b6672!important;
+  box-shadow:none!important;
+  opacity:.72;
+}
+.picker .ram-xmp.is-on::before,
+.picker .ram-xmp:has(input[type="checkbox"]:checked)::before{
+  background:#b6ff2e!important;
+  box-shadow:0 0 12px rgba(182,255,46,.85),0 0 24px rgba(182,255,46,.45)!important;
+  opacity:1;
+}
+.picker .ram-xmp.is-off::before,
+.picker .ram-xmp:has(input[type="checkbox"]:not(:checked))::before{
+  background:#5b6672!important;
+  box-shadow:none!important;
+  opacity:.72;
+}
