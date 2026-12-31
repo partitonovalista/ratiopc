@@ -5038,3 +5038,6 @@ body[data-mode="basic"] .picker[data-cat="ram"] .all-btn{display:flex!important}
 body[data-mode="basic"] .picker[data-cat="ram"] .picker-row{grid-template-columns:78px minmax(0,1fr) auto!important}
 @media(max-width:480px){body[data-mode="basic"] .picker[data-cat="ram"] .picker-row{grid-template-columns:66px minmax(0,1fr) auto!important}}
 .picker[data-cat="ram"] .ram-total{justify-content:center;text-align:center;font-weight:700}
+
+/* v79 workshop smartphone controls compact */
+@media(max-width:820px){.viewer-tools{max-height:30%!important;padding:.45rem!important;gap:.35rem!important}.viewer-tools .pill.small{min-height:36px!important;padding:.35rem .65rem!important;font-size:.82rem!important}}

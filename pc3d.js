@@ -3499,16 +3499,31 @@
   function wsFrameCamera() {
     var D = S.dims;
     var w = wsState();
+    var mobile = window.innerWidth <= 820 || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches && window.innerWidth <= 1024);
+    var portrait = window.innerHeight > window.innerWidth;
     if (w.on) {
-      S.controls.target.set(D.L / 2 + 270, -50, 0);
-      S.camera.position.set(D.L / 2 + 430, D.H * 1.02, 1420);
+      if (mobile) {
+        // v79 smartphone: inquadra PC + tappetino + vetro interi, niente tagli laterali
+        S.camera.fov = portrait ? 54 : 46;
+        S.controls.target.set(D.L / 2 + 300, -70, 0);
+        S.camera.position.set(D.L / 2 + 360, D.H * 1.18, portrait ? 2550 : 2050);
+        S.controls.maxDistance = 4600;
+      } else {
+        S.camera.fov = 38;
+        S.controls.target.set(D.L / 2 + 270, -50, 0);
+        S.camera.position.set(D.L / 2 + 430, D.H * 1.02, 1420);
+        S.controls.maxDistance = window.innerWidth <= 820 ? 4600 : 2200;
+      }
       S.controls.minDistance = 90;
     } else {
+      S.camera.fov = 38;
       S.controls.target.set(0, -6, 0);
       var dist = Math.max(D.L, D.H) * 1.62;
       S.camera.position.set(dist * 0.72, dist * 0.42, dist * 0.95);
       S.controls.minDistance = 320;
+      S.controls.maxDistance = mobile ? 4600 : 2200;
     }
+    S.camera.updateProjectionMatrix();
     S.controls.update();
   }
   function wsSetWorkshop(on) {
